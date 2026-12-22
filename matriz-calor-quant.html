@@ -39,6 +39,32 @@
   .panel h2{font-size:16px;margin:0 0 12px;font-weight:800;letter-spacing:-.01em}
   .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.section-head h2{margin:0}
   .section-note{font-size:13px;color:var(--faint)}
+
+  /* Busca de papel */
+  .search-wrap{position:relative;margin-bottom:14px}
+  .search-box{display:flex;align-items:center;gap:8px;background:var(--panel2);border:2px solid var(--accent);border-radius:14px;padding:0 6px 0 14px;min-height:56px;box-shadow:0 0 0 4px rgba(56,189,248,.12)}
+  .search-icon{font-size:20px;color:var(--accent);flex:none;line-height:1}
+  #tickerSearch{flex:1;min-width:0;background:transparent;border:0;color:var(--text);font-size:17px;font-family:inherit;font-weight:700;min-height:52px;padding:10px 2px;text-transform:uppercase}
+  #tickerSearch::placeholder{color:var(--faint);text-transform:none;font-weight:500}
+  #tickerSearch:focus{outline:none}
+  .search-box:focus-within{box-shadow:0 0 0 4px rgba(56,189,248,.28)}
+  #tickerSearchClear{flex:none;min-width:48px;min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:20px;font-weight:800;display:none}
+  #tickerSearchClear.show{display:block}
+  .search-results{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:#0b1426;border:1px solid var(--accent);border-radius:14px;max-height:min(52dvh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 22px 50px rgba(0,0,0,.6);display:none}
+  .search-results.open{display:block}
+  .search-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;text-align:left;background:transparent;border:0;border-bottom:1px solid rgba(42,58,92,.6);padding:9px 14px;color:var(--text);font-size:15px}
+  .search-row:last-child{border-bottom:0}
+  .search-row .tk{font-family:'JetBrains Mono',monospace;font-weight:800;font-size:16px;min-width:78px}
+  .search-row .sec{color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .search-row .nodata-badge{flex:none;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--amber);border:1px solid var(--amber);border-radius:999px;padding:4px 9px}
+  .search-row.active,.search-row:hover{background:rgba(56,189,248,.16)}
+  .search-empty{padding:18px 14px;color:var(--muted);font-size:15px;line-height:1.5}
+  .search-status{margin:8px 2px 0;font-size:14px;color:var(--muted);line-height:1.5;min-height:21px}
+  .search-status strong{color:var(--accent)}
+  #heatmapTable td.cell.ticker-highlight{box-shadow:inset 0 0 0 2px rgba(56,189,248,.75)}
+  #heatmapTable td.cell.ticker-highlight.selected{box-shadow:inset 0 0 0 3px var(--accent),0 0 18px rgba(56,189,248,.55)}
+  @keyframes cellFlash{0%{filter:brightness(1.9)}100%{filter:brightness(1.12)}}
+  #heatmapTable td.cell.flash{animation:cellFlash .9s ease 2}
   .chips{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 10px;margin:0 -2px 6px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
   .chip{flex:0 0 auto;scroll-snap-align:start;min-height:var(--tap);border:1px solid var(--border);background:var(--panel2);color:var(--muted);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:700;display:inline-flex;gap:8px;align-items:center;transition:background .15s,border-color .15s,color .15s}
   .chip .dot{width:9px;height:9px;border-radius:50%;background:#64748b;flex:none}
@@ -204,6 +230,16 @@
   </details>
 
   <section class="panel" aria-label="Controles da matriz">
+    <div class="search-wrap">
+      <label class="ctl" for="tickerSearch">Buscar papel</label>
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" id="tickerSearch" placeholder="Buscar papel (ex.: PETR4)" autocomplete="off" autocapitalize="characters" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="tickerSearchResults" aria-autocomplete="list" aria-label="Buscar papel">
+        <button type="button" id="tickerSearchClear" aria-label="Limpar busca">✕</button>
+      </div>
+      <div class="search-results" id="tickerSearchResults" role="listbox" aria-label="Resultados da busca de papel"></div>
+      <p class="search-status" id="tickerSearchStatus" aria-live="polite"></p>
+    </div>
     <div class="section-head"><h2>Estratégias</h2><span class="section-note">deslize · mínimo 1 ativa</span></div>
     <div class="chips" id="strategyChips"></div>
     <div class="controls-grid">
@@ -444,7 +480,7 @@ var METRIC_LABELS = {rNet:'R Líquido', rPerTrade:'R/Trade', winRate:'Acerto', o
 /* ---------- Estado ---------- */
 var state = {
   sectorId:'ALL', metric:'rNet', tfFilter:'ALL', cost:0.05,
-  enabled:{}, selected:{strategyId:'padroes60', ticker:'WEGE3'}
+  enabled:{}, selected:{strategyId:'padroes60', ticker:'WEGE3'}, searchTicker:null
 };
 STRATEGIES.forEach(function(s){ state.enabled[s.id] = true; });
 
@@ -637,6 +673,7 @@ function renderMatrix(){
       td.setAttribute('aria-label', s.name + ' em ' + r.ticker + (r.cell ? (': ' + fmtMetric(r.v) + ', ' + r.m.n + ' trades') : ': sem dados'));
       if(state.selected.strategyId===s.id && state.selected.ticker===r.ticker) td.setAttribute('aria-current','true');
       if(state.selected.strategyId===s.id && state.selected.ticker===r.ticker) td.classList.add('selected');
+      if(state.searchTicker===r.ticker) td.classList.add('ticker-highlight');
       if(!r.cell){
         td.classList.add('nodata');
         td.innerHTML = '<div class="cell-ticker"></div><div class="cell-value">sem dados</div><div class="cell-trades">—</div>';
@@ -1199,6 +1236,192 @@ function closeTerminal(){
   term.live = false;
 }
 
+
+/* ---------- Busca de papel ---------- */
+function normalizeTicker(q){
+  return String(q||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .toUpperCase().replace(/[^A-Z0-9]/g,'');
+}
+function tickerCatalog(){
+  var seen = {}, out = [];
+  SECTORS.forEach(function(sec){
+    sec.tickers.forEach(function(tk){
+      if(seen[tk]){
+        /* prefere o setor real ao Destaques */
+        if(seen[tk].sectorId==='ALL' && sec.id!=='ALL'){
+          seen[tk].sectorId = sec.id; seen[tk].sectorName = sec.name;
+        }
+        return;
+      }
+      var entry = {ticker:tk, sectorId:sec.id, sectorName:sec.name, hasData:false};
+      seen[tk] = entry; out.push(entry);
+    });
+  });
+  out.forEach(function(e){
+    e.hasData = STRATEGIES.some(function(s){ return !!cellOf(s.id, e.ticker); });
+  });
+  out.sort(function(a,b){ return a.ticker<b.ticker ? -1 : (a.ticker>b.ticker ? 1 : 0); });
+  return out;
+}
+var TICKER_CATALOG = tickerCatalog();
+var searchState = {results:[], active:-1};
+function searchTickers(q){
+  var nq = normalizeTicker(q);
+  if(!nq) return TICKER_CATALOG.slice();
+  var starts = [], contains = [];
+  TICKER_CATALOG.forEach(function(e){
+    var tk = normalizeTicker(e.ticker);
+    if(tk.indexOf(nq)===0) starts.push(e);
+    else if(tk.indexOf(nq)!==-1) contains.push(e);
+  });
+  return starts.concat(contains);
+}
+function closeSearchResults(){
+  var box = el('tickerSearchResults'), input = el('tickerSearch');
+  if(box){ box.classList.remove('open'); box.innerHTML=''; }
+  if(input) input.setAttribute('aria-expanded','false');
+  searchState.results = []; searchState.active = -1;
+}
+function renderSearchResults(){
+  var input = el('tickerSearch'), box = el('tickerSearchResults');
+  if(!input || !box) return;
+  var results = searchTickers(input.value);
+  searchState.results = results;
+  if(searchState.active>=results.length) searchState.active = results.length-1;
+  box.innerHTML = '';
+  if(!results.length){
+    var empty = document.createElement('div');
+    empty.className = 'search-empty';
+    empty.textContent = 'Nenhum papel encontrado para “' + input.value.trim() + '”. Confira o ticker (ex.: PETR4, VALE3, BOVA11).';
+    box.appendChild(empty);
+  } else {
+    results.forEach(function(e, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'search-row' + (i===searchState.active ? ' active' : '');
+      b.setAttribute('role','option');
+      b.setAttribute('aria-selected', i===searchState.active ? 'true' : 'false');
+      b.setAttribute('data-ticker', e.ticker);
+      b.innerHTML = '<span class="tk"></span><span class="sec"></span>' +
+        (e.hasData ? '' : '<span class="nodata-badge">sem dados</span>');
+      b.children[0].textContent = e.ticker;
+      b.children[1].textContent = e.sectorName;
+      b.addEventListener('click', function(){ selectSearchedTicker(e.ticker); });
+      box.appendChild(b);
+    });
+  }
+  box.classList.add('open');
+  input.setAttribute('aria-expanded','true');
+  var clear = el('tickerSearchClear');
+  if(clear) clear.classList.toggle('show', input.value.length>0);
+}
+function bestVisibleStrategyFor(ticker){
+  var vis = visibleStrategies();
+  if(!vis.length) return null;
+  var best = null;
+  vis.forEach(function(s){
+    var m = metricsOf(cellOf(s.id, ticker));
+    var v = metricValue(m);
+    if(m && m.n>0 && v!==null && (!best || v>best.v)) best = {strategy:s, v:v};
+  });
+  return best ? best.strategy : vis[0];
+}
+function selectSearchedTicker(ticker){
+  var entry = null;
+  TICKER_CATALOG.forEach(function(e){ if(e.ticker===ticker) entry = e; });
+  if(!entry) return;
+  /* se o filtro de TF esconde todas, volta para Todos para haver estratégia visível */
+  if(!visibleStrategies().length){
+    state.tfFilter = 'ALL';
+    var tfSel = el('tfFilter'); if(tfSel) tfSel.value = 'ALL';
+  }
+  state.sectorId = entry.sectorId;
+  renderSectorOptions();
+  var strat = bestVisibleStrategyFor(ticker);
+  if(strat) state.selected.strategyId = strat.id;
+  state.selected.ticker = ticker;
+  state.searchTicker = ticker;
+  /* sincroniza screening/terminal */
+  term.strategyId = state.selected.strategyId;
+  if(term.ticker!==ticker){
+    if(term.position) term.position = null;
+    term.ticker = ticker;
+    term.pendingStop = null;
+    genCandles();
+  }
+  renderScreening();
+  if(term.open) renderTermAll();
+  refresh();
+  var input = el('tickerSearch');
+  if(input) input.value = ticker;
+  var clear = el('tickerSearchClear');
+  if(clear) clear.classList.add('show');
+  closeSearchResults();
+  var status = el('tickerSearchStatus');
+  if(status){
+    status.innerHTML = '';
+    var strong = document.createElement('strong');
+    strong.textContent = ticker;
+    status.appendChild(strong);
+    status.appendChild(document.createTextNode(entry.hasData
+      ? ' · ' + entry.sectorName + ' · melhor estratégia visível: ' + (strat ? strat.name : '—') + ' (' + METRIC_LABELS[state.metric] + ')'
+      : ' · ' + entry.sectorName + ' · sem dados na fonte atual — a matriz e o inspetor mostram “sem dados”, sem número inventado.'));
+  }
+  /* destaca e rola até a célula selecionada */
+  var cell = document.querySelector('td.cell[data-strategy="' + state.selected.strategyId + '"][data-ticker="' + ticker + '"]');
+  if(cell){
+    cell.classList.remove('flash');
+    void cell.offsetWidth;
+    cell.classList.add('flash');
+    if(cell.scrollIntoView) cell.scrollIntoView({behavior:'smooth', block:'center', inline:'center'});
+  }
+}
+function clearTickerSearch(focus){
+  var input = el('tickerSearch'), status = el('tickerSearchStatus'), clear = el('tickerSearchClear');
+  if(input) input.value = '';
+  if(status) status.textContent = '';
+  if(clear) clear.classList.remove('show');
+  state.searchTicker = null;
+  closeSearchResults();
+  renderMatrix();
+  if(focus && input) input.focus();
+}
+function initTickerSearch(){
+  var input = el('tickerSearch');
+  if(!input) return;
+  input.addEventListener('focus', function(){ searchState.active = -1; renderSearchResults(); });
+  input.addEventListener('input', function(){ searchState.active = -1; renderSearchResults(); });
+  input.addEventListener('keydown', function(e){
+    var n = searchState.results.length;
+    if(e.key==='ArrowDown' || e.key==='ArrowUp'){
+      e.preventDefault();
+      if(!n){ renderSearchResults(); n = searchState.results.length; if(!n) return; }
+      searchState.active = e.key==='ArrowDown'
+        ? (searchState.active+1)%n
+        : (searchState.active-1+n)%n;
+      renderSearchResults();
+      var box = el('tickerSearchResults');
+      var row = box ? box.children[searchState.active] : null;
+      if(row && row.scrollIntoView) row.scrollIntoView({block:'nearest'});
+    } else if(e.key==='Enter'){
+      e.preventDefault();
+      var pick = null;
+      if(searchState.active>=0 && searchState.results[searchState.active]) pick = searchState.results[searchState.active];
+      else if(searchState.results.length) pick = searchState.results[0];
+      if(pick) selectSearchedTicker(pick.ticker);
+    } else if(e.key==='Escape'){
+      e.preventDefault();
+      closeSearchResults();
+      input.blur();
+    }
+  });
+  on('tickerSearchClear','click',function(){ clearTickerSearch(true); });
+  document.addEventListener('click', function(e){
+    var wrap = input.closest ? input.closest('.search-wrap') : null;
+    if(wrap && !wrap.contains(e.target)) closeSearchResults();
+  });
+}
+
 /* ---------- Ligações de eventos ---------- */
 function init(){
   renderSource();
@@ -1219,6 +1442,7 @@ function init(){
   on('tfFilter','change',function(e){ state.tfFilter = e.target.value; refresh(); });
   on('sectorSelect','change',function(e){
     state.sectorId = e.target.value;
+    if(state.searchTicker && sectorById(state.sectorId).tickers.indexOf(state.searchTicker)===-1) state.searchTicker = null;
     refresh();
     /* sincroniza screening e preços base do terminal com o novo setor */
     var tickers = sectorById(state.sectorId).tickers;
@@ -1331,6 +1555,7 @@ function init(){
     if(e.key==='Escape' && term.open) closeTerminal();
   });
 
+  initTickerSearch();
   genCandles();
   renderScreening();
   refresh();
