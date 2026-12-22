@@ -148,7 +148,7 @@
       var costR = (entry * costPct / 100) / risk;
       trades.push({
         signalIdx: i, entryIdx: entryIdx, exitIdx: exitIdx,
-        entryTime: bars[entryIdx].t, exitTime: bars[exitIdx].t,
+        signalTime: bars[i].t, entryTime: bars[entryIdx].t, exitTime: bars[exitIdx].t,
         side: sig.side, entry: entry, stop: stop, target: target,
         exit: exitPrice, reason: reason, note: sig.note || '',
         grossR: grossR, costR: costR, netR: grossR - costR,

@@ -1,9 +1,9 @@
 /* Service worker: app shell em cache; dados com stale-while-revalidate. */
-var CACHE = 'lab-backtest-v2';
+var CACHE = 'lab-backtest-v3';
 var SHELL = [
   '.', 'index.html', 'css/style.css', 'manifest.json',
   'js/indicators.js', 'js/strategies.js', 'js/engine.js',
-  'js/profit.js', 'js/app.js', 'icons/icon.svg'
+  'js/profit.js', 'js/visuals.js', 'js/app.js', 'icons/icon.svg'
 ];
 
 self.addEventListener('install', function (e) {

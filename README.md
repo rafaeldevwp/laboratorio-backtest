@@ -2,7 +2,8 @@
 
 PWA estática (sem servidor, sem build) com pool de estratégias, motor de
 backtest sem lookahead, divisão **Day Trade × Swing Trade**, matriz
-papel × estratégia (ações e BDRs), montador de estratégias por blocos e exportação de
+papel × estratégia (ações e BDRs), gráfico de candles interativo, mapa de calor
+por estratégia, montador com prévia dinâmica e exportação de
 código para o Profit. Pronta para hospedar no **GitHub Pages**.
 
 ## Como abrir localmente
@@ -52,13 +53,24 @@ python3 -m http.server 8000
   convertido em R, saída por stop/alvo/tempo/sinal e **zeragem no fim do dia**
   para day trade.
 - **Resultados**: R líquido, operações, acerto, R/operação, drawdown, pior
-  trade, resultado com custo dobrado, curva de capital, preço com
-  entradas/saídas, lista de trades (exportável em CSV) e **validação
-  cronológica**: treino 60% / teste 40% e 4 blocos.
+  trade, resultado com custo dobrado, curva de capital, lista de trades
+  (exportável em CSV) e **validação cronológica**: treino 60% / teste 40% e
+  4 blocos.
+- **Gráfico de candles interativo**: OHLC real, volume, eixos de preço/data,
+  médias/indicadores da estratégia selecionada, marcadores de sinal/entrada/
+  saída, faixa e linhas de entrada/stop/alvo da operação selecionada,
+  janela 60/120/170/tudo, arrastar, zoom por roda/pinça/teclado e tooltip
+  com OHLCV. Só a janela visível é desenhada.
+- **Mapa de calor por estratégia**: ações e BDRs separados, do melhor ao pior
+  por nota de consistência (critério declarado na tela), R líquido, R/operação
+  ou drawdown. Cada cartão mostra operações, acerto, drawdown, teste final e
+  blocos; clicar abre o teste do papel. Papéis ruins e sem operações não somem.
 - **Matriz papel × estratégia** no tempo gráfico escolhido, clicável.
 - **Montador por blocos** (contexto, localização, gatilho, confirmação,
-  gestão) com salvar/clonar/excluir versões no aparelho (`localStorage`) e
-  clone aproximado das estratégias do pool.
+  gestão) com **prévia dinâmica sem salvar**: ao mudar um bloco, o gráfico
+  recalcula operações e mostra sinal, entrada, stop, alvo, preços e R da
+  operação selecionada. Salvar/clonar/excluir versões no aparelho
+  (`localStorage`) e clone aproximado das estratégias do pool.
 - **Exportação para o Profit** (NTSL) da estratégia selecionada, com os
   parâmetros usados. Código gerado, **não compilado**: testar em simulação.
 
@@ -85,8 +97,9 @@ node tests/run-tests.js
 ```
 
 Cobre indicadores, ausência de lookahead, stop antes do alvo, custo,
-zeragem, treino/teste e blocos, montador, exportação Profit e uma rodada
-do pool inteiro sobre o snapshot real.
+zeragem, treino/teste e blocos, montador, janela/zoom de candles, geometria
+entrada/stop/alvo, ranking do mapa de calor, overlays, exportação Profit e
+uma rodada do pool inteiro sobre o snapshot real.
 
 ## Limitações honestas
 
@@ -113,6 +126,7 @@ js/indicators.js   indicadores puros
 js/strategies.js   pool + montador por blocos
 js/engine.js       motor de backtest e métricas
 js/profit.js       exportação NTSL
+js/visuals.js      candles interativos, geometria stop/alvo e mapa de calor
 js/app.js          interface
 data/ (um arquivo por papel + index.json)     snapshot de candles
 scripts/fetch_data.py

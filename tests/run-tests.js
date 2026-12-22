@@ -7,6 +7,7 @@ const Ind = require('../js/indicators.js');
 const Eng = require('../js/engine.js');
 const Str = require('../js/strategies.js');
 const Profit = require('../js/profit.js');
+const Vis = require('../js/visuals.js');
 
 let passed = 0;
 function test(name, fn) {
@@ -145,6 +146,58 @@ test('exportação Profit gera texto com aviso de não compilado', () => {
     assert.ok(txt.includes('NÃO compilado'), s.id);
     assert.ok(txt.includes('begin') && txt.includes('end;'), s.id);
   });
+});
+
+
+test('visual: janela de candles respeita limites, zoom e pan', () => {
+  assert.deepStrictEqual(Vis.clampWindow(100, 90, 30), { start: 70, count: 30, end: 99 });
+  assert.deepStrictEqual(Vis.clampWindow(10, 5, 30), { start: 0, count: 10, end: 9 });
+  const zoom = Vis.zoomWindow({ start: 40, count: 40, end: 79 }, 100, 0.5, 0.5);
+  assert.strictEqual(zoom.count, 20);
+  assert.ok(zoom.start >= 40 && zoom.end <= 79);
+  assert.strictEqual(Vis.panWindow(zoom, 100, 999).end, 99);
+  assert.ok(Vis.niceTicks(9.1, 12.7, 6).every(v => v >= 9 && v <= 13));
+});
+
+test('visual: geometria entrada/stop/alvo em R e sem inventar níveis', () => {
+  const buy = Vis.tradeGeometry({ side: 1, entry: 10, stop: 9, target: 12, exit: 11 });
+  assert.strictEqual(buy.risk, 1);
+  assert.strictEqual(buy.targetR, 2);
+  assert.strictEqual(buy.exitR, 1);
+  const sell = Vis.tradeGeometry({ side: -1, entry: 10, stop: 11, target: 8, exit: 8 });
+  assert.strictEqual(sell.targetR, 2);
+  assert.strictEqual(sell.exitR, 2);
+  const noStop = Vis.tradeGeometry({ side: 1, entry: 10, stop: null, target: null });
+  assert.strictEqual(noStop.hasStop, false);
+  assert.strictEqual(noStop.targetR, null);
+});
+
+test('visual: mapa de calor ordena, penaliza amostra pequena e não esconde ruins', () => {
+  const split = (testR, blocks) => ({ test: { netR: testR }, blocks: blocks.map(netR => ({ netR })) });
+  const rows = [
+    { ticker: 'RUIM3', group: 'acoes', metrics: { ops: 60, netR: -12, avgR: -0.2, costDoubleR: -15, maxDrawdownR: -14 }, split: split(-5, [-1, -2, -3, -1]) },
+    { ticker: 'BOA3', group: 'acoes', metrics: { ops: 60, netR: 12, avgR: 0.2, costDoubleR: 8, maxDrawdownR: -3 }, split: split(5, [3, 2, 4, 3]) },
+    { ticker: 'SORTE3', group: 'acoes', metrics: { ops: 4, netR: 8, avgR: 2, costDoubleR: 7, maxDrawdownR: -1 }, split: split(8, [8, 0, 0, 0]) },
+    { ticker: 'NADA3', group: 'acoes', metrics: { ops: 0, netR: 0, avgR: 0, costDoubleR: 0, maxDrawdownR: 0 }, split: split(0, [0, 0, 0, 0]) }
+  ];
+  const ranked = Vis.rankHeatmap(rows, 'consistencia');
+  assert.strictEqual(ranked.length, 4);
+  assert.strictEqual(ranked[0].ticker, 'BOA3');
+  assert.strictEqual(ranked[ranked.length - 1].ticker, 'NADA3');
+  assert.ok(ranked.find(r => r.ticker === 'RUIM3').rank > ranked.find(r => r.ticker === 'BOA3').rank);
+  assert.strictEqual(Vis.rankHeatmap(rows, 'liquido')[0].ticker, 'BOA3');
+  assert.ok(Vis.heatIntensity(-5, 10) === 0.5);
+});
+
+test('visual: overlays seguem a estratégia e o montador', () => {
+  assert.deepStrictEqual(
+    Vis.overlaySpecs({ id: 'padroes60' }, {}).map(x => x.label),
+    ['EMA8', 'EMA21', 'EMA80']);
+  const custom = Vis.overlaySpecs({ config: {
+    contexto: 'compressao', localizacao: 'acimaVwap'
+  } }, {});
+  assert.deepStrictEqual(custom.map(x => x.kind), ['bollinger', 'vwap']);
+  assert.ok(custom.every(x => x.color));
 });
 
 /* Snapshot real: roda o pool em ASAI3 e confere sanidade (sem fixar resultado). */

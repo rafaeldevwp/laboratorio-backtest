@@ -29,7 +29,7 @@
     <li><strong>1.</strong> Escolha o tipo de operação e a estratégia</li>
     <li><strong>2.</strong> Escolha o papel (ação ou BDR) e o tempo gráfico</li>
     <li><strong>3.</strong> Rode o teste e leia o veredito</li>
-    <li><strong>4.</strong> Compare na matriz e desconfie de resultado bom demais</li>
+    <li><strong>4.</strong> Compare no mapa de calor/matriz e desconfie de resultado bom demais</li>
   </ol>
 </section>
 
@@ -136,6 +136,33 @@
     </div>
     <p class="desc">ATR mede o tamanho típico do candle: stop de 1×ATR fica a
       “um candle típico” da entrada. Alvo de 2R busca ganhar o dobro do risco.</p>
+    <div class="builder-preview" aria-live="polite">
+      <div class="row spread">
+        <h3>Prévia ao vivo da sua estratégia</h3>
+        <span id="builderPreviewBadge" class="badge">sem salvar</span>
+      </div>
+      <p class="desc">O gráfico recalcula conforme você muda os blocos, usando o
+        papel, tempo gráfico, período, custo e zeragem escolhidos acima.
+        <span class="legend-dot signal"></span> sinal ·
+        <span class="legend-dot entry"></span> entrada na abertura seguinte ·
+        <span class="legend-dot exit"></span> saída. A faixa vermelha é o risco
+        até o <strong>stop</strong>; a verde, o ganho até o <strong>alvo</strong>.</p>
+      <div id="builderPreviewSummary" class="preview-summary">Carregando dados para a prévia…</div>
+      <div class="chart-shell">
+        <canvas id="builderChart" class="candle-chart builder-candle" height="320" tabindex="0"
+          aria-label="Gráfico dinâmico da estratégia em edição, com entrada, stop e alvo"></canvas>
+        <div id="builderTooltip" class="chart-tooltip" hidden></div>
+      </div>
+      <div class="chart-toolbar" aria-label="Navegar pelas operações da prévia">
+        <button id="builderPrevTrade" class="ghost" type="button">← Operação anterior</button>
+        <select id="builderTradeSelect" aria-label="Operação mostrada na prévia"></select>
+        <button id="builderNextTrade" class="ghost" type="button">Próxima →</button>
+      </div>
+      <div id="builderTradeDetails" class="trade-details"></div>
+      <p class="desc">Arraste para mover o gráfico, use roda do mouse/pinça para zoom
+        e passe o dedo/mouse sobre um candle para ver abertura, máxima, mínima,
+        fechamento e volume. Isto é passado: ajustar até ficar bonito cria viés de seleção.</p>
+    </div>
     <button id="saveCustomBtn" class="secondary">Salvar e testar minha estratégia</button>
     <div id="customList"></div>
   </aside>
@@ -163,15 +190,78 @@
       meio do caminho é o que faz a maioria desistir antes do fim.</p>
     <canvas id="equityChart" height="180" aria-label="Gráfico da curva de capital"></canvas>
 
-    <h3>Preço e operações</h3>
-    <canvas id="priceChart" height="220" aria-label="Gráfico de preço com entradas e saídas"></canvas>
-    <p class="desc">● entrada &nbsp; ● saída &nbsp;·&nbsp; linha = fechamento no período testado</p>
+    <div class="row spread chart-heading">
+      <h3>Preço em candles e operações</h3>
+      <span id="chartWindowInfo" class="badge"></span>
+    </div>
+    <p class="desc">Cada candle mostra abertura, máxima, mínima e fechamento;
+      verde fechou acima da abertura, vermelho abaixo. As linhas coloridas são
+      as médias/indicadores que esta estratégia realmente usa.
+      <span class="legend-dot signal"></span> sinal ·
+      <span class="legend-dot entry"></span> entrada ·
+      <span class="legend-dot exit"></span> saída. Clique numa operação no gráfico
+      ou na tabela para ver entrada, stop e alvo dela.</p>
+    <div class="chart-toolbar" aria-label="Controles do gráfico de candles">
+      <span class="toolbar-label">Janela:</span>
+      <button type="button" class="ghost chart-window" data-window="60">60</button>
+      <button type="button" class="ghost chart-window" data-window="120">120</button>
+      <button type="button" class="ghost chart-window active" data-window="170">170</button>
+      <button type="button" class="ghost chart-window" data-window="all">Tudo</button>
+      <button type="button" class="ghost" id="chartReset">Recentes</button>
+      <label class="check inline-check"><input type="checkbox" id="showOverlays" checked> Médias/indicadores</label>
+      <label class="check inline-check"><input type="checkbox" id="showVolume" checked> Volume</label>
+      <label class="check inline-check"><input type="checkbox" id="showTrades" checked> Operações</label>
+    </div>
+    <div id="chartLegend" class="chart-legend"></div>
+    <div class="chart-shell">
+      <canvas id="priceChart" class="candle-chart" height="420" tabindex="0"
+        aria-label="Gráfico de candles com volume, indicadores, entradas, stop, alvo e saídas"></canvas>
+      <div id="priceTooltip" class="chart-tooltip" hidden></div>
+    </div>
+    <div id="selectedTradeDetails" class="trade-details"></div>
+    <p class="desc">Arraste para navegar, roda do mouse/pinça para zoom, setas do
+      teclado para mover e +/− para aproximar/afastar. Passe sobre um candle para
+      ver OHLCV (abertura, máxima, mínima, fechamento e volume).</p>
 
     <div class="row spread">
       <h3>Operações uma a uma</h3>
       <button id="tradesCsvBtn" class="ghost" disabled>Exportar trades CSV</button>
     </div>
     <div id="tradesTable" class="table-wrap"></div>
+
+    <div class="row spread chart-heading">
+      <h3>Mapa de calor: onde esta estratégia funcionou melhor e pior</h3>
+      <button id="heatmapBtn" class="ghost" type="button">Atualizar mapa</button>
+    </div>
+    <p class="desc">Ranking de <strong>todos</strong> os papéis para a estratégia
+      selecionada — inclusive os ruins. Verde não significa “compre”: é só o
+      passado, neste período, tempo gráfico e custo. Amostra pequena e escolher
+      o melhor depois de ver o resultado geram <strong>viés de seleção</strong>.</p>
+    <div class="heatmap-controls">
+      <label>Ordenar por
+        <select id="heatmapCriterion">
+          <option value="consistencia" selected>Nota de consistência (recomendado)</option>
+          <option value="liquido">Resultado líquido total (R)</option>
+          <option value="porOperacao">Resultado por operação (R/op)</option>
+          <option value="drawdown">Menor pior sequência (drawdown)</option>
+        </select>
+      </label>
+      <div class="heat-scale" aria-label="Escala de cores do mapa de calor">
+        <span>Pior</span><span class="heat-gradient"></span><span>Melhor</span>
+      </div>
+    </div>
+    <details class="score-help">
+      <summary>Como a nota de consistência é calculada?</summary>
+      <p>R por operação ponderado pela quantidade de operações, mais pontos por
+        blocos positivos, teste cronológico positivo e resultado positivo com
+        custo dobrado; menos penalidade por drawdown e por amostra abaixo de 20
+        operações. É uma régua de ordenação declarada, não uma nota de qualidade
+        nem previsão. Os números brutos ficam em cada cartão.</p>
+    </details>
+    <p id="heatmapContext" class="desc"></p>
+    <div id="heatmap" class="heatmap">
+      <p class="desc">Rode um teste para calcular o mapa.</p>
+    </div>
 
     <h3>Matriz: todas as estratégias × todos os papéis</h3>
     <p class="desc" id="matrixDesc">Cada célula é o R líquido daquela combinação no
@@ -196,6 +286,7 @@
 <script src="js/strategies.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/profit.js"></script>
+<script src="js/visuals.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
