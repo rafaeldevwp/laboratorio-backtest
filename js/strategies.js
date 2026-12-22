@@ -28,6 +28,139 @@
       ea[i] < eb[i] && eb[i] < ec[i];
   }
 
+
+  /* ---------- Flow.IA (criação deste projeto) ----------
+     Score de fluxo 0-100 por direção. Componentes (compra; venda espelha):
+     tendência EMAs 8/21/80: 25 · posição vs VWAP intradiário ou EMA21
+     no diário/semanal: 15 · volume relativo direcionado: 15 ·
+     inclinação do OBV: 15 · MFI: 10 · corpo/fechamento do candle: 10 ·
+     rompimento ou pullback: 10. Sinal no fechamento, entrada na
+     abertura seguinte (motor), sem look-ahead. */
+  function clampFlow(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function flowCache(ctx, key, fn) {
+    if (!ctx._flowCache) ctx._flowCache = {};
+    if (!(key in ctx._flowCache)) ctx._flowCache[key] = fn();
+    return ctx._flowCache[key];
+  }
+  function obvSeries(ctx) {
+    return flowCache(ctx, 'obv', function () {
+      var out = [], acc = 0;
+      ctx.bars.forEach(function (b, i) {
+        if (i > 0) {
+          if (b.c > ctx.bars[i - 1].c) acc += b.v || 0;
+          else if (b.c < ctx.bars[i - 1].c) acc -= b.v || 0;
+        }
+        out.push(acc);
+      });
+      return out;
+    });
+  }
+  function mfiSeries(ctx, period) {
+    return flowCache(ctx, 'mfi' + period, function () {
+      var bars = ctx.bars, out = new Array(bars.length).fill(null);
+      var pos = [], neg = [];
+      for (var i = 0; i < bars.length; i++) {
+        var tp = (bars[i].h + bars[i].l + bars[i].c) / 3;
+        var flow = tp * (bars[i].v || 0);
+        if (i === 0) { pos.push(0); neg.push(0); continue; }
+        var ptp = (bars[i - 1].h + bars[i - 1].l + bars[i - 1].c) / 3;
+        pos.push(tp > ptp ? flow : 0);
+        neg.push(tp < ptp ? flow : 0);
+      }
+      for (var j = period; j < bars.length; j++) {
+        var pSum = 0, nSum = 0;
+        for (var k = j - period + 1; k <= j; k++) { pSum += pos[k]; nSum += neg[k]; }
+        out[j] = nSum === 0 ? 100 : 100 - 100 / (1 + pSum / nSum);
+      }
+      return out;
+    });
+  }
+  function flowIntraday(ctx) {
+    return flowCache(ctx, 'intraday', function () {
+      var bars = ctx.bars;
+      if (bars.length < 3) return false;
+      var diffs = [];
+      for (var i = 1; i < Math.min(bars.length, 60); i++) diffs.push(bars[i].t - bars[i - 1].t);
+      diffs.sort(function (a, b) { return a - b; });
+      return diffs[Math.floor(diffs.length / 2)] < 86400;
+    });
+  }
+  function flowParts(ctx, i, p, side) {
+    var b = ctx.bars[i], atr = ctx.atr[i];
+    if (!b || !atr || i < 85) return null;
+    var e8 = ctx.ema(8), e21 = ctx.ema(21), e80 = ctx.ema(80);
+    if (e8[i] == null || e21[i] == null || e80[i] == null) return null;
+    var dir = function (v) { return side * v; };
+    /* tendência 0-25 */
+    var trend = 0;
+    if (dir(e8[i] - e21[i]) > 0) trend += 6;
+    if (dir(e21[i] - e80[i]) > 0) trend += 6;
+    if (dir(b.c - e21[i]) > 0) trend += 3;
+    [e8, e21, e80].forEach(function (e) {
+      if (e[i - 1] != null && dir(e[i] - e[i - 1]) > 0) trend += 10 / 3;
+    });
+    /* VWAP intradiário / EMA21 diário-semanal 0-15 */
+    var ref = flowIntraday(ctx) ? ctx.vwap()[i] : e21[i];
+    if (ref == null) ref = e21[i];
+    var distRef = dir(b.c - ref) / atr;
+    var vwapScore = 15 * clampFlow(0.5 + distRef / 2, 0, 1);
+    /* volume relativo direcionado 0-15 */
+    var volAvg = ctx.volSma(Math.max(5, Math.round(p.volPeriodo || 20)))[i];
+    var range = Math.max(b.h - b.l, 1e-9);
+    var closePos = (b.c - b.l) / range; /* 1 = fechou na máxima */
+    var pressure = side === 1 ? closePos : 1 - closePos;
+    var relVol = volAvg ? (b.v || 0) / volAvg : 0;
+    var volumeScore = 15 * clampFlow(relVol / 1.5, 0, 1) * clampFlow(pressure, 0, 1);
+    /* inclinação OBV 0-15 */
+    var obv = obvSeries(ctx), win = Math.max(3, Math.round(p.obvJanela || 10));
+    var volSum = 0;
+    for (var k = Math.max(0, i - win + 1); k <= i; k++) volSum += ctx.bars[k].v || 0;
+    var obvRatio = volSum > 0 && i >= win ? dir(obv[i] - obv[i - win]) / volSum : 0;
+    var obvScore = 15 * clampFlow(0.5 + obvRatio, 0, 1);
+    /* MFI 0-10: zona saudável 50-75 (compra), pune exaustão >85 */
+    var mfi = mfiSeries(ctx, Math.max(5, Math.round(p.mfiPeriodo || 14)))[i];
+    var mfiDir = mfi == null ? 50 : (side === 1 ? mfi : 100 - mfi);
+    var mfiScore = mfiDir < 50 ? 10 * (mfiDir / 50)
+      : mfiDir <= 75 ? 10
+      : 10 * clampFlow(1 - (mfiDir - 75) / 25, 0.2, 1);
+    /* corpo do candle 0-10 */
+    var body = dir(b.c - b.o) / range;
+    var candleScore = 10 * clampFlow(0.5 + body / 2, 0, 1) * clampFlow(0.4 + 0.6 * pressure, 0, 1);
+    /* rompimento / pullback 0-10 */
+    var hi20 = ctx.highestPrev(20)[i], lo20 = ctx.lowestPrev(20)[i];
+    var breakout = side === 1 ? (hi20 != null && b.c > hi20) : (lo20 != null && b.c < lo20);
+    var touched = side === 1
+      ? (b.l <= e21[i] + 0.5 * atr && b.c > e21[i] && b.c > b.o)
+      : (b.h >= e21[i] - 0.5 * atr && b.c < e21[i] && b.c < b.o);
+    var triggerScore = breakout ? 10 : touched ? 8 : 3;
+    var total = trend + vwapScore + volumeScore + obvScore + mfiScore + candleScore + triggerScore;
+    return {
+      total: clampFlow(total, 0, 100), trend: trend, vwap: vwapScore,
+      volume: volumeScore, obv: obvScore, mfi: mfiScore, candle: candleScore,
+      trigger: triggerScore, breakout: breakout, pullback: touched,
+      relVol: relVol, mfiValue: mfi
+    };
+  }
+  function flowScore(ctx, i, p, side) {
+    var parts = flowParts(ctx, i, p || {}, side || 1);
+    return parts ? parts.total : null;
+  }
+  /* Série de score para coloração: direção conforme parâmetro. */
+  function flowScoreSeries(ctx, p) {
+    p = p || {};
+    var out = [];
+    for (var i = 0; i < ctx.bars.length; i++) {
+      var buy = flowScore(ctx, i, p, 1), sell = flowScore(ctx, i, p, -1);
+      if (buy == null && sell == null) { out.push(null); continue; }
+      if (p.direcao === 'venda') out.push({ score: sell, side: -1, buy: buy, sell: sell });
+      else if (p.direcao === 'ambos') {
+        var side = (sell || 0) > (buy || 0) ? -1 : 1;
+        out.push({ score: side === 1 ? buy : sell, side: side, buy: buy, sell: sell });
+      } else out.push({ score: buy, side: 1, buy: buy, sell: sell });
+    }
+    return out;
+  }
+
   var STRATEGIES = [
     {
       id: 'padroes60', name: 'Padrões de preço por papel (60min)',
@@ -368,6 +501,51 @@
         }
         return null;
       }
+    },
+    {
+      id: 'flowia', name: 'Flow.IA — score de fluxo',
+      author: 'Criação deste projeto (não é produto externo)', status: 'experimental',
+      mode: 'ambos', timeframes: ['1d', '60m', '15m'],
+      description: 'Score de fluxo 0–100 criado neste projeto: tendência EMAs 8/21/80 (25), posição vs VWAP intradiário ou EMA21 no diário/semanal (15), volume relativo direcionado (15), inclinação do OBV (15), MFI (10), corpo do candle (10) e rompimento/pullback (10). Entra quando o score cruza o mínimo para cima ou em rompimento/pullback com score já acima do mínimo; stop em ATR, alvo em R, saída se o score cair abaixo do piso ou por tempo. Coloração pinta a faixa do score; execução arma em paper. Backtest inicial (cesta 20 ações, custo 0,10%): diário +75,95R em 1.243 ops, mas 60min −183,69R em 3.262 ops e 15min −435,61R em 1.433 ops — giro e custo comem o intradiário. Experimental, indicada ao diário: validar em paper sem mudar a regra.',
+      params: [
+        sel('direcao', 'Direção', 'compra', [
+          { value: 'compra', label: 'Só compras' },
+          { value: 'venda', label: 'Só vendas' },
+          { value: 'ambos', label: 'Compras e vendas' }
+        ]),
+        num('scoreMin', 'Score mínimo de entrada (0–100)', 70, 1),
+        num('scoreSaida', 'Sair se score cair abaixo de', 45, 1),
+        bool('exigirGatilho', 'Exigir cruzamento/rompimento/pullback', true),
+        num('volPeriodo', 'Período do volume relativo', 20, 1),
+        num('obvJanela', 'Janela da inclinação OBV', 10, 1),
+        num('mfiPeriodo', 'Período do MFI', 14, 1),
+        num('stopAtr', 'Stop (× ATR)', 1.5, 0.1),
+        num('targetR', 'Alvo (R)', 2, 0.1),
+        num('maxBars', 'Saída por tempo (candles)', 20, 1)
+      ],
+      signal: function (ctx, i, p) {
+        var sides = p.direcao === 'venda' ? [-1] : p.direcao === 'ambos' ? [1, -1] : [1];
+        for (var s = 0; s < sides.length; s++) {
+          var side = sides[s];
+          var parts = flowParts(ctx, i, p, side);
+          if (!parts || parts.total < p.scoreMin) continue;
+          var prev = flowScore(ctx, i - 1, p, side);
+          var crossed = prev == null || prev < p.scoreMin;
+          var triggered = crossed || parts.breakout || parts.pullback;
+          if (p.exigirGatilho && !triggered) continue;
+          var note = 'Flow.IA score ' + Math.round(parts.total) +
+            (parts.breakout ? ' rompimento' : parts.pullback ? ' pullback' : ' cruzamento');
+          return {
+            side: side, stopAtr: p.stopAtr, targetR: p.targetR,
+            maxBars: p.maxBars, note: note,
+            exitSignal: function (c2, j) {
+              var sc = flowScore(c2, j, p, side);
+              return sc != null && sc < p.scoreSaida;
+            }
+          };
+        }
+        return null;
+      }
     }
   ];
 
@@ -528,7 +706,8 @@
     compressao: { contexto: 'compressao', localizacao: 'nenhuma', gatilho: 'rompimento20', confirmacao: 'volume', stopAtr: 1, targetR: 2, maxBars: 20 },
     difusor: { contexto: 'alta', localizacao: 'nenhuma', gatilho: 'rompimento20', confirmacao: 'volume', stopAtr: 1, targetR: 2, maxBars: 30 },
     duasSemanas: { contexto: 'acima21', localizacao: 'sobrevenda', gatilho: 'candleAlta', confirmacao: 'nenhuma', stopAtr: 2, targetR: 2, maxBars: 26 },
-    crisp123: { contexto: 'alta', localizacao: 'nenhuma', gatilho: 'rompimento20', confirmacao: 'nenhuma', stopAtr: 1, targetR: 2, maxBars: 30 }
+    crisp123: { contexto: 'alta', localizacao: 'nenhuma', gatilho: 'rompimento20', confirmacao: 'nenhuma', stopAtr: 1, targetR: 2, maxBars: 30 },
+    flowia: { contexto: 'alta', localizacao: 'acimaVwap', gatilho: 'rompimento20', confirmacao: 'volume', stopAtr: 1.5, targetR: 2, maxBars: 20 }
   };
 
   function defaultParams(strategy) {
@@ -540,7 +719,8 @@
   var api = {
     STRATEGIES: STRATEGIES, BUILDER_OPTIONS: BUILDER_OPTIONS,
     buildCustomStrategy: buildCustomStrategy, CLONE_PRESETS: CLONE_PRESETS,
-    defaultParams: defaultParams
+    defaultParams: defaultParams,
+    flowScore: flowScore, flowParts: flowParts, flowScoreSeries: flowScoreSeries
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.LabStrategies = api;

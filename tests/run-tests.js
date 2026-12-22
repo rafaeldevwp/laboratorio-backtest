@@ -120,10 +120,37 @@ test('toWeekly agrega o diário', () => {
 test('pool: estratégias obrigatórias e 1-2-3 reprovado', () => {
   const ids = Str.STRATEGIES.map(s => s.id);
   ['padroes60', 'estocastico', 'trap', 'ifr2', 'pullback', 'mme9', 'pfr',
-   'compressao', 'difusor', 'duasSemanas', 'crisp123']
+   'compressao', 'difusor', 'duasSemanas', 'crisp123', 'flowia']
     .forEach(id => assert.ok(ids.includes(id), 'faltou ' + id));
   assert.strictEqual(Str.STRATEGIES.find(s => s.id === 'crisp123').status, 'reprovada');
   assert.strictEqual(Str.STRATEGIES.find(s => s.id === 'padroes60').status, 'aprovada');
+});
+
+test('Flow.IA: score 0-100, série e sinal sem look-ahead', () => {
+  const flow = Str.STRATEGIES.find(s => s.id === 'flowia');
+  assert.ok(flow && flow.status === 'experimental');
+  assert.strictEqual(Str.defaultParams(flow).direcao, 'compra');
+  const bars = Array.from({ length: 220 }, (_, i) => {
+    const base = 20 + i * 0.05 + Math.sin(i / 6) * 0.4;
+    return bar(T0 + i * DAY, base, base + 0.35, base - 0.25, base + 0.22, 8000 + i * 40);
+  });
+  const ctx = Eng.buildContext(bars);
+  const series = Str.flowScoreSeries(ctx, Str.defaultParams(flow));
+  assert.strictEqual(series.length, bars.length);
+  series.filter(Boolean).forEach(f => {
+    assert.ok(f.score >= 0 && f.score <= 100, 'score fora de 0-100: ' + f.score);
+  });
+  const parts = Str.flowParts(ctx, 200, Str.defaultParams(flow), 1);
+  assert.ok(parts && Math.abs(parts.total -
+    (parts.trend + parts.vwap + parts.volume + parts.obv + parts.mfi +
+     parts.candle + parts.trigger)) < 1e-6);
+  const { trades, metrics } = Eng.runBacktest(bars, flow, {
+    params: Str.defaultParams(flow), costPct: 0.10
+  });
+  assert.ok(isFinite(metrics.netR));
+  trades.forEach(t => assert.ok(t.entryIdx > t.signalIdx && isFinite(t.netR)));
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  assert.ok(html.includes('flowBandColor') && html.includes('score agora'));
 });
 
 test('montador: estratégia personalizada gera sinal válido', () => {
@@ -460,7 +487,7 @@ test('gráfico pro: menu Estratégias ao lado de Indicadores, coloração e exec
   vm.createContext(sandbox);
   vm.runInContext(mod, sandbox);
   const all = sandbox.allStrategies();
-  assert.strictEqual(all.length, 18, '11 do pool + 7 clássicas');
+  assert.strictEqual(all.length, 19, '12 do pool + 7 clássicas');
   assert.ok(all.some(x => x.id === 'padroes60' && x.status === 'aprovada'));
   assert.ok(all.some(x => x.id === 'crisp123' && x.status === 'reprovada'));
   // todas rodam no snapshot real sem NaN

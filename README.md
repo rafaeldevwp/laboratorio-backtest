@@ -234,18 +234,30 @@ engrenagem por indicador (períodos, desvios, fonte de preço, cor, espessura,
 visibilidade, remover, restaurar padrão), painéis inferiores empilháveis e
 configuração persistida no aparelho. **Estratégias no cabeçalho do gráfico**, no botão **⚡ Estratégias** ao lado de
 **ƒ+ Indicadores**, comportando-se como os indicadores: painel arrastável com
-o pool (11 do Laboratório + 7 clássicas do Profit: cruzamento de médias, IFR2,
+o pool (12 do Laboratório + 7 clássicas do Profit: cruzamento de médias, IFR2,
 MACD, Bollinger, Donchian, estocástico e RSI), status e TF indicado, adicionar/
 remover, mostrar/ocultar e engrenagem por estratégia (modo, parâmetros, cor,
 custo, som, aplicar/cancelar/padrão). **Coloração** só colore os candles em
-operação e marca entrada/saída; **Execução** fica **armada** (selo e ponto
+operação e marca entrada/saída (na **Flow.IA**, criação deste projeto,
+colore a faixa do score de fluxo 0–100 de cada candle e mostra o score na
+legenda); **Execução** fica **armada** (selo e ponto
 pulsante no botão, desarmar no painel) e, quando o sinal aparece nos dados,
 registra evento com entrada/stop/alvo, alerta visual/sonoro opcional e log de
 operações paper com resultado em R e custo — reutilizando `js/strategies.js` e
 o motor sem look-ahead de `js/engine.js`. Como o snapshot é estático com delay
 ~15 min, a avaliação é ao carregar/atualizar os dados, não streaming, e
 **nenhuma ordem real é enviada**. Instâncias, estado armado e log persistem no
-aparelho. Organização também espelhada
+aparelho. A **Flow.IA** (score de fluxo 0–100: tendência EMAs 8/21/80,
+VWAP intradiário ou EMA21 no diário/semanal, volume relativo, inclinação
+do OBV, MFI, corpo do candle e rompimento/pullback; padrão só compras,
+score mínimo 70, stop 1,5×ATR, alvo 2R, saída com score abaixo de 45 ou
+20 candles) entrou no pool do gráfico e do Laboratório como
+**experimental**. Backtest inicial na cesta de 20 ações com custo de
+0,10% ida+volta: diário **+75,95R em 1.243 ops** (acerto 36,8%, DD
+−62,61R na soma cronológica), 60min **−183,69R em 3.262 ops** e 15min
+**−435,61R em 1.433 ops** — no intradiário o giro e o custo comem o
+resultado, por isso o TF indicado é o diário. Não é prova: validar em
+paper sem mudar a regra. Organização também espelhada
 do gráfico do Investing.com (sem marca/assets): tipos de gráfico (candles,
 vazados, barras OHLC, linha, área, baseline, Heikin Ashi; Renko/Kagi/Line
 Break/Point & Figure declarados indisponíveis no snapshot), faixas de período

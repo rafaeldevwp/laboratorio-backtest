@@ -982,7 +982,18 @@ function draw(){
   $('legend').innerHTML='<b>'+state.ticker+'</b> '+(TFS.find(x=>x[0]===state.tf)||[])[1]+' · '+fmtDate(b.t,state.tf)+
     '<br>A '+oc(b.o)+' M '+oc(b.h)+' m '+oc(b.l)+' F '+oc(b.c)+
     ' <span style="color:'+(chg>=0?'#16C784':'#FF3B5C')+'">'+(chg>=0?'+':'')+fmt(chg)+'%</span> Vol '+fmtVol(b.v)+
-    (indTxt?'<br>'+indTxt.trim():'');
+    (indTxt?'<br>'+indTxt.trim():'')+flowLegendTxt(ci);
+}
+function flowLegendTxt(ci){
+  let txt='';
+  state.stratInstances.forEach(inst=>{
+    if(!inst.visible||inst.stratId!=='flowia')return;
+    const r=state.stratResults[inst.uid],f=r&&r.flow?r.flow[ci]:null;
+    if(f&&f.score!=null)txt+='<br><span style="color:'+flowBandColor(f)+'">Flow.IA '+
+      Math.round(f.score)+'/100 · '+flowBandLabel(f.score)+
+      (f.side===-1?' (venda)':' (compra)')+'</span>';
+  });
+  return txt;
 }
 function heikinAshi(bars){const out=[];let po=null,pc=null;
   bars.forEach(b=>{const c=(b.o+b.h+b.l+b.c)/4;
@@ -2398,16 +2409,31 @@ function computeStrategies(){
       const r=LabEngine.runBacktest(state.bars,def,{params:inst.params,
         costPct:inst.costPct==null?0.10:inst.costPct,context});
       r.trades.forEach(t=>{t.open=(t.reason==='fim'&&t.exitIdx===state.bars.length-1);});
+      if(inst.stratId==='flowia'&&LabStrategies.flowScoreSeries)
+        r.flow=LabStrategies.flowScoreSeries(context,inst.params);
       state.stratResults[inst.uid]=r;
     }catch(e){state.stratResults[inst.uid]={trades:[],metrics:{ops:0,netR:0,winRate:0}};}
   });
   checkArmedSignals();
+}
+function flowBandColor(f){
+  if(!f||f.score==null)return null;
+  const sc=f.score;
+  if(f.side===-1)return sc>=80?'#FF1744':sc>=70?'#F43F5E':sc>=55?'#FB923C':sc>=45?'#FACC15':'#64748B';
+  return sc>=80?'#00E676':sc>=70?'#16C784':sc>=55?'#A3E635':sc>=45?'#FACC15':'#64748B';
+}
+function flowBandLabel(sc){
+  return sc==null?'sem score':sc>=80?'fluxo forte':sc>=70?'fluxo comprador/vendedor':
+    sc>=55?'fluxo moderado':sc>=45?'fluxo neutro':'fluxo fraco';
 }
 function stratColorAt(i){
   let col=null;
   state.stratInstances.forEach(inst=>{
     if(!inst.visible)return;
     const r=state.stratResults[inst.uid];if(!r)return;
+    if(inst.stratId==='flowia'&&inst.mode==='color'&&r.flow){
+      const c=flowBandColor(r.flow[i]);if(c)col=c;return;
+    }
     r.trades.forEach(t=>{if(i>=t.entryIdx&&i<=t.exitIdx)col=inst.color;});
   });
   return col;
@@ -2507,6 +2533,8 @@ function renderStratPanel(panel){
       '<span class="dot" style="width:10px;height:10px;border-radius:3px;background:'+inst.color+';flex:0 0 auto"></span>'+
       '<span class="nm">'+escHtml(def?def.name:inst.stratId)+
       '<span class="strat-meta">'+(m?m.ops+' ops · '+fmt(m.netR)+'R líq. · custo '+fmt(inst.costPct,2)+'%':'—')+
+      (inst.stratId==='flowia'&&r&&r.flow&&r.flow.length&&r.flow[r.flow.length-1]&&r.flow[r.flow.length-1].score!=null?
+        ' · score agora '+Math.round(r.flow[r.flow.length-1].score)+'/100 ('+flowBandLabel(r.flow[r.flow.length-1].score)+')':'')+
       (def&&!stratTfOk(def)?' · ⚠ TF indicado '+(def.timeframes||[]).map(tfLabelOf).join('/'):'')+'</span></span>'+
       '<span class="mode-chip '+(inst.armed?'armed':inst.mode==='exec'?'exec':'')+'">'+
         (inst.armed?'● ARMADA':inst.mode==='exec'?'EXECUÇÃO':'COLORAÇÃO')+'</span>'+
