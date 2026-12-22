@@ -243,7 +243,14 @@ aparelho. Legenda OHLC/indicadores/estratégias arrastável (duplo clique volta
 ao canto), painéis flutuantes movíveis e redimensionáveis pelas bordas/canto,
 menus movíveis pelo título, lista de papéis movível/redimensionável e boleta
 redimensionável/recolhível — posições e tamanhos persistem. Cache do PWA em
-`lab-backtest-v22`. **Indicadores configuráveis** estilo
+`lab-backtest-v23`. **Seleção e exclusão unificadas**: clicar num desenho
+(incluindo Fibonacci, medida, texto e padrão manual), linha/painel de
+indicador, marcador/candle colorido de estratégia, formação/projeção do
+padrão identificado ou linha de comparação seleciona o elemento (destaque
+visual + item na legenda/painel); **Delete/Backspace**, a **lixeira
+contextual** que aparece na tela (mobile) ou a borracha excluem o
+selecionado imediatamente, e **Desfazer/Ctrl+Z restaura** qualquer tipo.
+Delete não apaga enquanto digita em campo. **Indicadores configuráveis** estilo
 RocketTrader: biblioteca com EMA, SMA, WMA, HMA, VWAP, Bollinger, Keltner,
 Donchian, Ichimoku, Parabolic SAR, Supertrend, Volume, ATR, RSI, Estocástico,
 MACD, ADX/DI, OBV, MFI, CCI e Williams %R — várias instâncias de médias,

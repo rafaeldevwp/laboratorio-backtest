@@ -583,4 +583,154 @@ test('gráfico pro: manipulação desktop (pan, escalas, painéis inferiores, ob
 });
 
 
+
+test('gráfico pro: Delete/lixeira exclui qualquer elemento selecionado e desfazer restaura', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  const core = html.match(/\/\*SEL-DELETE-START\*\/([\s\S]*?)\/\*SEL-DELETE-END\*\//)[1];
+  const hit = html.match(/\/\*HIT-ELEMENT-START\*\/([\s\S]*?)\/\*HIT-ELEMENT-END\*\//)[1];
+  const vm = require('vm');
+  const bars = Array.from({ length: 30 }, (_, i) =>
+    bar(T0 + i * DAY, 100 + i, 102 + i, 98 + i, 101 + i));
+  const pat = { type: 'pat_double_top', name: 'Topo duplo', startIdx: 2, endIdx: 12,
+    pts: [{ t: bars[2].t, p: 110 }, { t: bars[5].t, p: 120 },
+          { t: bars[8].t, p: 112 }, { t: bars[12].t, p: 120 }] };
+  const sandbox = {
+    console,
+    document: { getElementById: () => null },
+    DRAW_LABEL: { fib: 'Fibonacci — Retração', measure: 'Medida', text: 'Texto',
+      pat_hs: 'Padrão — Ombro-cabeça-ombro', trend: 'Linha de tendência' },
+    IND_TYPES: { ema: { overlay: true }, rsi: { overlay: false }, vol: { overlay: false } },
+    IND_CALC: { i1: { lines: [{ arr: bars.map((b, i) => 100 + i) }] } },
+    DragCore: { labelHit: (pos, rects, tol = 4) => {
+      for (let i = rects.length - 1; i >= 0; i--) { const r = rects[i];
+        if (pos.x >= r.x - tol && pos.x <= r.x + r.w + tol &&
+            pos.y >= r.y - tol && pos.y <= r.y + r.h + tol) return r; }
+      return null; } },
+    distSeg: (pos, a, b) => {
+      const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+      let t = L2 ? ((pos.x - a.x) * dx + (pos.y - a.y) * dy) / L2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(pos.x - (a.x + t * dx), pos.y - (a.y + t * dy)); },
+    pointInPolygon: (pos, pts) => {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+        if (((yi > pos.y) !== (yj > pos.y)) &&
+            (pos.x < (xj - xi) * (pos.y - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      return inside; },
+    indLabel: inst => inst.type.toUpperCase() + ' ' + (inst.params.period || ''),
+    stratDef: id => ({ id, name: 'Estratégia ' + id }),
+    stratCovers: (inst, i) => {
+      const r = sandbox.state.stratResults[inst.uid];
+      return !!(r && r.trades.some(t => i >= t.entryIdx && i <= t.exitIdx)); },
+    saveDrawings() {}, saveIndInstances() {}, saveStratInstances() {},
+    computeIndicators() {}, computeStrategies() {}, renderCompareTag() {},
+    buildControls() {}, draw() {}, updateToolHint() {}, cancelPending() {},
+    geom: { start: 0, end: 30, plotW: 600, priceH: 300, mainH: 340,
+      X: i => i * 20, Y: p => 300 - (p - 90) * 5,
+      idxAt: x => Math.max(0, Math.min(29, Math.round(x / 20))),
+      subPanes: [{ uid: 'i2', top: 362, h: 90 }],
+      comparePts: [{ x: 0, y: 250 }, { x: 580, y: 60 }],
+      compareLabelRect: { x: 4, y: 4, w: 90, h: 20 },
+      patternLabelRect: { x: 200, y: 260, w: 110, h: 22 },
+      patternHit: { outline: [{ x: 40, y: 200 }, { x: 110, y: 80 },
+          { x: 180, y: 200 }, { x: 180, y: 240 }, { x: 40, y: 240 }],
+        triggerY: 200, paths: [[{ x: 180, y: 200 }, { x: 420, y: 40 }]] } },
+    state: {
+      ticker: 'PETR4', tf: '60m', bars, pending: null, confirmClear: false,
+      hideDrawings: false, selDraw: -1, selEl: null, undoStack: [],
+      drawings: [
+        { type: 'fib', pts: [{ t: bars[1].t, p: 100 }, { t: bars[9].t, p: 120 }] },
+        { type: 'measure', pts: [{ t: bars[2].t, p: 100 }, { t: bars[8].t, p: 115 }] },
+        { type: 'text', pts: [{ t: bars[3].t, p: 110 }], text: 'Oi' },
+        { type: 'pat_hs', pts: pat.pts }
+      ],
+      indInstances: [
+        { uid: 'i1', type: 'ema', params: { period: 21 }, visible: true },
+        { uid: 'i2', type: 'rsi', params: { period: 14 }, visible: true },
+        { uid: 'i3', type: 'vol', params: { ma: 20 }, visible: true }
+      ],
+      stratInstances: [{ uid: 's1', stratId: 'flowia', visible: true, mode: 'color' }],
+      stratResults: { s1: { trades: [{ entryIdx: 10, exitIdx: 14, open: false, side: 1 }] } },
+      patternScan: { patterns: [pat] }, patternSel: 0, patternDismissed: {},
+      compare: { ticker: 'VALE3', mode: 'pct', map: { 1: 60 } },
+      configUid: null, stratConfigUid: null, panel: null
+    }
+  };
+  sandbox.selectedPattern = () => {
+    const st = sandbox.state;
+    if (st.patternSel < 0) return null;
+    const q = st.patternScan.patterns[st.patternSel];
+    return st.patternDismissed[sandbox.patternKey(q)] ? null : q;
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(core + '\n' + hit, sandbox);
+  const st = sandbox.state;
+
+  // hit-test de cada tipo no canvas (JSON: objetos vêm de outro contexto VM)
+  const hitJson = (pos) => JSON.parse(JSON.stringify(sandbox.hitElement(pos, 12)));
+  assert.deepStrictEqual(hitJson({ x: 100, y: 300 - (105 - 90) * 5 }),
+    { kind: 'indicator', uid: 'i1' }, 'linha EMA clicável');
+  assert.deepStrictEqual(hitJson({ x: 100, y: 400 }),
+    { kind: 'indicator', uid: 'i2' }, 'painel inferior clicável');
+  assert.deepStrictEqual(hitJson({ x: 100, y: 320 }),
+    { kind: 'indicator', uid: 'i3' }, 'volume clicável');
+  assert.deepStrictEqual(hitJson({ x: 200, y: 222 }),
+    { kind: 'strategy', uid: 's1' }, 'marcador da estratégia clicável');
+  assert.deepStrictEqual(hitJson({ x: 150, y: 150 }),
+    { kind: 'pattern' }, 'formação do padrão clicável');
+  assert.deepStrictEqual(hitJson({ x: 500, y: 86 }),
+    { kind: 'compare' }, 'linha de comparação clicável');
+
+  const delUndo = (sel, gone, back, label) => {
+    sandbox.selectElement(sel, { controls: false, draw: false });
+    assert.strictEqual(sandbox.deleteSelectedElement(), true, label + ' deleta');
+    assert.ok(gone(), label + ' saiu da tela');
+    assert.strictEqual(st.selEl, null, label + ' limpa seleção');
+    sandbox.undoDraw();
+    assert.ok(back(), label + ' desfazer restaura');
+  };
+  // desenhos: Fibonacci, medida, texto e padrão manual
+  delUndo({ kind: 'drawing', index: 0 },
+    () => !st.drawings.some(d => d.type === 'fib'),
+    () => st.drawings.some(d => d.type === 'fib'), 'Fibonacci');
+  delUndo({ kind: 'drawing', index: 1 },
+    () => !st.drawings.some(d => d.type === 'measure'),
+    () => st.drawings.some(d => d.type === 'measure'), 'medida');
+  delUndo({ kind: 'drawing', index: 2 },
+    () => !st.drawings.some(d => d.type === 'text'),
+    () => st.drawings.some(d => d.type === 'text'), 'texto');
+  delUndo({ kind: 'drawing', index: 3 },
+    () => !st.drawings.some(d => d.type === 'pat_hs'),
+    () => st.drawings.some(d => d.type === 'pat_hs'), 'padrão manual');
+  // indicador overlay, painel inferior e estratégia/colorização
+  delUndo({ kind: 'indicator', uid: 'i1' },
+    () => !st.indInstances.some(x => x.uid === 'i1'),
+    () => st.indInstances.some(x => x.uid === 'i1'), 'indicador EMA');
+  delUndo({ kind: 'indicator', uid: 'i2' },
+    () => !st.indInstances.some(x => x.uid === 'i2'),
+    () => st.indInstances.some(x => x.uid === 'i2'), 'painel RSI');
+  delUndo({ kind: 'strategy', uid: 's1' },
+    () => st.stratInstances.length === 0,
+    () => st.stratInstances.length === 1, 'estratégia');
+  // padrão identificado e comparação
+  delUndo({ kind: 'pattern' },
+    () => sandbox.selectedPattern() === null && st.patternSel === -1,
+    () => sandbox.selectedPattern() === pat, 'padrão identificado');
+  delUndo({ kind: 'compare' },
+    () => st.compare === null,
+    () => st.compare && st.compare.ticker === 'VALE3', 'comparação');
+
+  // estrutura: lixeira contextual, Delete p/ qualquer seleção, guarda de digitação
+  ['selTrash', 'deleteSelectedElement', 'data-sel-kind', 'data-ind-row',
+   'data-strat-row', 'patDelete', 'legend-chip', 'patternDismissed']
+    .forEach(tok => assert.ok(html.includes(tok), 'faltou ' + tok));
+  assert.ok(html.includes("e.key==='Delete'||e.key==='Backspace'"), 'Delete/Backspace');
+  assert.ok(html.includes('isContentEditable'), 'não apaga digitando');
+  assert.ok(!html.includes("state.selDraw>=0&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))deleteDrawing"),
+    'Delete não pode ser só de desenho');
+});
+
+
 console.log('\n' + passed + ' testes passaram.');

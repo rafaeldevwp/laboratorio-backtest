@@ -320,6 +320,20 @@ footer#status b{color:var(--txt)}
 .fib-level input[type=color]{width:48px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:3px}
 .fib-level input[type=checkbox]{width:21px;height:21px;accent-color:var(--acc)}
 @media(max-width:640px){.tool-menu{min-width:min(286px,calc(100vw - 66px))}}
+#selTrash{position:absolute;right:74px;bottom:34px;z-index:12;display:inline-flex;align-items:center;gap:7px;min-height:46px;max-width:min(320px,calc(100% - 24px));padding:0 14px;border:1px solid #7F1D2D;border-radius:999px;background:#2A0F18F2;color:#FDA4AF;font:800 13px Inter,sans-serif;cursor:pointer;box-shadow:0 12px 34px #000B}
+#selTrash:hover{background:#4C0519;color:#fff}
+#selTrash[hidden]{display:none}
+#selTrash svg{flex:0 0 auto;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#selTrash span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:640px){#selTrash{right:8px;bottom:46px;min-height:50px}}
+.legend-chip{display:inline-block;cursor:pointer;border:1px solid transparent;border-radius:5px;padding:0 4px;margin:0 1px}
+.legend-chip:hover{border-color:#3D5A86;background:#14304F}
+.legend-chip.sel{border-color:var(--orange);background:#2A1D0A;color:#FFD9A8}
+.ind-active{cursor:pointer}
+.ind-active.sel{border-color:var(--orange);background:#2A1D0A;box-shadow:0 0 0 1px var(--orange) inset}
+.sub-pane.sel .sub-head{border-color:var(--orange);box-shadow:0 0 0 1px var(--orange),0 8px 24px #0009}
+.compare-tag.sel{border-color:var(--orange);background:#2A1D0A;box-shadow:0 0 0 1px var(--orange) inset}
+.pat-item.dismissed{opacity:.55}
 .compare-tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;font:700 12px Inter,sans-serif;color:#FCD34D}
 .compare-tag button{width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--mut);cursor:pointer}
 .pat-window{border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:9px 10px;font-size:12px;line-height:1.55;color:var(--mut);margin-bottom:8px}
@@ -370,7 +384,7 @@ footer#status b{color:var(--txt)}
     <h3>Gráfico Pro — protótipo de estudo</h3>
     <p>Candles <b>reais</b> do Yahoo Finance com <b>delay ~15 min</b>: é um snapshot, o preço não anda sozinho e <b>não há ordem real</b> nesta tela.</p>
     <p>Arraste o gráfico para navegar (tempo e preço), roda do mouse ou pinça para zoom. <b>Arraste a escala de preços</b> (direita) para zoom vertical, <b>o eixo de tempo</b> para espaçar os candles, duplo clique reseta. Painéis de indicadores embaixo: divisória redimensiona, título reordena, escala própria arrasta. Legenda, painéis, lista e boleta são movíveis/redimensionáveis. Desenhos e etiquetas arrastam pelo corpo e pelas alças.</p>
-    <p>Atalhos: <b>Ctrl+K</b> busca, <b>Ctrl+Z</b> desfaz desenho, <b>Delete</b> apaga o desenho selecionado, <b>Esc</b> fecha painéis.</p>
+    <p>Atalhos: <b>Ctrl+K</b> busca, <b>Ctrl+Z</b> desfaz desenho, <b>Delete/Backspace</b> apaga o elemento selecionado (desenho, indicador, estratégia, padrão ou comparação), ou use a lixeira que aparece na tela, <b>Esc</b> fecha painéis.</p>
   </div>
 </header>
 <nav id="mobileTabs" aria-label="Painéis">
@@ -414,7 +428,8 @@ footer#status b{color:var(--txt)}
       <aside id="toolrail" aria-label="Ferramentas de estudo gráfico"></aside>
       <div id="wrap">
         <canvas id="chart"></canvas>
-        <div id="legend" title="Arraste para mover a legenda · duplo clique volta ao canto"></div><div id="subControls"></div><div id="toolHint" hidden></div>
+        <div id="legend" title="Arraste para mover a legenda · clique num item para selecionar · duplo clique volta ao canto"></div><div id="subControls"></div><div id="toolHint" hidden></div>
+        <button id="selTrash" hidden title="Excluir elemento selecionado (Delete)" aria-label="Excluir elemento selecionado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span id="selTrashTxt">Excluir</span></button>
         <div id="msg"></div>
       </div>
     </div>
@@ -600,7 +615,7 @@ const toolCatOf=id=>(TOOL_CATS.find(c=>c[2].includes(id))||[])[0];
 /*DRAW-TOOLS-END*/
 const state={ticker:'PETR4',tf:'60m',index:null,data:null,bars:[],view:{end:0,count:120},
   cross:-1,tool:'cursor',indInstances:[],configUid:null,stratInstances:[],stratConfigUid:null,stratResults:{},stratLog:[],stratSeen:{},panelPos:null,drawings:[],pending:null,
-  cache:{},generatedAt:null,patternScan:null,patternManual:false,patternSel:-1,panel:null,selDraw:-1,undoStack:[],confirmClear:false,
+  cache:{},generatedAt:null,patternScan:null,patternManual:false,patternSel:-1,patternDismissed:{},panel:null,selDraw:-1,selEl:null,undoStack:[],confirmClear:false,
   recents:['PETR4','VALE3','ITUB4','WEGE3'],listName:'Destaques',qty:100,rpTab:'posicao',
   hideDrawings:false,showGrid:true,showWatermark:true,candleStyle:'solid',quoteLoading:{},
   chartType:'candles',logScale:false,invertScale:false,showCrosshair:true,showLastPrice:true,
@@ -919,16 +934,128 @@ function hideMsg(){$('msg').style.display='none';}
 /* ---------- desenhos ---------- */
 const dkey=()=>'grafico-pro:'+state.ticker+':'+state.tf;
 function loadDrawings(){try{state.drawings=JSON.parse(localStorage.getItem(dkey())||'[]');}catch(e){state.drawings=[];}
-  state.selDraw=-1;state.undoStack=[];state.confirmClear=false;}
+  state.selDraw=-1;if(state.selEl&&state.selEl.kind==='drawing')state.selEl=null;state.undoStack=[];state.confirmClear=false;syncSelTrash();}
 function saveDrawings(){try{localStorage.setItem(dkey(),JSON.stringify(state.drawings));}catch(e){}}
-function pushUndo(){state.undoStack.push(JSON.stringify(state.drawings));if(state.undoStack.length>40)state.undoStack.shift();}
+/*SEL-DELETE-START*/
+/* Seleção única de elemento da tela: desenho, indicador, estratégia,
+   padrão identificado ou comparação. Delete/lixeira apaga o selecionado,
+   seja qual for o tipo; desfazer restaura qualquer um deles. */
+function patternKey(p){return p?[state.ticker,state.tf,p.type,p.startIdx,p.endIdx,
+  p.pts.map(q=>q.t).join(',')].join('|'):'';}
+function isSel(kind,uid){return !!(state.selEl&&state.selEl.kind===kind&&
+  (uid==null||state.selEl.uid===uid));}
+function selectedLabel(){
+  const sel=state.selEl;if(!sel)return'';
+  if(sel.kind==='drawing'){const d=state.drawings[sel.index];
+    return d?(DRAW_LABEL[d.type]||d.type):'';}
+  if(sel.kind==='indicator'){const inst=state.indInstances.find(x=>x.uid===sel.uid);
+    return inst?indLabel(inst):'';}
+  if(sel.kind==='strategy'){const inst=state.stratInstances.find(x=>x.uid===sel.uid);
+    const def=inst&&typeof stratDef==='function'?stratDef(inst.stratId):null;
+    return def?def.name:(inst?inst.stratId:'');}
+  if(sel.kind==='pattern'){const p=selectedPattern();return p?'Padrão '+p.name:'';}
+  if(sel.kind==='compare')return state.compare?'Comparação '+state.compare.ticker:'';
+  return'';
+}
+function syncSelTrash(){
+  const btn=document.getElementById('selTrash');if(!btn)return;
+  const label=selectedLabel();
+  btn.hidden=!label;
+  if(label){const t=document.getElementById('selTrashTxt');
+    if(t)t.textContent='Excluir '+label;
+    btn.setAttribute('aria-label','Excluir '+label+' (Delete)');}
+}
+function selectElement(sel,opts){
+  opts=opts||{};
+  state.selEl=sel||null;
+  state.selDraw=sel&&sel.kind==='drawing'?sel.index:-1;
+  syncSelTrash();
+  if(opts.controls!==false)buildControls();
+  if(opts.draw!==false)draw();
+}
+function clearSelection(opts){selectElement(null,opts);}
+function snapshotElements(){
+  return JSON.stringify({drawings:state.drawings,indInstances:state.indInstances,
+    stratInstances:state.stratInstances,compare:state.compare,
+    patternSel:state.patternSel,patternDismissed:state.patternDismissed,
+    selDraw:state.selDraw,selEl:state.selEl,hideDrawings:state.hideDrawings});
+}
+function pushUndo(){state.undoStack.push(snapshotElements());
+  if(state.undoStack.length>40)state.undoStack.shift();}
 function undoDraw(){if(!state.undoStack.length)return;
-  state.drawings=JSON.parse(state.undoStack.pop());state.selDraw=-1;state.pending=null;state.confirmClear=false;
-  saveDrawings();buildControls();draw();}
+  let snap;try{snap=JSON.parse(state.undoStack.pop());}catch(e){return;}
+  if(Array.isArray(snap))snap={drawings:snap};
+  state.drawings=snap.drawings||[];
+  if(snap.indInstances)state.indInstances=snap.indInstances;
+  if(snap.stratInstances)state.stratInstances=snap.stratInstances;
+  if('compare' in snap)state.compare=snap.compare;
+  if('patternSel' in snap)state.patternSel=snap.patternSel;
+  if(snap.patternDismissed)state.patternDismissed=snap.patternDismissed;
+  state.hideDrawings=!!snap.hideDrawings;
+  state.selDraw=snap.selDraw!=null?snap.selDraw:-1;
+  state.selEl=snap.selEl||(state.selDraw>=0?{kind:'drawing',index:state.selDraw}:null);
+  state.pending=null;state.confirmClear=false;
+  saveDrawings();saveIndInstances();saveStratInstances();
+  computeIndicators();computeStrategies();renderCompareTag();
+  syncSelTrash();buildControls();updateToolHint();draw();}
 function deleteDrawing(i){if(i<0||i>=state.drawings.length)return;pushUndo();
-  state.drawings.splice(i,1);state.selDraw=-1;state.confirmClear=false;saveDrawings();buildControls();updateToolHint();draw();}
+  state.drawings.splice(i,1);state.selDraw=-1;
+  if(state.selEl&&state.selEl.kind==='drawing')state.selEl=null;
+  state.confirmClear=false;saveDrawings();syncSelTrash();
+  buildControls();updateToolHint();draw();}
+function deleteIndicator(uid){
+  if(!state.indInstances.some(x=>x.uid===uid))return false;
+  pushUndo();
+  state.indInstances=state.indInstances.filter(x=>x.uid!==uid);
+  if(state.configUid===uid){state.configUid=null;if(state.panel==='indcfg')state.panel='ind';}
+  if(isSel('indicator',uid))state.selEl=null;
+  saveIndInstances();computeIndicators();syncSelTrash();
+  buildControls();draw();return true;
+}
+function deleteStrategy(uid){
+  if(!state.stratInstances.some(x=>x.uid===uid))return false;
+  pushUndo();
+  state.stratInstances=state.stratInstances.filter(x=>x.uid!==uid);
+  if(state.stratConfigUid===uid){state.stratConfigUid=null;
+    if(state.panel==='stratcfg')state.panel='strat';}
+  if(isSel('strategy',uid))state.selEl=null;
+  saveStratInstances();computeStrategies();syncSelTrash();
+  buildControls();draw();return true;
+}
+function deletePattern(){
+  const p=selectedPattern();if(!p)return false;
+  pushUndo();
+  state.patternDismissed[patternKey(p)]=true;
+  state.patternSel=-1;
+  if(isSel('pattern'))state.selEl=null;
+  syncSelTrash();buildControls();draw();return true;
+}
+function deleteCompare(){
+  if(!state.compare)return false;
+  pushUndo();state.compare=null;
+  if(isSel('compare'))state.selEl=null;
+  renderCompareTag();syncSelTrash();buildControls();draw();return true;
+}
+function deleteSelectedElement(){
+  const sel=state.selEl;
+  if(state.pending){cancelPending();return true;}
+  if(!sel){
+    if(state.selDraw>=0){deleteDrawing(state.selDraw);return true;}
+    return false;
+  }
+  if(sel.kind==='drawing'){deleteDrawing(sel.index);return true;}
+  if(sel.kind==='indicator')return deleteIndicator(sel.uid);
+  if(sel.kind==='strategy')return deleteStrategy(sel.uid);
+  if(sel.kind==='pattern')return deletePattern();
+  if(sel.kind==='compare')return deleteCompare();
+  return false;
+}
 function clearDrawings(){if(!state.drawings.length)return;pushUndo();
-  state.drawings=[];state.selDraw=-1;state.pending=null;state.confirmClear=false;saveDrawings();buildControls();draw();}
+  state.drawings=[];state.selDraw=-1;
+  if(state.selEl&&state.selEl.kind==='drawing')state.selEl=null;
+  state.pending=null;state.confirmClear=false;saveDrawings();syncSelTrash();
+  buildControls();draw();}
+/*SEL-DELETE-END*/
 
 /* ---------- desenho do gráfico ---------- */
 function resize(){const r=$('wrap').getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
@@ -982,7 +1109,7 @@ function draw(){
   const subTop=mainH+dateH;
   geom={start,end,startF:vis.startF,endF:vis.endF,count:vis.count,step,plotW,axisW,dateH,
     priceH,mainH,subH,subTop,subInsts,lo,hi,autoLo,autoHi,X,Y,futureSlots,
-    labelHits:[],patternLabelRect:null,
+    labelHits:[],patternLabelRect:null,comparePts:[],compareLabelRect:null,patternHit:null,
     subPanes:subInsts.map((inst,i)=>({uid:inst.uid,inst,
       top:subTop+subLayout[i].top,h:subLayout[i].h,lo:null,hi:null})),
     priceAt:y=>inv(flo+(state.invertScale?y/priceH:1-y/priceH)*(fhi-flo)),
@@ -1011,16 +1138,23 @@ function draw(){
     ctx.stroke();ctx.lineWidth=1;};
   state.indInstances.filter(x=>x.visible&&IND_TYPES[x.type].overlay).forEach(inst=>{
     const calc=IND_CALC[inst.uid];if(!calc)return;
+    const indSel=isSel('indicator',inst.uid);
+    if(indSel){ctx.save();ctx.shadowColor=inst.color;ctx.shadowBlur=9;}
     if(calc.band){ctx.fillStyle=inst.color+'18';ctx.beginPath();let pen=false;
       for(let i=start;i<end;i++){const v=calc.band.up[i];if(v==null)continue;
         if(!pen){ctx.moveTo(X(i),Y(v));pen=true;}else ctx.lineTo(X(i),Y(v));}
       for(let i=end-1;i>=start;i--){const v=calc.band.lo[i];if(v!=null)ctx.lineTo(X(i),Y(v));}
       ctx.closePath();ctx.fill();}
-    (calc.lines||[]).forEach(ln=>line(ln.arr,ln.color||inst.color,inst.width,ln.dir||null));
+    (calc.lines||[]).forEach(ln=>line(ln.arr,ln.color||inst.color,
+      inst.width+(indSel?2.2:0),ln.dir||null));
     if(calc.dots){ctx.fillStyle=inst.color;
       for(let i=start;i<end;i++){const v=calc.dots.arr[i];if(v==null)continue;
-        ctx.beginPath();ctx.arc(X(i),Y(v),2,0,Math.PI*2);ctx.fill();}}
+        ctx.beginPath();ctx.arc(X(i),Y(v),indSel?3.6:2,0,Math.PI*2);ctx.fill();}}
+    if(indSel)ctx.restore();
   });
+  if(volInst&&isSel('indicator',volInst.uid)){
+    ctx.strokeStyle='#FF7A00';ctx.lineWidth=2;
+    ctx.strokeRect(1,priceH+1,plotW-2,volH-2);ctx.lineWidth=1;}
   if(volInst){const calc=IND_CALC[volInst.uid];
     (calc&&calc.lines||[]).forEach(ln=>{ /* média de volume no rodapé do preço */
       const vm=vmax||1;ctx.strokeStyle=volInst.color;ctx.lineWidth=1;ctx.beginPath();let pen=false;
@@ -1055,7 +1189,13 @@ function draw(){
       const y1=Y(Math.max(b.o,b.c)),y2=Y(Math.min(b.o,b.c));
       if((state.chartType==='hollow'||state.candleStyle==='hollow')&&up){
         ctx.strokeRect(x-bw/2,Math.min(y1,y2),bw,Math.max(1,Math.abs(y2-y1)));}
-      else{ctx.fillStyle=col;ctx.fillRect(x-bw/2,Math.min(y1,y2),bw,Math.max(1,Math.abs(y2-y1)));}}}}
+      else{ctx.fillStyle=col;ctx.fillRect(x-bw/2,Math.min(y1,y2),bw,Math.max(1,Math.abs(y2-y1)));}
+      const selStrat=state.selEl&&state.selEl.kind==='strategy'?
+        state.stratInstances.find(z=>z.uid===state.selEl.uid):null;
+      if(selStrat&&typeof stratCovers==='function'&&stratCovers(selStrat,i)){
+        ctx.strokeStyle='#FFFFFF';ctx.lineWidth=1.6;
+        ctx.strokeRect(x-bw/2-1.5,Math.min(y1,y2)-1.5,bw+3,Math.max(3,Math.abs(y2-y1)+3));
+        ctx.lineWidth=1;}}}}
   drawCompare(start,end,X,priceH,plotW);drawStrategyMarks(start,end,X,Y,bw);
   /* último preço */
   const last=bars[bars.length-1],ly=Y(last.c);
@@ -1084,19 +1224,37 @@ function draw(){
   state.indInstances.filter(x=>x.visible).slice(0,6).forEach(inst=>{
     const calc=IND_CALC[inst.uid];if(!calc)return;
     const ln=(calc.lines||[])[0]||(calc.dots?{arr:calc.dots.arr,label:calc.dots.label}:null);
-    if(ln&&ln.arr[ci]!=null)indTxt+=' '+indLabel(inst)+' '+fmt(ln.arr[ci]);});
+    const val=ln&&ln.arr[ci]!=null?' '+fmt(ln.arr[ci]):'';
+    indTxt+='<span class="legend-chip'+(isSel('indicator',inst.uid)?' sel':'')+
+      '" data-sel-kind="indicator" data-sel-uid="'+inst.uid+
+      '" title="Clique para selecionar · Delete exclui" style="color:'+inst.color+'">'+
+      indLabel(inst)+val+'</span>';});
+  let stratTxt='';
+  state.stratInstances.filter(x=>x.visible).forEach(inst=>{
+    const def=typeof stratDef==='function'?stratDef(inst.stratId):null;
+    stratTxt+='<span class="legend-chip'+(isSel('strategy',inst.uid)?' sel':'')+
+      '" data-sel-kind="strategy" data-sel-uid="'+inst.uid+
+      '" title="Clique para selecionar · Delete exclui" style="color:'+inst.color+'">⚡ '+
+      (def?def.name:inst.stratId)+' ('+(inst.armed?'armada':inst.mode==='exec'?'execução':'coloração')+')</span>';});
+  const cmpTxt=state.compare?'<span class="legend-chip'+(isSel('compare')?' sel':'')+
+    '" data-sel-kind="compare" title="Clique para selecionar · Delete exclui" style="color:#FCD34D">Comparação '+
+    state.compare.ticker+'</span>':'';
   const oc=v=>'<span style="color:'+(b.c>=b.o?'#BFE7FF':'#6FB3E8')+'">'+fmt(v)+'</span>';
   $('legend').innerHTML='<b>'+state.ticker+'</b> '+(TFS.find(x=>x[0]===state.tf)||[])[1]+' · '+fmtDate(b.t,state.tf)+
     '<br>A '+oc(b.o)+' M '+oc(b.h)+' m '+oc(b.l)+' F '+oc(b.c)+
     ' <span style="color:'+(chg>=0?'#16C784':'#FF3B5C')+'">'+(chg>=0?'+':'')+fmt(chg)+'%</span> Vol '+fmtVol(b.v)+
-    (indTxt?'<br>'+indTxt.trim():'')+flowLegendTxt(ci);
+    (indTxt?'<br>'+indTxt:'')+(stratTxt?'<br>'+stratTxt:'')+
+    (cmpTxt?'<br>'+cmpTxt:'')+flowLegendTxt(ci);
+  syncSelTrash();
 }
 function flowLegendTxt(ci){
   let txt='';
   state.stratInstances.forEach(inst=>{
     if(!inst.visible||inst.stratId!=='flowia')return;
     const r=state.stratResults[inst.uid],f=r&&r.flow?r.flow[ci]:null;
-    if(f&&f.score!=null)txt+='<br><span style="color:'+flowBandColor(f)+'">Flow.IA '+
+    if(f&&f.score!=null)txt+='<br><span class="legend-chip'+
+      (isSel('strategy',inst.uid)?' sel':'')+'" data-sel-kind="strategy" data-sel-uid="'+
+      inst.uid+'" title="Clique para selecionar · Delete exclui" style="color:'+flowBandColor(f)+'">Flow.IA '+
       Math.round(f.score)+'/100 · '+flowBandLabel(f.score)+
       (f.side===-1?' (venda)':' (compra)')+'</span>';
   });
@@ -1119,13 +1277,21 @@ function drawCompare(start,end,X,priceH,plotW){
   vals.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v);});
   if(hi===lo){hi+=1;lo-=1;}
   const Yv=v=>priceH-((v-lo)/(hi-lo))*(priceH*0.86)-priceH*0.07;
-  ctx.strokeStyle='#FCD34D';ctx.lineWidth=1.8;ctx.beginPath();
-  pts.forEach(([i],k)=>{const x=X(i),y=Yv(vals[k]);
-    if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  const cmpSel=isSel('compare');
+  geom.comparePts=pts.map(([i],k)=>({x:X(i),y:Yv(vals[k])}));
+  if(cmpSel){ctx.save();ctx.shadowColor='#FCD34D';ctx.shadowBlur=9;}
+  ctx.strokeStyle='#FCD34D';ctx.lineWidth=cmpSel?3.4:1.8;ctx.beginPath();
+  geom.comparePts.forEach((q,k)=>{
+    if(k===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y);});
   ctx.stroke();ctx.lineWidth=1;
+  if(cmpSel)ctx.restore();
   ctx.fillStyle='#FCD34D';ctx.font='700 11px JetBrains Mono,monospace';ctx.textAlign='left';
   const lastV=vals[vals.length-1];
-  ctx.fillText(cmp.ticker+' '+(cmp.mode==='pct'?(lastV>=0?'+':'')+fmt(lastV)+'%':'R$ '+fmt(lastV)),8,16);
+  const cmpLabel=cmp.ticker+' '+(cmp.mode==='pct'?(lastV>=0?'+':'')+fmt(lastV)+'%':'R$ '+fmt(lastV));
+  geom.compareLabelRect={x:4,y:4,w:ctx.measureText(cmpLabel).width+10,h:20};
+  if(cmpSel){ctx.strokeStyle='#FF7A00';ctx.strokeRect(geom.compareLabelRect.x,
+    geom.compareLabelRect.y,geom.compareLabelRect.w,geom.compareLabelRect.h);}
+  ctx.fillText(cmpLabel,8,16);
 }
 function drawSubpanels(plotW,top,start,end,X){
   geom.subPanes.forEach(pane=>{
@@ -1160,7 +1326,9 @@ function drawSubpanels(plotW,top,start,end,X){
         ctx.fillStyle=v>=0?'#7DD3FC66':'#2E7CD666';
         ctx.fillRect(X(i)-step*0.3,Math.min(mid,Yv(v)),step*0.6,Math.abs(Yv(v)-mid));}}
     (calc.lines||[]).forEach(ln=>{
-      ctx.strokeStyle=ln.color||inst.color;ctx.lineWidth=inst.width;ctx.beginPath();let pen=false;
+      ctx.strokeStyle=ln.color||inst.color;
+      ctx.lineWidth=inst.width+(isSel('indicator',inst.uid)?1.8:0);
+      ctx.beginPath();let pen=false;
       for(let i=start;i<end;i++){const v=ln.arr[i];if(v==null){pen=false;continue;}
         if(!pen){ctx.moveTo(X(i),Yv(v));pen=true;}else ctx.lineTo(X(i),Yv(v));}
       ctx.stroke();ctx.lineWidth=1;});
@@ -1202,6 +1370,7 @@ function syncSubControls(){
     if(!el){el=buildSubPaneEl(pane);box.appendChild(el);}
     el.style.top=pane.top+'px';el.style.height=pane.h+'px';
     el.classList.toggle('min',!!pane.inst.paneMin);
+    el.classList.toggle('sel',isSel('indicator',pane.uid));
     const name=el.querySelector('.sub-name'),val=el.querySelector('.sub-val');
     if(name)name.textContent=indLabel(pane.inst);
     if(name)name.style.color=pane.inst.color;
@@ -1225,12 +1394,11 @@ function buildSubPaneEl(pane){
     '<span class="sub-name"></span><span class="sub-val val"></span>'+
     '<button data-sub-cfg title="Configurar indicador" aria-label="Configurar indicador">⚙</button>'+
     '<button data-sub-min title="Minimizar painel" aria-label="Minimizar ou expandir painel">—</button>'+
-    '<button data-sub-close title="Fechar painel" aria-label="Fechar painel">✕</button></div>'+
+    '<button data-sub-close title="Excluir indicador (desfazer restaura)" aria-label="Excluir indicador">✕</button></div>'+
     '<div class="sub-scale" title="Arraste para zoom da escala · duplo clique reseta"></div>';
   const instOf=()=>state.indInstances.find(x=>x.uid===pane.uid);
   el.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>e.stopPropagation()));
-  el.querySelector('[data-sub-close]').onclick=()=>{
-    const inst=instOf();if(inst){inst.visible=false;saveIndInstances();buildControls();draw();}};
+  el.querySelector('[data-sub-close]').onclick=()=>deleteIndicator(pane.uid);
   el.querySelector('[data-sub-min]').onclick=()=>{
     const inst=instOf();if(inst){inst.paneMin=!inst.paneMin;saveIndInstances();draw();}};
   el.querySelector('[data-sub-cfg]').onclick=()=>{
@@ -1268,6 +1436,7 @@ function buildSubPaneEl(pane){
   const head=el.querySelector('.sub-head');
   head.addEventListener('pointerdown',e=>{
     if(e.target.closest('button'))return;
+    selectElement({kind:'indicator',uid:pane.uid});
     e.preventDefault();e.stopPropagation();
     head.setPointerCapture(e.pointerId);subDragActive=true;
     const move=ev=>{
@@ -1642,7 +1811,9 @@ function drawLabelBox(text,x,y,color,bg){
 function selectedPattern(){
   const scan=state.patternScan;
   if(!scan||state.patternSel<0||!scan.patterns[state.patternSel])return null;
-  return scan.patterns[state.patternSel];
+  const p=scan.patterns[state.patternSel];
+  if(state.patternDismissed&&state.patternDismissed[patternKey(p)])return null;
+  return p;
 }
 /* Formação sombreada + projeção futura do padrão selecionado (estilo
    Investing): área translúcida laranja sobre os candles, etiqueta com o
@@ -1668,7 +1839,10 @@ function drawPatternProjection(){
   outline.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
   ctx.closePath();
   ctx.fillStyle='rgba(255,107,0,0.16)';ctx.fill();
-  ctx.strokeStyle='#FF6B00';ctx.lineWidth=2;ctx.stroke();
+  const patSel=isSel('pattern');
+  ctx.strokeStyle='#FF6B00';ctx.lineWidth=patSel?3.4:2;ctx.stroke();
+  if(patSel){ctx.strokeStyle='#FFFFFF';ctx.lineWidth=1.2;ctx.setLineDash([6,4]);
+    ctx.stroke();ctx.setLineDash([]);}
   /* nível-chave pontilhado atravessando o gráfico */
   ctx.strokeStyle='#FF6B00';ctx.lineWidth=1.2;ctx.setLineDash([2,4]);
   ctx.beginPath();ctx.moveTo(0,geom.Y(pr.trigger));
@@ -1708,6 +1882,8 @@ function drawPatternProjection(){
   };
   drawPath(pr.failPath,'rgba(148,163,184,0.85)',1.6);
   const cpts=drawPath(pr.confirmPath,pr.dir>0?'#16C784':'#FF3B5C',2.4);
+  geom.patternHit={outline,triggerY:geom.Y(pr.trigger),
+    paths:[pathXY(pr.confirmPath),pathXY(pr.failPath)]};
   /* marcadores gatilho / alvo / invalidação */
   const mark=(x,y,color)=>{ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);
     ctx.fillStyle=color;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='#0A1628';ctx.stroke();};
@@ -1899,6 +2075,105 @@ function hitDrawing(pos,tol){
     if(dist<=tol)return{index:di,part:'body',pt:-1};}
   return null;
 }
+/*HIT-ELEMENT-START*/
+function distToPts(pos,pts){
+  let best=Infinity;
+  for(let i=0;i<pts.length;i++){
+    if(i&&pts[i-1]&&pts[i])best=Math.min(best,distSeg(pos,pts[i-1],pts[i]));
+    else if(pts[i])best=Math.min(best,Math.hypot(pos.x-pts[i].x,pos.y-pts[i].y));
+  }
+  return best;
+}
+function hitIndicator(pos,tol){
+  if(!geom)return null;
+  /* painel inferior: clicar dentro seleciona o indicador do painel */
+  const pane=(geom.subPanes||[]).find(pn=>pos.y>=pn.top&&pos.y<pn.top+pn.h&&pos.x<=geom.plotW);
+  if(pane)return{sel:{kind:'indicator',uid:pane.uid},dist:0};
+  if(pos.x>geom.plotW)return null;
+  /* volume no rodapé do preço */
+  const vol=state.indInstances.find(x=>x.type==='vol'&&x.visible);
+  if(vol&&pos.y>=geom.priceH&&pos.y<geom.mainH)
+    return{sel:{kind:'indicator',uid:vol.uid},dist:2};
+  if(pos.y>geom.priceH)return null;
+  let best=null;
+  state.indInstances.filter(x=>x.visible&&IND_TYPES[x.type].overlay).forEach(inst=>{
+    const calc=IND_CALC[inst.uid];if(!calc)return;
+    let dist=Infinity;
+    (calc.lines||[]).forEach(ln=>{
+      let prev=null;
+      for(let i=geom.start;i<geom.end;i++){const v=ln.arr[i];
+        if(v==null){prev=null;continue;}
+        const q={x:geom.X(i),y:geom.Y(v)};
+        if(prev)dist=Math.min(dist,distSeg(pos,prev,q));
+        prev=q;}
+    });
+    if(calc.dots)for(let i=geom.start;i<geom.end;i++){const v=calc.dots.arr[i];
+      if(v!=null)dist=Math.min(dist,Math.hypot(pos.x-geom.X(i),pos.y-geom.Y(v))-2);}
+    if(dist<=tol&&(!best||dist<best.dist))
+      best={sel:{kind:'indicator',uid:inst.uid},dist};
+  });
+  return best;
+}
+function hitStrategy(pos,tol){
+  if(!geom||pos.x>geom.plotW||pos.y>geom.priceH)return null;
+  let best=null;
+  const consider=(inst,dist)=>{
+    if(dist<=tol&&(!best||dist<best.dist))
+      best={sel:{kind:'strategy',uid:inst.uid},dist};};
+  state.stratInstances.filter(x=>x.visible).forEach(inst=>{
+    const r=state.stratResults[inst.uid];if(!r)return;
+    (r.trades||[]).forEach(t=>{
+      const marks=[[t.entryIdx,t.side===1?state.bars[t.entryIdx].l:state.bars[t.entryIdx].h,t.side===1]];
+      if(!t.open)marks.push([t.exitIdx,t.side===1?state.bars[t.exitIdx].h:state.bars[t.exitIdx].l,t.side!==1]);
+      marks.forEach(([idx,price,up])=>{
+        if(idx<geom.start||idx>=geom.end)return;
+        const q={x:geom.X(idx),y:geom.Y(price)+(up?12:-12)};
+        consider(inst,Math.hypot(pos.x-q.x,pos.y-q.y)-6);});
+      if(inst.mode==='exec'&&inst.armed&&t.open){
+        [t.stop,t.target].forEach(v=>{
+          if(v==null)return;
+          consider(inst,distSeg(pos,{x:geom.X(t.entryIdx),y:geom.Y(v)},
+            {x:geom.plotW,y:geom.Y(v)}));});
+      }
+    });
+    /* candle colorido pela estratégia: clique no corpo seleciona
+       (distância maior p/ linha de indicador/desenho vencer) */
+    const i=geom.idxAt(pos.x),b=state.bars[i];
+    if(b&&typeof stratCovers==='function'&&stratCovers(inst,i)){
+      const y1=geom.Y(Math.max(b.o,b.c)),y2=geom.Y(Math.min(b.o,b.c));
+      if(pos.y>=Math.min(y1,y2)-tol&&pos.y<=Math.max(y1,y2)+tol)
+        consider(inst,Math.max(6,tol-2));
+    }
+  });
+  return best;
+}
+function hitPattern(pos,tol){
+  if(!geom||!selectedPattern())return null;
+  if(geom.patternLabelRect&&DragCore.labelHit(pos,[geom.patternLabelRect],5))
+    return{sel:{kind:'pattern'},dist:0};
+  const hit=geom.patternHit;if(!hit)return null;
+  let dist=Math.abs(pos.y-hit.triggerY);
+  (hit.paths||[]).forEach(pts=>{dist=Math.min(dist,distToPts(pos,pts));});
+  if(hit.outline&&pointInPolygon(pos,hit.outline))dist=Math.min(dist,6);
+  return dist<=tol?{sel:{kind:'pattern'},dist}:null;
+}
+function hitCompare(pos,tol){
+  if(!geom||!state.compare)return null;
+  if(geom.compareLabelRect&&DragCore.labelHit(pos,[geom.compareLabelRect],5))
+    return{sel:{kind:'compare'},dist:0};
+  const dist=distToPts(pos,geom.comparePts||[]);
+  return dist<=tol?{sel:{kind:'compare'},dist}:null;
+}
+/* elemento não-desenho mais próximo sob o ponteiro */
+function hitElement(pos,tol){
+  tol=Math.max(12,tol||12);
+  const cands=[hitPattern(pos,tol),hitIndicator(pos,tol),
+    hitCompare(pos,tol),hitStrategy(pos,tol)].filter(Boolean);
+  if(!cands.length)return null;
+  cands.sort((a,b)=>a.dist-b.dist);
+  return cands[0].sel;
+}
+/*HIT-ELEMENT-END*/
 function zoneAt(pos){
   if(!geom||!pos)return'plot';
   if(pos.x>geom.plotW&&pos.y<geom.priceH)return'priceAxis';
@@ -1919,10 +2194,9 @@ function setCursor(pos){
   if(pos&&geom&&geom.patternLabelRect&&
      DragCore.labelHit(pos,[geom.patternLabelRect],4)){
     cv.style.cursor='move';return;}
-  if(state.tool==='hand'){
-    cv.style.cursor=(pos&&hitDrawing(pos,14))?'move':'grab';return;}
-  if(state.tool==='cursor'){
-    cv.style.cursor=(pos&&hitDrawing(pos,14))?'move':'crosshair';return;}
+  if(state.tool==='hand'||state.tool==='cursor'){
+    const over=pos&&((!state.hideDrawings&&hitDrawing(pos,14))||hitElement(pos,14));
+    cv.style.cursor=over?'pointer':(state.tool==='hand'?'grab':'crosshair');return;}
   cv.style.cursor=state.tool==='erase'?'pointer':'crosshair';
 }
 function finishDragDraw(){
@@ -1940,7 +2214,7 @@ function finishPendingDrawing(){
   pushUndo();
   if(def.fib&&!d.config)d.config=fibConfig(d);
   state.drawings.push(d);state.pending=null;
-  state.selDraw=state.drawings.length-1;
+  selectElement({kind:'drawing',index:state.drawings.length-1},{controls:false,draw:false});
   if(def.fib)state.panel='draw';
   saveDrawings();buildControls();updateToolHint();draw();
   return true;
@@ -1977,7 +2251,11 @@ cv.addEventListener('pointerdown',e=>{
       anchor:zone==='priceAxis'?geom.priceAt(pos.y):null};
     setCursor(pos);draw();return;
   }
-  if(state.tool==='erase'){eraseNear(pos,tol);return;}
+  if(state.tool==='erase'){
+    if(!state.hideDrawings&&hitDrawing(pos,tol)){eraseNear(pos,tol);return;}
+    const el=hitElement(pos,tol);
+    if(el){selectElement(el,{controls:false,draw:false});deleteSelectedElement();}
+    return;}
   if(state.tool!=='cursor'&&state.tool!=='hand'&&zone==='plot'){
     const pt=pointAt(pos),def=toolDef(state.tool);
     if(def.points==='free'){
@@ -1986,11 +2264,11 @@ cv.addEventListener('pointerdown',e=>{
     }
     if(state.tool==='text'){pushUndo();
       state.drawings.push({type:'text',pts:[pt],text:'Texto'});
-      state.selDraw=state.drawings.length-1;state.panel='draw';
+      state.panel='draw';selectElement({kind:'drawing',index:state.drawings.length-1},{controls:false,draw:false});
       saveDrawings();buildControls();updateToolHint();draw();return;}
     if(def.points===1){pushUndo();
       state.drawings.push({type:state.tool,pts:[pt]});
-      state.selDraw=state.drawings.length-1;
+      selectElement({kind:'drawing',index:state.drawings.length-1},{controls:false,draw:false});
       saveDrawings();buildControls();updateToolHint();draw();return;}
     if(def.points==='path'){
       if(!state.pending)state.pending={type:'path',pts:[pt,pt]};
@@ -2021,7 +2299,7 @@ cv.addEventListener('pointerdown',e=>{
   if(labelHit&&!state.lockDrawings){
     const d=state.drawings[labelHit.index];
     if(d){
-      state.selDraw=labelHit.index;
+      selectElement({kind:'drawing',index:labelHit.index},{controls:false,draw:false});
       dragLabel={kind:'drawing',index:labelHit.index,x:pos.x,y:pos.y,
         orig:{...(d.labelOffset||{x:0,y:0})},moved:false,undoPushed:false,
         pointerType:e.pointerType};
@@ -2029,14 +2307,16 @@ cv.addEventListener('pointerdown',e=>{
     }
   }
   if(geom.patternLabelRect&&DragCore.labelHit(pos,[geom.patternLabelRect],5)){
+    selectElement({kind:'pattern'},{controls:false,draw:false});
     dragLabel={kind:'pattern',x:pos.x,y:pos.y,
       orig:{...state.patternLabelOffset},moved:false,pointerType:e.pointerType};
     setCursor(pos);draw();return;
   }
-  /* cursor/mãozinha: desenho sob o ponteiro é selecionado e arrastado */
-  const hit=state.lockDrawings?null:hitDrawing(pos,tol);
-  if(hit){
-    if(state.selDraw!==hit.index){state.selDraw=hit.index;buildControls();}
+  /* cursor/mãozinha: desenho sob o ponteiro é selecionado e arrastado;
+     travado ou oculto não arrasta, mas clique ainda seleciona p/ excluir */
+  const hit=state.hideDrawings?null:hitDrawing(pos,tol);
+  if(hit&&!state.lockDrawings){
+    selectElement({kind:'drawing',index:hit.index});
     const d=state.drawings[hit.index];
     dragDraw={index:hit.index,part:hit.part,pt:hit.pt,startX:pos.x,startY:pos.y,
       startPrice:geom.priceAt(pos.y),
@@ -2045,8 +2325,10 @@ cv.addEventListener('pointerdown',e=>{
       moved:false,undoPushed:false,pointerType:e.pointerType};
     setCursor(pos);draw();return;
   }
-  /* área livre (ou painel inferior): pan contínuo tempo + preço */
-  drag={mode:'pan',x:pos.x,y:pos.y,moved:false,pointerType:e.pointerType,
+  /* clique (sem arrastar) seleciona indicador/estratégia/padrão/comparação
+     ou desenho travado; arrastar continua sendo pan do gráfico */
+  const candidate=hit?{kind:'drawing',index:hit.index}:hitElement(pos,tol);
+  drag={mode:'pan',x:pos.x,y:pos.y,moved:false,pointerType:e.pointerType,candidate,
     end:state.view.end,
     center:state.priceScale.center!=null?state.priceScale.center:(geom.lo+geom.hi)/2,
     origCenter:state.priceScale.center,
@@ -2140,7 +2422,7 @@ const endPointer=e=>{
   if(state.freehand){
     const d=state.freehand;state.freehand=null;state.pending=null;
     if(d.pts.length>=2){pushUndo();delete d.lastX;delete d.lastY;
-      state.drawings.push(d);state.selDraw=state.drawings.length-1;
+      state.drawings.push(d);selectElement({kind:'drawing',index:state.drawings.length-1},{controls:false,draw:false});
       saveDrawings();buildControls();}
     updateToolHint();draw();return;
   }
@@ -2156,8 +2438,10 @@ const endPointer=e=>{
   }
   if(dragDraw)finishDragDraw();
   if(drag&&!drag.moved&&drag.mode==='pan'&&
-     (state.tool==='cursor'||state.tool==='hand')&&state.selDraw>=0){
-    state.selDraw=-1;buildControls();}
+     (state.tool==='cursor'||state.tool==='hand')){
+    if(drag.candidate)selectElement(drag.candidate);
+    else if(state.selEl||state.selDraw>=0)clearSelection();
+  }
   drag=null;setCursor(null);draw();
 };
 cv.addEventListener('pointerup',endPointer);
@@ -2630,8 +2914,9 @@ function detectPatterns(bars,opts){
 /* ---------- painel Padrões: identificar primeiro, desenhar depois ---------- */
 function computePatternScan(){
   state.patternScan=state.bars.length?detectPatterns(state.bars):null;
-  /* destaque automático: o mais relevante (1º da lista ordenada) */
-  state.patternSel=state.patternScan&&state.patternScan.patterns.length?0:-1;
+  /* destaque automático: o mais relevante ainda não excluído da tela */
+  state.patternSel=state.patternScan?
+    state.patternScan.patterns.findIndex(p=>!state.patternDismissed[patternKey(p)]):-1;
   return state.patternScan;
 }
 function framePatternView(p){
@@ -2646,14 +2931,18 @@ function refreshPatternScan(){
   /* troca de papel/TF: recalcula e destaca o mais relevante se o painel
      está aberto; senão invalida a projeção */
   if(state.panel==='patterns'){computePatternScan();framePatternView(selectedPattern());}
-  else{state.patternScan=null;state.patternSel=-1;}
+  else{state.patternScan=null;state.patternSel=-1;
+    if(isSel('pattern')){state.selEl=null;syncSelTrash();}}
 }
 function openPatterns(){
   closeMenus();
-  if(state.panel==='patterns'){state.panel=null;state.patternSel=-1;buildControls();draw();return;}
+  if(state.panel==='patterns'){state.panel=null;state.patternSel=-1;
+    if(isSel('pattern'))state.selEl=null;
+    syncSelTrash();buildControls();draw();return;}
   state.panel='patterns';state.patternManual=false;
   computePatternScan();
   framePatternView(selectedPattern());
+  if(selectedPattern())selectElement({kind:'pattern'},{controls:false,draw:false});
   buildControls();draw();
 }
 function patternOnChart(p){
@@ -2663,8 +2952,11 @@ function patternOnChart(p){
 function applyDetectedPattern(idx){
   const scan=state.patternScan;if(!scan||!scan.patterns[idx])return;
   const p=scan.patterns[idx];
-  /* tocar num padrão troca a formação sombreada + projeção no gráfico */
+  /* tocar num padrão troca a formação sombreada + projeção no gráfico
+     (e traz de volta um padrão excluído com Delete) */
+  delete state.patternDismissed[patternKey(p)];
   state.patternSel=idx;
+  selectElement({kind:'pattern'},{controls:false,draw:false});
   framePatternView(p);
   buildControls();draw();
 }
@@ -2678,8 +2970,8 @@ function savePatternAsDrawing(){
     di=state.drawings.length-1;
     saveDrawings();
   }
-  state.selDraw=di;state.hideDrawings=false;
-  buildControls();draw();
+  state.hideDrawings=false;
+  selectElement({kind:'drawing',index:di});
 }
 function renderPatternPanel(panel){
   const tfLabel=(TFS.find(x=>x[0]===state.tf)||[])[1];
@@ -2717,7 +3009,8 @@ function renderPatternPanel(panel){
         '.<br><b>Falha:</b> fechar '+(pr.dir>0?'abaixo':'acima')+' de R$ '+fmt(pr.invalidation)+
         ' invalida e projeta continuação contrária até ≈ R$ '+fmt(pr.failEnd)+'.</div>'+
         '<div class="pat-meta">Projeção geométrica do padrão a partir dos últimos candles — <b>não é garantia nem previsão certa</b>.</div>'+
-        '<div class="panel-actions"><button class="pbtn" id="patSaveDraw">Salvar como desenho editável</button></div>'+
+        '<div class="panel-actions"><button class="pbtn" id="patSaveDraw">Salvar como desenho editável</button>'+
+        '<button class="pbtn danger" id="patDelete">Excluir padrão (Delete)</button></div>'+
         '</div>';
     }
     if(scan.patterns.length){
@@ -2725,7 +3018,10 @@ function renderPatternPanel(panel){
         scan.patterns.map((p,i)=>{
           const onChart=patternOnChart(p)>=0;
           const stCls=p.status==='rompido'?'st-rompido':p.status==='invalidado'?'st-invalidado':'st-formando';
-          return '<button class="pat-item'+(i===state.patternSel?' on':'')+'" data-pat="'+i+'" aria-pressed="'+(i===state.patternSel)+'">'+
+          const dismissed=!!state.patternDismissed[patternKey(p)];
+          return '<button class="pat-item'+(i===state.patternSel&&!dismissed?' on':'')+
+            (dismissed?' dismissed':'')+'" data-pat="'+i+'" aria-pressed="'+
+            (i===state.patternSel&&!dismissed)+'">'+
             '<span class="pat-top"><span class="pat-name">'+(i===0?'★ ':'')+escHtml(p.name)+'</span>'+
             '<span class="pat-score" title="Relevância (qualidade geométrica '+p.score+')">'+p.relevance+'</span></span>'+
             '<span class="pat-bar"><i style="width:'+p.relevance+'%"></i></span>'+
@@ -2735,7 +3031,7 @@ function renderPatternPanel(panel){
             '<span class="pat-meta">Gatilho: <b>R$ '+fmt(p.projection.trigger)+'</b>'+
             ' · alvo geométrico <b>R$ '+fmt(p.projection.target)+'</b> em ≈ '+p.projection.horizon+' candles (projeção, não garantia)'+
             '</span>'+
-            '<span class="pat-meta">'+escHtml(p.reason)+(onChart?' · <b>salvo como desenho</b> (arrastável/editável)':'')+'</span>'+
+            '<span class="pat-meta">'+escHtml(p.reason)+(onChart?' · <b>salvo como desenho</b> (arrastável/editável)':'')+(dismissed?' · <b>excluído da tela</b> (toque para mostrar de novo)':'')+'</span>'+
             '</button>';
         }).join('');
     }else{
@@ -2754,7 +3050,13 @@ function renderPatternPanel(panel){
   }
   panel.innerHTML=html;
   panel.querySelectorAll('[data-pat]').forEach(b=>b.onclick=()=>applyDetectedPattern(+b.dataset.pat));
-  const rs=$('patRescan');if(rs)rs.onclick=()=>{computePatternScan();framePatternView(selectedPattern());buildControls();draw();};
+  const rs=$('patRescan');if(rs)rs.onclick=()=>{state.patternDismissed={};
+    computePatternScan();framePatternView(selectedPattern());
+    if(selectedPattern())selectElement({kind:'pattern'},{controls:false,draw:false});
+    buildControls();draw();};
+  const pd=$('patDelete');if(pd)pd.onclick=()=>{
+    selectElement({kind:'pattern'},{controls:false,draw:false});
+    deleteSelectedElement();};
   const sd=$('patSaveDraw');if(sd)sd.onclick=()=>savePatternAsDrawing();
   const mb=$('patManualBtn');if(mb)mb.onclick=()=>{state.patternManual=!state.patternManual;buildControls();};
   panel.querySelectorAll('[data-manual-pat]').forEach(b=>b.onclick=()=>selectTool(b.dataset.manualPat));
@@ -2891,6 +3193,13 @@ function flowBandLabel(sc){
   return sc==null?'sem score':sc>=80?'fluxo forte':sc>=70?'fluxo comprador/vendedor':
     sc>=55?'fluxo moderado':sc>=45?'fluxo neutro':'fluxo fraco';
 }
+function stratCovers(inst,i){
+  if(!inst||!inst.visible)return false;
+  const r=state.stratResults[inst.uid];if(!r)return false;
+  if(inst.stratId==='flowia'&&inst.mode==='color'&&r.flow)
+    return !!(r.flow[i]&&r.flow[i].score!=null);
+  return (r.trades||[]).some(t=>i>=t.entryIdx&&i<=t.exitIdx);
+}
 function stratColorAt(i){
   let col=null;
   state.stratInstances.forEach(inst=>{
@@ -2994,7 +3303,7 @@ function renderStratPanel(panel){
     (state.stratInstances.length?state.stratInstances.map(inst=>{
       const def=stratDef(inst.stratId),r=state.stratResults[inst.uid];
       const m=r?r.metrics:null;
-      return '<div class="ind-active'+(inst.visible?'':' off')+'">'+
+      return '<div class="ind-active'+(inst.visible?'':' off')+(isSel('strategy',inst.uid)?' sel':'')+'" data-strat-row="'+inst.uid+'" role="button" tabindex="0" aria-pressed="'+isSel('strategy',inst.uid)+'" title="Clique para selecionar · Delete exclui">'+
       '<span class="dot" style="width:10px;height:10px;border-radius:3px;background:'+inst.color+';flex:0 0 auto"></span>'+
       '<span class="nm">'+escHtml(def?def.name:inst.stratId)+
       '<span class="strat-meta">'+(m?m.ops+' ops · '+fmt(m.netR)+'R líq. · custo '+fmt(inst.costPct,2)+'%':'—')+
@@ -3030,17 +3339,24 @@ function renderStratPanel(panel){
         tfLabelOf(ev.tf)+'</b> · '+escHtml(ev.strat)+(ev.note?' · '+escHtml(ev.note):'')+
         '<div class="meta">sinal '+fmtFull(ev.signalTime)+' · entrada R$ '+fmt(ev.entry)+
         ' · stop '+(ev.stop==null?'—':'R$ '+fmt(ev.stop))+' · alvo '+(ev.target==null?'—':'R$ '+fmt(ev.target))+'</div></div>').join(''):'');
+  panel.querySelectorAll('[data-strat-row]').forEach(row=>{
+    row.onclick=e=>{if(e.target.closest('button'))return;
+      selectElement({kind:'strategy',uid:row.dataset.stratRow});};
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();
+      selectElement({kind:'strategy',uid:row.dataset.stratRow});}};});
   panel.querySelectorAll('[data-strat-add]').forEach(b=>b.onclick=()=>{
-    state.stratInstances.push(makeStrat(b.dataset.stratAdd));
-    saveStratInstances();computeStrategies();buildControls();draw();});
+    const inst=makeStrat(b.dataset.stratAdd);
+    state.stratInstances.push(inst);
+    saveStratInstances();computeStrategies();
+    selectElement({kind:'strategy',uid:inst.uid});});
   panel.querySelectorAll('[data-strat-cfg]').forEach(b=>b.onclick=()=>{
-    state.stratConfigUid=b.dataset.stratCfg;state.panel='stratcfg';buildControls();});
+    state.stratConfigUid=b.dataset.stratCfg;state.panel='stratcfg';
+    selectElement({kind:'strategy',uid:b.dataset.stratCfg});});
   panel.querySelectorAll('[data-strat-eye]').forEach(b=>b.onclick=()=>{
     const inst=state.stratInstances.find(x=>x.uid===b.dataset.stratEye);
     if(inst){inst.visible=!inst.visible;saveStratInstances();buildControls();draw();}});
-  panel.querySelectorAll('[data-strat-del]').forEach(b=>b.onclick=()=>{
-    state.stratInstances=state.stratInstances.filter(x=>x.uid!==b.dataset.stratDel);
-    saveStratInstances();computeStrategies();buildControls();draw();});
+  panel.querySelectorAll('[data-strat-del]').forEach(b=>b.onclick=()=>
+    deleteStrategy(b.dataset.stratDel));
   panel.querySelectorAll('[data-strat-arm]').forEach(b=>b.onclick=()=>{
     const inst=state.stratInstances.find(x=>x.uid===b.dataset.stratArm);
     if(!inst)return;
@@ -3101,12 +3417,12 @@ function renderStratCfgPanel(panel){
   $('stratCfgArm').onclick=()=>{readDraft();Object.assign(inst,draft);
     if(inst.armed)inst.armed=false;else{inst.mode='exec';inst.armed=true;inst.visible=true;}
     saveStratInstances();computeStrategies();state.panel='strat';buildControls();draw();};
-  $('stratCfgRemove').onclick=()=>{state.stratInstances=state.stratInstances.filter(x=>x.uid!==inst.uid);
-    saveStratInstances();computeStrategies();state.panel='strat';buildControls();draw();};
+  $('stratCfgRemove').onclick=()=>{state.panel='strat';deleteStrategy(inst.uid);};
 }
 /*STRAT-END*/
 
 function buildControls(){
+  syncSelTrash();
   $('tfs').innerHTML=TFS.map(([tf,label])=>'<button data-tf="'+tf+'" class="'+(tf===state.tf?'on':'')+'" aria-pressed="'+(tf===state.tf)+'">'+label+'</button>').join('');
   $('tfs').querySelectorAll('button').forEach(b=>b.onclick=()=>applyTf(b.dataset.tf));
   const rail=$('toolrail'),nd=state.drawings.length;
@@ -3215,7 +3531,9 @@ function renderIndPanel(panel){
     '<h2>Indicadores</h2><div class="sub">Arraste pelo título. ⚙ configura cada indicador; você pode adicionar várias médias.</div>'+
     '<div class="group">Ativos no gráfico</div>'+
     (state.indInstances.length?state.indInstances.map(inst=>
-      '<div class="ind-active'+(inst.visible?'':' off')+'">'+
+      '<div class="ind-active'+(inst.visible?'':' off')+(isSel('indicator',inst.uid)?' sel':'')+
+      '" data-ind-row="'+inst.uid+'" role="button" tabindex="0" aria-pressed="'+
+      isSel('indicator',inst.uid)+'" title="Clique para selecionar · Delete exclui">'+
       '<span class="dot" style="width:10px;height:10px;border-radius:3px;background:'+inst.color+';flex:0 0 auto"></span>'+
       '<span class="nm">'+escHtml(indLabel(inst))+'</span>'+
       '<button class="mini" data-cfg="'+inst.uid+'" title="Configurar" aria-label="Configurar '+escHtml(indLabel(inst))+'">⚙</button>'+
@@ -3226,16 +3544,23 @@ function renderIndPanel(panel){
       items.map(([type,t])=>'<button class="ind-item" data-add="'+type+'">'+
         '<span class="dot" style="background:'+t.color+'"></span>'+t.name+
         '<span class="st">+ Adicionar</span></button>').join('')).join('');
+  panel.querySelectorAll('[data-ind-row]').forEach(row=>{
+    row.onclick=e=>{if(e.target.closest('button'))return;
+      selectElement({kind:'indicator',uid:row.dataset.indRow});};
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();
+      selectElement({kind:'indicator',uid:row.dataset.indRow});}};});
   panel.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
-    state.indInstances.push(makeInd(b.dataset.add));saveIndInstances();computeIndicators();buildControls();draw();});
+    const inst=makeInd(b.dataset.add);state.indInstances.push(inst);
+    saveIndInstances();computeIndicators();
+    selectElement({kind:'indicator',uid:inst.uid});});
   panel.querySelectorAll('[data-cfg]').forEach(b=>b.onclick=()=>{
-    state.configUid=b.dataset.cfg;state.panel='indcfg';buildControls();});
+    state.configUid=b.dataset.cfg;state.panel='indcfg';
+    selectElement({kind:'indicator',uid:b.dataset.cfg});});
   panel.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{
     const inst=state.indInstances.find(x=>x.uid===b.dataset.eye);
     if(inst){inst.visible=!inst.visible;saveIndInstances();buildControls();draw();}});
-  panel.querySelectorAll('[data-delind]').forEach(b=>b.onclick=()=>{
-    state.indInstances=state.indInstances.filter(x=>x.uid!==b.dataset.delind);
-    saveIndInstances();computeIndicators();buildControls();draw();});
+  panel.querySelectorAll('[data-delind]').forEach(b=>b.onclick=()=>
+    deleteIndicator(b.dataset.delind));
 }
 function renderIndCfgPanel(panel){
   const inst=state.indInstances.find(x=>x.uid===state.configUid);
@@ -3269,8 +3594,7 @@ function renderIndCfgPanel(panel){
   $('cfgCancel').onclick=()=>{state.panel='ind';buildControls();};
   $('cfgReset').onclick=()=>{inst.params=defaultIndParams(inst.type);inst.color=t.color;inst.width=1.4;inst.visible=true;
     saveIndInstances();computeIndicators();buildControls();draw();};
-  $('cfgRemove').onclick=()=>{state.indInstances=state.indInstances.filter(x=>x.uid!==inst.uid);
-    saveIndInstances();computeIndicators();state.panel='ind';buildControls();draw();};
+  $('cfgRemove').onclick=()=>{state.panel='ind';deleteIndicator(inst.uid);};
 }
 function makePanelDraggable(panel){
   const head=panel.querySelector('h2');
@@ -3368,6 +3692,11 @@ function bindLegendDrag(){
   };
   apply();
   el.addEventListener('pointerdown',e=>{
+    const chip=e.target.closest?e.target.closest('[data-sel-kind]'):null;
+    if(chip){e.preventDefault();e.stopPropagation();
+      const kind=chip.dataset.selKind;
+      selectElement(kind==='compare'?{kind}:{kind,uid:chip.dataset.selUid});
+      return;}
     e.preventDefault();e.stopPropagation();
     try{el.setPointerCapture(e.pointerId);}catch(err){}
     const wrap=$('wrap').getBoundingClientRect();
@@ -3593,7 +3922,7 @@ function renderPanel(){
           '<button class="pbtn confirm" id="doClear">Limpar tudo</button></div></div>'
         :'<div class="panel-actions"><button class="pbtn danger" id="askClear"'+(nd?'':' disabled')+'>Limpar desenhos deste gráfico…</button></div>');
     panel.querySelectorAll('[data-draw]').forEach(el=>{
-      const pick=()=>{state.selDraw=+el.dataset.draw;buildControls();draw();};
+      const pick=()=>selectElement({kind:'drawing',index:+el.dataset.draw});
       el.onclick=pick;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};});
     panel.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();deleteDrawing(+b.dataset.del);});
     const dt=$('drawText');if(dt)dt.oninput=()=>{const d=state.drawings[state.selDraw];
@@ -3619,7 +3948,7 @@ function renderPanel(){
         selD.config=fibConfig({type:selD.type});upd();buildControls();};
     }
     const u=$('undoBtn2');if(u)u.onclick=()=>undoDraw();
-    const ds=$('delSel');if(ds)ds.onclick=()=>deleteDrawing(state.selDraw);
+    const ds=$('delSel');if(ds)ds.onclick=()=>deleteSelectedElement();
     const ask=$('askClear');if(ask)ask.onclick=()=>{state.confirmClear=true;buildControls();};
     const cc=$('cancelClear');if(cc)cc.onclick=()=>{state.confirmClear=false;buildControls();};
     const dc=$('doClear');if(dc)dc.onclick=()=>clearDrawings();
@@ -3647,8 +3976,15 @@ document.addEventListener('keydown',e=>{
         if(dragDraw.undoPushed)state.undoStack.pop();saveDrawings();}
       dragDraw=null;buildControls();}
     draw();}
-  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undoDraw();}
-  else if((e.key==='Delete'||e.key==='Backspace')&&state.selDraw>=0&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))deleteDrawing(state.selDraw);
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&
+      !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&
+      !document.activeElement.isContentEditable){e.preventDefault();undoDraw();}
+  else if(e.key==='Delete'||e.key==='Backspace'){
+    const ae=document.activeElement;
+    const typing=ae&&(/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae.isContentEditable);
+    if(!typing&&(state.selEl||state.selDraw>=0||state.pending)){
+      e.preventDefault();deleteSelectedElement();}
+  }
 });
 
 /* ---------- Investing-like: tipos, faixas, comparação, replay, layouts ---------- */
@@ -3733,25 +4069,35 @@ function updateCountdown(){
   el.textContent='fecha candle em ~'+mm+':'+ss+' (estimativa, delay)';
 }
 setInterval(updateCountdown,1000);
-async function setCompare(ticker,mode){
-  if(!ticker){state.compare=null;renderCompareTag();draw();return;}
+async function setCompare(ticker,mode,selectIt){
+  if(!ticker){deleteCompare();return;}
   try{
     const data=await loadTicker(ticker);
     const rows=data.series[state.tf==='1wk'?'1d':state.tf]||[];
     const bars=state.tf==='1wk'?toWeekly(rows):rows.map(r=>({t:r[0],c:r[4]}));
     const map={};bars.forEach(b=>map[b.t]=b.c);
     state.compare={ticker,mode:mode||'pct',map};
-  }catch(e){state.compare=null;}
-  renderCompareTag();draw();
+  }catch(e){state.compare=null;
+    if(isSel('compare'))state.selEl=null;}
+  renderCompareTag();
+  if(selectIt&&state.compare)selectElement({kind:'compare'});
+  else draw();
 }
 function renderCompareTag(){
   const el=$('compareTag');if(!el)return;
   const cmp=state.compare;
-  el.innerHTML=cmp?'<span class="compare-tag">'+cmp.ticker+' '+(cmp.mode==='pct'?'%':'R$')+
+  el.innerHTML=cmp?'<span class="compare-tag'+(isSel('compare')?' sel':'')+
+    '" id="cmpTag" role="button" tabindex="0" title="Clique para selecionar · Delete exclui">'+
+    cmp.ticker+' '+(cmp.mode==='pct'?'%':'R$')+
     '<button id="cmpMode" title="Alternar % / preço">⇄</button>'+
     '<button id="cmpRemove" title="Remover comparação" aria-label="Remover comparação">✕</button></span>':'';
   const m=$('cmpMode');if(m)m.onclick=()=>{cmp.mode=cmp.mode==='pct'?'price':'pct';renderCompareTag();draw();};
-  const r=$('cmpRemove');if(r)r.onclick=()=>setCompare(null);
+  const tag=$('cmpTag');
+  if(tag){tag.onclick=e=>{if(!e.target.closest('button'))
+      selectElement({kind:'compare'});};
+    tag.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();
+      selectElement({kind:'compare'});}};}
+  const r=$('cmpRemove');if(r)r.onclick=()=>deleteCompare();
 }
 function bindInvestingUi(){
   const typeBtn=$('chartTypeBtn'),snapBtn=$('snapshotBtn'),cmpBtn=$('compareBtn');
@@ -3780,7 +4126,7 @@ function bindInvestingUi(){
         '<span class="why">'+state.index.coverage[t].sector+'</span></button>').join('')||
         '<button disabled>Nenhum papel com dados</button>';
       $('cmpList').querySelectorAll('[data-cmp]').forEach(b=>b.onclick=()=>{
-        closeMenus();setCompare(b.dataset.cmp,'pct');});};
+        closeMenus();setCompare(b.dataset.cmp,'pct',true);});};
     render('');
     $('cmpSearch').oninput=ev=>render(ev.target.value.trim().toUpperCase());
     $('cmpSearch').focus();};
@@ -3796,6 +4142,7 @@ function layoutSnapshot(){
 }
 function applyLayout(l){
   if(!l)return;
+  state.selEl=null;state.selDraw=-1;syncSelTrash();
   state.indInstances=(l.indInstances||[]).filter(x=>IND_TYPES[x.type]);
   if(Array.isArray(l.stratInstances)){state.stratInstances=l.stratInstances.filter(x=>stratDef(x.stratId));
     saveStratInstances();computeStrategies();}
@@ -4006,6 +4353,9 @@ function bindMesa(){
   try{const po=JSON.parse(localStorage.getItem('grafico-pro:pattern-label')||'null');
     if(po&&isFinite(po.x)&&isFinite(po.y))state.patternLabelOffset=po;}catch(e){}
   buildControls();bindMesa();bindInvestingUi();syncMobileTabs();
+  const trash=$('selTrash');
+  if(trash)trash.onclick=e=>{e.stopPropagation();deleteSelectedElement();};
+  syncSelTrash();
   bindLegendDrag();bindDeskPanels();
   const subBox=$('subControls');
   if(subBox)subBox.addEventListener('pointermove',e=>{
