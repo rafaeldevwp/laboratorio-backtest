@@ -523,4 +523,64 @@ test('gráfico pro: menu Estratégias ao lado de Indicadores, coloração e exec
 });
 
 
+
+test('gráfico pro: manipulação desktop (pan, escalas, painéis inferiores, objetos)', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  const core = html.match(/\/\*DRAG-CORE-START\*\/([\s\S]*?)\/\*DRAG-CORE-END\*\//)[1];
+  const vm = require('vm');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(core + ';this.DragCore=DragCore;', sandbox);
+  const D = sandbox.DragCore;
+  // pan contínuo: meio candle de arrasto move meia janela (sem quantizar)
+  assert.strictEqual(D.panEnd(120, 5, 10, 20, 200), 119.5);
+  assert.strictEqual(D.panEnd(120, -30, 10, 20, 200), 123);
+  assert.strictEqual(D.panEnd(25, 500, 10, 20, 200), 20);
+  // zoom de tempo com limites
+  assert.strictEqual(D.zoomCount(120, 0.5, 8, 900), 60);
+  assert.strictEqual(D.zoomCount(10, 0.1, 8, 900), 8);
+  // zoom vertical mantém o preço-âncora na mesma altura:
+  // faixa antiga 20 (centro 100, 90-110), zoom x2 -> faixa 10; âncora 108
+  // estava a 90% da faixa e continua a 90% (99-109) -> centro 104
+  const pz = D.priceZoom(1, 100, 108, 2);
+  assert.strictEqual(pz.zoom, 2);
+  assert.ok(Math.abs(pz.center - 104) < 1e-9, 'centro ' + pz.center);
+  assert.ok(D.priceZoom(10, 100, 100, 10).zoom <= 12, 'zoom vertical limitado');
+  // layout dos painéis inferiores: altura pedida, minimizado e encolhimento
+  const lay = D.subLayout(
+    [{ uid: 'a', h: 150 }, { uid: 'b', h: 100 }, { uid: 'c', min: true }], 400, 100);
+  assert.deepStrictEqual(lay.map(x => x.h), [150, 100, 28]);
+  assert.deepStrictEqual(lay.map(x => x.top), [0, 150, 250]);
+  const squeezed = D.subLayout([{ uid: 'a', h: 300 }, { uid: 'b', h: 300 }], 300, 100);
+  assert.ok(squeezed.reduce((acc, x) => acc + x.h, 0) <= 300 + 2,
+    'painéis encolhem para caber');
+  assert.ok(squeezed.every(x => x.h >= 44), 'altura mínima do painel');
+  // reordenação por arrasto do título
+  assert.deepStrictEqual(D.reorder(['a', 'b', 'c'], 'a', 2), ['b', 'c', 'a']);
+  assert.deepStrictEqual(D.reorder(['a', 'b', 'c'], 'c', 0), ['c', 'a', 'b']);
+  assert.deepStrictEqual(D.reorder(['a', 'b'], 'x', 0), ['a', 'b']);
+  // hit de etiqueta (medida/padrão) com tolerância, última por cima vence
+  const rects = [{ kind: 'drawing', index: 0, x: 10, y: 10, w: 80, h: 22 },
+                 { kind: 'drawing', index: 1, x: 40, y: 14, w: 80, h: 22 }];
+  assert.strictEqual(D.labelHit({ x: 50, y: 20 }, rects, 4).index, 1);
+  assert.strictEqual(D.labelHit({ x: 15, y: 15 }, rects, 4).index, 0);
+  assert.strictEqual(D.labelHit({ x: 300, y: 300 }, rects, 4), null);
+  // limiar de arrasto: clique não vira pan; toque exige mais movimento
+  assert.strictEqual(D.passedThreshold(1, 1, 'mouse'), false);
+  assert.strictEqual(D.passedThreshold(4, 0, 'mouse'), true);
+  assert.strictEqual(D.passedThreshold(4, 0, 'touch'), false);
+  assert.strictEqual(D.passedThreshold(7, 0, 'touch'), true);
+  // estrutura da manipulação na página
+  ['subControls', 'sub-divider', 'sub-head', 'sub-scale', 'syncSubControls',
+   'buildSubPaneEl', 'paneHeight', 'paneMin', 'paneZoom', 'priceAxis',
+   'timeAxis', 'resetChartView', 'bindLegendDrag', 'bindDeskPanels',
+   'makeMenuDraggable', 'resize-h', 'labelOffset', 'patternLabelOffset',
+   'idxFloatOfTime', 'setPointerCapture', 'touch-action:none']
+    .forEach(tok => assert.ok(html.includes(tok), 'faltou ' + tok));
+  assert.ok(!html.includes("pointer-events:none;max-width:calc(100% - 96px)"),
+    'legenda não pode bloquear nem ser estática');
+  console.log('    drag core: pan/zoom/escalas/painéis/etiquetas ok');
+});
+
+
 console.log('\n' + passed + ' testes passaram.');

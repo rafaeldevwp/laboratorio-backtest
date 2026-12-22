@@ -224,9 +224,26 @@ OHLC/variação/volume do último candle real, quantidade com stepper e chips
 protótipo" (rotulado SIMULAÇÃO · SEM ORDEM, resultado zerado e declarado).
 Barra inferior fina com status/horários do snapshot. No celular: abas
 Gráfico/Lista/Boleta, alvos ≥44px, TFs roláveis, busca em linha própria,
-`100dvh` e safe-area. Atalho Ctrl+K abre a busca. **Tudo é arrastável**:
-medida, texto e demais desenhos com alças/desfazer/persistência, e os painéis
-flutuantes pela barra de título. **Indicadores configuráveis** estilo
+`100dvh` e safe-area. Atalho Ctrl+K abre a busca. **Manipulação estilo
+desktop**: pan contínuo (fracionário, sem quantizar por candle) em tempo e
+preço com mãozinha/cursor, roda do mouse com zoom ancorado no candle sob o
+cursor, pinça com pan do ponto médio, **arrastar a escala de preços** para
+zoom vertical ancorado no preço sob o ponteiro, **arrastar o eixo de tempo**
+para espaçar os candles, duplo clique reseta (na escala, só o zoom vertical).
+Desenhos e etiquetas (medida/padrão/Fibonacci e a etiqueta do padrão
+identificado) arrastam pelo corpo, alças e etiqueta, com posição fracionária
+contínua, limiar de arrasto (clique não vira pan), pointer capture e cursor
+de contexto por zona. **Painéis inferiores de indicadores são controláveis**:
+divisória arrastável redimensiona a altura de cada painel (duplo clique
+restaura), título arrasta para reordenar, botões minimizam/fecham/configuram,
+escala própria à direita arrasta para zoom vertical do painel (duplo clique
+reseta) e o crosshair é sincronizado (vertical em todos, horizontal com
+valor no painel sob o ponteiro); altura/ordem/minimizado/zoom persistem no
+aparelho. Legenda OHLC/indicadores/estratégias arrastável (duplo clique volta
+ao canto), painéis flutuantes movíveis e redimensionáveis pelas bordas/canto,
+menus movíveis pelo título, lista de papéis movível/redimensionável e boleta
+redimensionável/recolhível — posições e tamanhos persistem. Cache do PWA em
+`lab-backtest-v22`. **Indicadores configuráveis** estilo
 RocketTrader: biblioteca com EMA, SMA, WMA, HMA, VWAP, Bollinger, Keltner,
 Donchian, Ichimoku, Parabolic SAR, Supertrend, Volume, ATR, RSI, Estocástico,
 MACD, ADX/DI, OBV, MFI, CCI e Williams %R — várias instâncias de médias,
