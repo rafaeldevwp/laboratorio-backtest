@@ -102,9 +102,15 @@ sonoro de entrada.
   app** no topo (usa `beforeinstallprompt` quando o navegador oferece;
   senão mostra a instrução curta do menu/Compartilhar, sem `alert()`).
   Compartilha o `sw.js` com o laboratório (cache versionado
-  `lab-backtest-v5`, stale-while-revalidate): após a primeira visita a
+  `lab-backtest-v6`, stale-while-revalidate): após a primeira visita a
   matriz abre **offline**, e as fontes Inter/JetBrains Mono ficam em cache
   próprio com fallback para fontes do sistema.
+- **UI/UX mobile-first (22/12/2026)**: alvos de toque ≥48px, chips de
+  estratégias roláveis, controles/KPIs em 2 colunas no celular, matriz com
+  rolagem horizontal própria (primeira coluna e cabeçalho fixos, células
+  grandes e focáveis por teclado), inspetor como bottom sheet recolhido com
+  resumo do par selecionado e terminal com abas Gráfico/Boleta/Papéis no
+  celular (gráfico primeiro), safe-area e contraste reforçado.
 - Regenerar as métricas: `python3 scripts/build_matriz_calor.py`
   (cache em `/tmp/matriz-calor-cache/`, `--refresh` rebaixa) e reinjetar a
   saída no HTML.
