@@ -243,7 +243,7 @@ aparelho. Legenda OHLC/indicadores/estratégias arrastável (duplo clique volta
 ao canto), painéis flutuantes movíveis e redimensionáveis pelas bordas/canto,
 menus movíveis pelo título, lista de papéis movível/redimensionável e boleta
 redimensionável/recolhível — posições e tamanhos persistem. Cache do PWA em
-`lab-backtest-v25`. **Seleção e exclusão unificadas**: clicar num desenho
+`lab-backtest-v26`. **Seleção e exclusão unificadas**: clicar num desenho
 (incluindo Fibonacci, medida, texto e padrão manual), linha/painel de
 indicador, marcador/candle colorido de estratégia, formação/projeção do
 padrão identificado ou linha de comparação seleciona o elemento (destaque
@@ -339,5 +339,8 @@ como desenho normal (arrastável, salvo por papel+TF). Detectores:
 ombro-cabeça-ombro/invertido, topo/fundo duplo, triângulos, cunhas,
 bandeira/flâmula, retângulo/consolidação, canal de alta/baixa, xícara com
 alça e **xícara com alça invertida**. **Desenhar padrão manual** mantém os
-15 padrões por pontos. Se nenhum padrão passar no critério, o painel diz
+15 padrões por pontos. As etiquetas do padrão (nome, gatilho, alvo,
+invalidação e horizonte) são posicionadas juntas com **anti-colisão** —
+nenhuma sobrepõe a outra — e cada uma é arrastável, com posição salva no
+aparelho. Se nenhum padrão passar no critério, o painel diz
 isso sem forçar resultado. Recalcula ao trocar papel ou tempo gráfico.

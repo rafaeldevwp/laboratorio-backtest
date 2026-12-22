@@ -620,7 +620,7 @@ const state={ticker:'PETR4',tf:'60m',index:null,data:null,bars:[],view:{end:0,co
   hideDrawings:false,showGrid:true,showWatermark:true,candleStyle:'solid',quoteLoading:{},
   chartType:'candles',logScale:false,invertScale:false,showCrosshair:true,showLastPrice:true,
   magnet:false,lockDrawings:false,compare:null,toolLast:{},freehand:null,replay:{on:false,idx:0,playing:false,timer:null},
-  priceScale:{zoom:1,center:null},crossY:-1,legendPos:null,panelSize:null,patternLabelOffset:{x:0,y:0}};
+  priceScale:{zoom:1,center:null},crossY:-1,legendPos:null,panelSize:null,patternLabelOffset:{x:0,y:0},patternLabelOffsets:{}};
 const $=id=>document.getElementById(id);
 const cv=$('chart'),ctx=cv.getContext('2d');
 let W=0,H=0,geom=null;
@@ -659,6 +659,47 @@ const DragCore={
     for(let i=rects.length-1;i>=0;i--){const r=rects[i];
       if(pos.x>=r.x-tol&&pos.x<=r.x+r.w+tol&&pos.y>=r.y-tol&&pos.y<=r.y+r.h+tol)return r;}
     return null;
+  },
+  /* anti-colisão de etiquetas: cada item {id,x,y,w,h} (x,y desejados)
+     é encaixado na posição livre mais perto da desejada, dentro dos
+     limites, sem sobrepor as já colocadas (folga `gap`). Ordem de
+     entrada = prioridade. Determinístico e testável sem DOM. */
+  placeLabels:(items,bounds,gap)=>{
+    gap=gap==null?6:gap;
+    const maxX=Math.max(bounds.x,bounds.x+bounds.w),maxY=Math.max(bounds.y,bounds.y+bounds.h);
+    const clampPos=(it,x,y)=>({
+      x:DragCore.clamp(x,bounds.x,Math.max(bounds.x,maxX-it.w)),
+      y:DragCore.clamp(y,bounds.y,Math.max(bounds.y,maxY-it.h))});
+    const overlap=(a,b)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&
+      a.y<b.y+b.h+gap&&a.y+a.h+gap>b.y;
+    const placed=[];
+    (items||[]).forEach(it=>{
+      const stepY=it.h+gap,stepX=Math.max(28,Math.round(it.w/2));
+      const cands=[];
+      for(let ky=-6;ky<=6;ky++)for(let kx=-4;kx<=4;kx++)
+        cands.push({x:it.x+kx*stepX,y:it.y+ky*stepY,
+          cost:Math.abs(kx)*stepX*0.7+Math.abs(ky)*stepY});
+      /* candidatos encostados nas bordas das já colocadas (encaixe fino) */
+      placed.forEach(q=>{
+        cands.push({x:it.x,y:q.y+it.h+gap,cost:0});
+        cands.push({x:it.x,y:q.y-it.h-gap,cost:0});
+        cands.push({x:q.x+it.w+gap,y:it.y,cost:0});
+        cands.push({x:q.x-it.w-gap,y:it.y,cost:0});
+        cands.push({x:q.x,y:q.y+it.h+gap,cost:0});
+        cands.push({x:q.x,y:q.y-it.h-gap,cost:0});
+      });
+      let best=null;
+      cands.forEach(c=>{
+        const pos=clampPos(it,c.x,c.y);
+        const rect={id:it.id,x:pos.x,y:pos.y,w:it.w,h:it.h};
+        const hits=placed.filter(q=>overlap(rect,q)).length;
+        const dist=Math.hypot(pos.x-it.x,pos.y-it.y);
+        const score=hits*1e7+dist+(c.cost||0)*0.01;
+        if(!best||score<best.score)best={rect,score};
+      });
+      placed.push(best.rect);
+    });
+    return placed;
   },
   passedThreshold:(dx,dy,pointerType)=>Math.hypot(dx,dy)>=(pointerType==='touch'?6:3)
 };
@@ -1209,7 +1250,7 @@ function draw(){
   const subTop=mainH+dateH;
   geom={start,end,startF:vis.startF,endF:vis.endF,count:vis.count,step,plotW,axisW,dateH,
     priceH,mainH,subH,subTop,subInsts,lo,hi,autoLo,autoHi,X,Y,futureSlots,
-    labelHits:[],patternLabelRect:null,comparePts:[],compareLabelRect:null,patternHit:null,
+    labelHits:[],patternLabelRect:null,patternLabelRects:[],comparePts:[],compareLabelRect:null,patternHit:null,
     subPanes:subInsts.map((inst,i)=>({uid:inst.uid,inst,
       top:subTop+subLayout[i].top,h:subLayout[i].h,lo:null,hi:null})),
     priceAt:y=>inv(flo+(state.invertScale?y/priceH:1-y/priceH)*(fhi-flo)),
@@ -1902,6 +1943,16 @@ function drawLabelBox(text,x,y,color,bg){
   ctx.beginPath();ctx.roundRect(bx,by,w,22,6);ctx.fill();ctx.stroke();
   ctx.fillStyle=color;ctx.textAlign='left';ctx.fillText(text,bx+7,by+15);
 }
+function patternLabelOff(part){
+  const offs=state.patternLabelOffsets||{};
+  if(part==='name')return offs.name||state.patternLabelOffset||{x:0,y:0};
+  return offs[part]||{x:0,y:0};
+}
+function setPatternLabelOff(part,off){
+  if(!state.patternLabelOffsets)state.patternLabelOffsets={};
+  state.patternLabelOffsets[part]=off;
+  if(part==='name')state.patternLabelOffset=off;
+}
 function selectedPattern(){
   const scan=state.patternScan;
   if(!scan||state.patternSel<0||!scan.patterns[state.patternSel])return null;
@@ -1941,16 +1992,12 @@ function drawPatternProjection(){
   ctx.strokeStyle='#FF6B00';ctx.lineWidth=1.2;ctx.setLineDash([2,4]);
   ctx.beginPath();ctx.moveTo(0,geom.Y(pr.trigger));
   ctx.lineTo(geom.plotW,geom.Y(pr.trigger));ctx.stroke();ctx.setLineDash([]);
-  /* etiqueta laranja com o nome, sob a formação */
+  /* posição desejada da etiqueta do nome, sob a formação; o desenho
+     de todas as etiquetas acontece no fim, com anti-colisão */
   const xs=outline.map(q=>q.x),cx=(Math.min(...xs)+Math.max(...xs))/2;
   ctx.font='800 11px Inter,sans-serif';
-  const label=p.name,tw=ctx.measureText(label).width+18;
-  const loff=state.patternLabelOffset||{x:0,y:0};
-  const lx=Math.max(4,Math.min(geom.plotW-tw-4,cx-tw/2+loff.x));
-  const ly=Math.max(4,Math.min(geom.priceH-30,geom.Y(pr.trigger)+8+loff.y));
-  geom.patternLabelRect={kind:'pattern',x:lx,y:ly,w:tw,h:22};
-  ctx.fillStyle='#FF6B00';ctx.beginPath();ctx.roundRect(lx,ly,tw,22,5);ctx.fill();
-  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(label,lx+tw/2,ly+15);
+  const nameW=ctx.measureText(p.name).width+18;
+  const nameDesired={x:cx-nameW/2,y:geom.Y(pr.trigger)+8};
   /* --- zona do alvo --- */
   const tx0=Xf(pr.trigIdx),tx1=Xf(pr.endIdx);
   const zy1=geom.Y(pr.target+pr.targetBand),zy2=geom.Y(pr.target-pr.targetBand);
@@ -1984,15 +2031,54 @@ function drawPatternProjection(){
   mark(Xf(pr.trigIdx),geom.Y(pr.trigger),'#FF6B00');
   mark(tx1,geom.Y(pr.target),pr.dir>0?'#16C784':'#FF3B5C');
   mark(Xf(pr.failPath[1].i),geom.Y(pr.invalidation),'#94A3B8');
-  drawLabelBox('Gatilho '+fmt(pr.trigger),Xf(pr.trigIdx)-30,geom.Y(pr.trigger)-34,'#FFB067','#2A1D05E8');
-  drawLabelBox('Alvo '+fmt(pr.target)+' (projeção)',tx1-120,geom.Y(pr.target)-34,
-    pr.dir>0?'#6EE7B7':'#FDA4AF','#0E1830E8');
-  drawLabelBox('Invalidação '+fmt(pr.invalidation),Xf(pr.failPath[1].i)-40,
-    geom.Y(pr.invalidation)+(pr.dir>0?10:-34),'#CBD5E1','#0E1830E8');
-  /* horizonte estimado */
-  ctx.font='700 10px JetBrains Mono,monospace';ctx.fillStyle='#FFB067';ctx.textAlign='center';
-  ctx.fillText('projeção ≈ +'+pr.horizon+' candles',Math.min(geom.plotW-70,(geom.X(lastIdx)+tx1)/2),
-    Math.max(14,Math.min(geom.priceH-8,Math.min(...cpts.map(q=>q.y))-12)));
+  /* Etiquetas do padrão (nome, gatilho, alvo, invalidação e horizonte)
+     posicionadas juntas com anti-colisão: nenhuma sobrepõe a outra em
+     nenhum TF/preço. O horizonte fica junto ao fim do caminho projetado,
+     acima do alvo — longe da etiqueta do gatilho. Todas arrastáveis
+     (offset por etiqueta em state.patternLabelOffsets). */
+  const offs=state.patternLabelOffsets||{};
+  const offOf=part=>part==='name'
+    ?(offs.name||state.patternLabelOffset||{x:0,y:0})
+    :(offs[part]||{x:0,y:0});
+  const monoW=t=>{ctx.font='700 11px JetBrains Mono,monospace';
+    return ctx.measureText(t).width+14;};
+  const horizonTxt='projeção ≈ +'+pr.horizon+' candles';
+  const specs=[
+    {part:'name',text:p.name,w:nameW,h:22,x:nameDesired.x,y:nameDesired.y,
+     color:'#FFFFFF',bg:'#FF6B00',font:'800 11px Inter,sans-serif',align:'center'},
+    {part:'trigger',text:'Gatilho '+fmt(pr.trigger),h:22,
+     x:Xf(pr.trigIdx)-30,y:geom.Y(pr.trigger)-34,
+     color:'#FFB067',bg:'#2A1D05E8',font:'700 11px JetBrains Mono,monospace'},
+    {part:'target',text:'Alvo '+fmt(pr.target)+' (projeção)',h:22,
+     x:tx1-120,y:geom.Y(pr.target)+(pr.dir>0?-34:12),
+     color:pr.dir>0?'#6EE7B7':'#FDA4AF',bg:'#0E1830E8',
+     font:'700 11px JetBrains Mono,monospace'},
+    {part:'invalidation',text:'Invalidação '+fmt(pr.invalidation),h:22,
+     x:Xf(pr.failPath[1].i)-40,
+     y:geom.Y(pr.invalidation)+(pr.dir>0?10:-34),
+     color:'#CBD5E1',bg:'#0E1830E8',font:'700 11px JetBrains Mono,monospace'},
+    {part:'horizon',text:horizonTxt,h:20,
+     x:tx1-monoW(horizonTxt)+14,
+     y:geom.Y(pr.target)+(pr.dir>0?-62:40),
+     color:'#FFB067',bg:'#2A1D05E8',font:'700 10px JetBrains Mono,monospace'}
+  ];
+  specs.forEach(sp=>{if(sp.w==null)sp.w=monoW(sp.text);
+    const o=offOf(sp.part);sp.x+=o.x;sp.y+=o.y;sp.id=sp.part;});
+  const placed=DragCore.placeLabels(specs,
+    {x:4,y:4,w:Math.max(40,geom.plotW-8),h:Math.max(40,geom.priceH-8)},6);
+  geom.patternLabelRects=placed.map((r,i)=>({kind:'pattern',
+    part:specs[i].part,x:r.x,y:r.y,w:r.w,h:r.h}));
+  geom.patternLabelRect=geom.patternLabelRects[0]||null;
+  placed.forEach((r,i)=>{
+    const sp=specs[i];
+    ctx.font=sp.font;ctx.fillStyle=sp.bg;ctx.strokeStyle=sp.color;
+    ctx.beginPath();ctx.roundRect(r.x,r.y,r.w,r.h,6);ctx.fill();
+    if(sp.part!=='name')ctx.stroke();
+    ctx.fillStyle=sp.color;
+    if(sp.align==='center'){ctx.textAlign='center';
+      ctx.fillText(sp.text,r.x+r.w/2,r.y+15);}
+    else{ctx.textAlign='left';ctx.fillText(sp.text,r.x+7,r.y+15);}
+  });
   ctx.restore();ctx.lineWidth=1;
 }
 function drawDrawings(){
@@ -2243,7 +2329,8 @@ function hitStrategy(pos,tol){
 }
 function hitPattern(pos,tol){
   if(!geom||!selectedPattern())return null;
-  if(geom.patternLabelRect&&DragCore.labelHit(pos,[geom.patternLabelRect],5))
+  if(DragCore.labelHit(pos,geom.patternLabelRects||[],5)||
+     (geom.patternLabelRect&&DragCore.labelHit(pos,[geom.patternLabelRect],5)))
     return{sel:{kind:'pattern'},dist:0};
   const hit=geom.patternHit;if(!hit)return null;
   let dist=Math.abs(pos.y-hit.triggerY);
@@ -2285,8 +2372,7 @@ function setCursor(pos){
   if(zone==='timeAxis'){cv.style.cursor='ew-resize';return;}
   if(pos&&geom&&geom.labelHits&&DragCore.labelHit(pos,geom.labelHits,4)){
     cv.style.cursor='move';return;}
-  if(pos&&geom&&geom.patternLabelRect&&
-     DragCore.labelHit(pos,[geom.patternLabelRect],4)){
+  if(pos&&geom&&DragCore.labelHit(pos,geom.patternLabelRects||[],4)){
     cv.style.cursor='move';return;}
   if(state.tool==='hand'||state.tool==='cursor'){
     const over=pos&&((!state.hideDrawings&&hitDrawing(pos,14))||hitElement(pos,14));
@@ -2400,10 +2486,12 @@ cv.addEventListener('pointerdown',e=>{
       setCursor(pos);draw();return;
     }
   }
-  if(geom.patternLabelRect&&DragCore.labelHit(pos,[geom.patternLabelRect],5)){
+  const patLabelHit=DragCore.labelHit(pos,geom.patternLabelRects||[],5);
+  if(patLabelHit){
     selectElement({kind:'pattern'},{controls:false,draw:false});
-    dragLabel={kind:'pattern',x:pos.x,y:pos.y,
-      orig:{...state.patternLabelOffset},moved:false,pointerType:e.pointerType};
+    dragLabel={kind:'pattern',part:patLabelHit.part||'name',x:pos.x,y:pos.y,
+      orig:{...patternLabelOff(patLabelHit.part||'name')},moved:false,
+      pointerType:e.pointerType};
     setCursor(pos);draw();return;
   }
   /* cursor/mãozinha: desenho sob o ponteiro é selecionado e arrastado;
@@ -2459,7 +2547,7 @@ cv.addEventListener('pointermove',e=>{
     dragLabel.moved=true;
     const off={x:dragLabel.orig.x+(pos.x-dragLabel.x),
                y:dragLabel.orig.y+(pos.y-dragLabel.y)};
-    if(dragLabel.kind==='pattern')state.patternLabelOffset=off;
+    if(dragLabel.kind==='pattern')setPatternLabelOff(dragLabel.part||'name',off);
     else{const d=state.drawings[dragLabel.index];if(d)d.labelOffset=off;}
     setCursor(pos);draw();return;
   }
@@ -2524,7 +2612,9 @@ const endPointer=e=>{
     if(dragLabel.moved){
       if(dragLabel.kind==='pattern'){
         try{localStorage.setItem('grafico-pro:pattern-label',
-          JSON.stringify(state.patternLabelOffset));}catch(err){}
+            JSON.stringify(state.patternLabelOffset));
+          localStorage.setItem('grafico-pro:pattern-labels',
+            JSON.stringify(state.patternLabelOffsets||{}));}catch(err){}
       }else saveDrawings();
       buildControls();
     }
@@ -4076,7 +4166,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Enter'&&state.pending&&toolDef(state.pending.type).points==='path'&&
       !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();finishPendingDrawing();}
   else if(e.key==='Escape'){closePanel();closeMenus();cancelPending();
-    if(dragLabel){if(dragLabel.kind==='pattern')state.patternLabelOffset=dragLabel.orig;
+    if(dragLabel){if(dragLabel.kind==='pattern')setPatternLabelOff(dragLabel.part||'name',dragLabel.orig);
       else{const d=state.drawings[dragLabel.index];
         if(d){d.labelOffset=dragLabel.orig;
           if(dragLabel.undoPushed)state.undoStack.pop();saveDrawings();}}
@@ -4464,6 +4554,10 @@ function bindMesa(){
   try{state.legendPos=JSON.parse(localStorage.getItem('grafico-pro:legenda')||'null');}catch(e){}
   try{const po=JSON.parse(localStorage.getItem('grafico-pro:pattern-label')||'null');
     if(po&&isFinite(po.x)&&isFinite(po.y))state.patternLabelOffset=po;}catch(e){}
+  try{const pls=JSON.parse(localStorage.getItem('grafico-pro:pattern-labels')||'null');
+    if(pls&&typeof pls==='object')Object.keys(pls).forEach(k=>{
+      const o=pls[k];
+      if(o&&isFinite(o.x)&&isFinite(o.y))setPatternLabelOff(k,o);});}catch(e){}
   buildControls();bindMesa();bindInvestingUi();syncMobileTabs();
   const trash=$('selTrash');
   if(trash)trash.onclick=e=>{e.stopPropagation();deleteSelectedElement();};

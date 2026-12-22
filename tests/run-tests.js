@@ -565,6 +565,41 @@ test('gráfico pro: manipulação desktop (pan, escalas, painéis inferiores, ob
   assert.strictEqual(D.labelHit({ x: 50, y: 20 }, rects, 4).index, 1);
   assert.strictEqual(D.labelHit({ x: 15, y: 15 }, rects, 4).index, 0);
   assert.strictEqual(D.labelHit({ x: 300, y: 300 }, rects, 4), null);
+  // anti-colisão de etiquetas do padrão: gatilho/alvo/invalidação/
+  // projeção/nome desejados sobrepostos (caso da captura) não embaralham
+  const specs = [
+    { id: 'name', x: 180, y: 190, w: 150, h: 22 },
+    { id: 'trigger', x: 300, y: 150, w: 110, h: 22 },
+    { id: 'target', x: 430, y: 210, w: 170, h: 22 },
+    { id: 'invalidation', x: 310, y: 110, w: 150, h: 22 },
+    { id: 'horizon', x: 320, y: 150, w: 160, h: 20 }
+  ];
+  const placed = D.placeLabels(specs, { x: 4, y: 4, w: 592, h: 292 }, 6);
+  assert.strictEqual(placed.length, 5);
+  for (let i = 0; i < placed.length; i++) {
+    const r = placed[i];
+    assert.ok(r.x >= 4 && r.y >= 4 && r.x + r.w <= 596 && r.y + r.h <= 296,
+      r.id + ' fora dos limites');
+    for (let j = i + 1; j < placed.length; j++) {
+      const q = placed[j];
+      const overlap = r.x < q.x + q.w + 6 && r.x + r.w + 6 > q.x &&
+        r.y < q.y + q.h + 6 && r.y + r.h + 6 > q.y;
+      assert.ok(!overlap, r.id + ' sobrepõe ' + q.id);
+    }
+  }
+  // prioridade: primeira etiqueta fica onde foi pedida
+  assert.deepStrictEqual([placed[0].x, placed[0].y], [180, 190]);
+  // tudo no mesmo ponto e perto da borda: separa e mantém dentro
+  const pile = D.placeLabels(
+    specs.map(sp => ({ ...sp, x: 560, y: 280 })), { x: 4, y: 4, w: 592, h: 292 }, 6);
+  for (let i = 0; i < pile.length; i++)
+    for (let j = i + 1; j < pile.length; j++) {
+      const r = pile[i], q = pile[j];
+      assert.ok(!(r.x < q.x + q.w && r.x + r.w > q.x &&
+        r.y < q.y + q.h && r.y + r.h > q.y), 'pilha sobrepõe ' + r.id + '/' + q.id);
+    }
+  ['placeLabels', 'patternLabelRects', 'patternLabelOffsets', 'setPatternLabelOff']
+    .forEach(tok => assert.ok(html.includes(tok), 'faltou ' + tok));
   // limiar de arrasto: clique não vira pan; toque exige mais movimento
   assert.strictEqual(D.passedThreshold(1, 1, 'mouse'), false);
   assert.strictEqual(D.passedThreshold(4, 0, 'mouse'), true);
