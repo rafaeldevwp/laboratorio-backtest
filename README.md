@@ -239,4 +239,14 @@ sinal/entrada/saída) ou **Automação paper** (lista entrada/stop/alvo/saída e
 resultado em R com custo declarado, motor sem look-ahead, **sem enviar
 ordem**), com parâmetros configuráveis, status e aviso quando o TF atual foge
 do indicado; stop/alvo da última operação são linhas arrastáveis só
-visualmente, sem alterar regra nem resultado.
+visualmente, sem alterar regra nem resultado. Organização também espelhada
+do gráfico do Investing.com (sem marca/assets): tipos de gráfico (candles,
+vazados, barras OHLC, linha, área, baseline, Heikin Ashi; Renko/Kagi/Line
+Break/Point & Figure declarados indisponíveis no snapshot), faixas de período
+1D–Máx sob o gráfico, comparação com outro papel em % ou preço, snapshot PNG,
+layouts salvos no aparelho, escala logarítmica/invertida, crosshair e linha do
+último preço ligáveis, ímã de OHLC e travar desenhos, desenhos extras (raio,
+vertical, canal paralelo, elipse, seta), replay barra a barra do histórico
+real, contagem estimada para o fechamento do candle, Pivot Points e VWAP
+ancorada. Fundamentos, eventos, alertas, multigráfico e análise por IA são
+declarados indisponíveis — sem dado, sem simulação.
