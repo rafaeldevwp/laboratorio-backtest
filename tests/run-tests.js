@@ -919,4 +919,60 @@ test('gráfico pro: atualização automática (parse Yahoo, proxies, mescla sem 
     .forEach(tok => assert.ok(html.includes(tok), 'faltou ' + tok));
 });
 
+
+test('gráfico pro: contador do relógio do candle (pregão B3)', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  const core = html.match(/\/\*CANDLE-CLOCK-START\*\/([\s\S]*?)\/\*CANDLE-CLOCK-END\*\//)[1];
+  const vm = require('vm');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(core + ';this.CandleClock=CandleClock;', sandbox);
+  const C = sandbox.CandleClock;
+  const sp = (y, m, d, h, min, sec) =>
+    C.epochSp(y, m, d, h, min) + (sec || 0) * 1000;
+  // terça 22/12/2026 14:27:30 SP, pregão aberto
+  const now = sp(2026, 12, 22, 14, 27, 30);
+  assert.strictEqual(C.info('15m', now).status, 'open');
+  assert.strictEqual(C.info('15m', now).remainSec, 150, '15m fecha 14:30');
+  assert.strictEqual(C.info('30m', now).remainSec, 150, '30m fecha 14:30');
+  assert.strictEqual(C.info('60m', now).remainSec, 1950, '60m fecha 15:00');
+  assert.strictEqual(C.info('1d', now).remainSec, 9150, 'dia fecha 17:00');
+  // semana: 24 e 25/12 sem pregão -> fecha qua 23/12 17:00
+  assert.strictEqual(C.info('1wk', now).remainSec, 86400 + 9150);
+  assert.strictEqual(C.label(C.info('15m', now)).chip,
+    '⏱ 02:30 p/ fechar o candle 15m');
+  assert.strictEqual(C.label(C.info('1wk', now)).tag, '1d 02:32');
+  // antes da abertura: fechado, abre em 1h
+  const pre = C.info('15m', sp(2026, 12, 23, 9, 0));
+  assert.strictEqual(pre.status, 'closed');
+  assert.strictEqual(pre.remainSec, 3600);
+  assert.strictEqual(C.label(pre).tag, 'fechado');
+  // depois do fechamento qua 23/12: só reabre seg 28/12 (24/25 feriado, fds)
+  const pos = C.info('60m', sp(2026, 12, 23, 17, 30));
+  assert.strictEqual(pos.status, 'closed');
+  assert.strictEqual(pos.target, sp(2026, 12, 28, 10, 0));
+  // sábado e feriado: fechado
+  assert.strictEqual(C.info('15m', sp(2026, 12, 26, 12, 0)).status, 'closed');
+  assert.strictEqual(C.info('1d', sp(2026, 12, 25, 12, 0)).status, 'closed');
+  assert.strictEqual(C.info('1wk', sp(2026, 12, 26, 12, 0)).target,
+    sp(2026, 12, 28, 10, 0), 'semana nova só abre segunda');
+  // noite de dia útil: semana em formação, mercado fechado
+  const noite = C.info('1wk', sp(2026, 12, 22, 20, 0));
+  assert.strictEqual(noite.status, 'week');
+  assert.ok(C.label(noite).chip.startsWith('mercado fechado'));
+  // Quarta de Cinzas 18/02/2026 abre 13h; Carnaval 17/02 fechado
+  assert.strictEqual(C.info('15m', sp(2026, 2, 18, 12, 0)).remainSec, 3600);
+  assert.strictEqual(C.info('15m', sp(2026, 2, 18, 13, 5)).status, 'open');
+  assert.strictEqual(C.info('15m', sp(2026, 2, 17, 12, 0)).status, 'closed');
+  // formato
+  assert.strictEqual(C.fmtDur(59), '00:59');
+  assert.strictEqual(C.fmtDur(3661), '01:01:01');
+  assert.strictEqual(C.fmtDur(90061), '1d 01:01:01');
+  assert.strictEqual(C.fmtDur(90061, true), '1d 01:01');
+  // estrutura: chip, etiqueta sob a tag do preço, tick de 1s sem redesenhar
+  ['candleClock', 'candleClockTag', 'updateCountdown();setInterval(updateCountdown,1000)',
+   'relógio do pregão; dado delay ~15min']
+    .forEach(tok => assert.ok(html.includes(tok), 'faltou ' + tok));
+});
+
 console.log('\n' + passed + ' testes passaram.');

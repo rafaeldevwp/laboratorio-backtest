@@ -196,7 +196,14 @@ indicadores, padrões e estratégias armadas recalculam (evento uma única vez
 por sinal). Selo mostra **AO VIVO · DELAY ~15 MIN** quando a busca funciona e
 **SNAPSHOT · DELAY ~15 MIN** quando mantém o snapshot gravado (falha de rede/
 proxy). Para trocar os proxies por um Worker próprio, preencher
-`LIVE_WORKER_URL` no HTML. TFs: 15m, 30m, 60m, 1D e 1S (semanal derivado do diário).
+`LIVE_WORKER_URL` no HTML. **Contador do relógio do candle**: chip ⏱ no
+cabeçalho e etiqueta sob a tag do último preço mostram, atualizando a cada
+segundo sem redesenhar o gráfico, o tempo para fechar o candle do TF atual
+(15m/30m/60m/1D/1S) pelo pregão B3 simplificado e declarado (seg–sex
+10h–17h America/Sao_Paulo, Quarta de Cinzas 13h, feriados nacionais +
+24 e 31/12 sem pregão; pregões especiais podem variar). Fora do pregão
+mostra "mercado fechado · abre em …". É a contagem do relógio — o dado
+continua com delay de ~15 min. TFs: 15m, 30m, 60m, 1D e 1S (semanal derivado do diário).
 Busca de papel com autocomplete sobre o catálogo de 64 papéis da matriz;
 59 têm dados reais em `data-pro/<PAPEL>.json` (snapshot gerado por
 `scripts/build_prototipo_grafico.py`) e 5 renomeados na B3 (AURO3, ELET3,
