@@ -1189,12 +1189,40 @@ function yahooChartUrl(ticker,tf){
 }
 function liveProxyUrls(inner,workerUrl){
   const enc=encodeURIComponent(inner),out=[];
-  if(workerUrl)out.push({name:'worker',url:workerUrl+(workerUrl.includes('?')?'&':'?')+'url='+enc});
-  out.push({name:'allorigins',url:'https://api.allorigins.win/raw?url='+enc});
-  out.push({name:'codetabs',url:'https://api.codetabs.com/v1/proxy?quest='+enc});
-  out.push({name:'corsproxy',url:'https://corsproxy.io/?url='+enc});
-  out.push({name:'allorigins-get',url:'https://api.allorigins.win/get?url='+enc});
+  if(workerUrl)out.push({name:'worker',kind:'yahoo',url:workerUrl+(workerUrl.includes('?')?'&':'?')+'url='+enc});
+  /* testado em 22/12/2026 com Origin do Pages: corsproxy.link responde
+     200 com ACAO:* em ~1s; allorigins estava em timeout/522, codetabs
+     521 e corsproxy.io 401 (exige chave) — rotas mortas removidas. */
+  out.push({name:'corsproxy.link',kind:'yahoo',url:'https://corsproxy.link/?'+enc});
+  out.push({name:'allorigins',kind:'yahoo',url:'https://api.allorigins.win/raw?url='+enc});
+  out.push({name:'allorigins-get',kind:'yahoo',url:'https://api.allorigins.win/get?url='+enc});
   return out;
+}
+/* brapi: CORS aberto, mas sem token só libera estes papéis */
+const BRAPI_FREE=['PETR4','VALE3','ITUB4','MGLU3'];
+function liveRoutes(ticker,tf,workerUrl){
+  const routes=liveProxyUrls(yahooChartUrl(ticker,tf),workerUrl);
+  if(BRAPI_FREE.includes(ticker)){
+    const p=LIVE_TF_PARAMS[tf]||LIVE_TF_PARAMS['60m'];
+    routes.push({name:'brapi',kind:'brapi',
+      url:'https://brapi.dev/api/quote/'+ticker+'?range='+p.range+'&interval='+p.interval});
+  }
+  return routes;
+}
+function parseBrapi(json){
+  const r=json&&json.results&&json.results[0];
+  if(!r||!Array.isArray(r.historicalDataPrice))return null;
+  const bars=[],seen=new Set();
+  r.historicalDataPrice.forEach(x=>{
+    if(!x||![x.date,x.open,x.high,x.low,x.close].every(v=>v!=null&&isFinite(v)))return;
+    if(seen.has(x.date))return;seen.add(x.date);
+    const r4=v=>Math.round(v*10000)/10000;
+    bars.push({t:x.date,o:r4(x.open),h:r4(Math.max(x.high,x.open,x.close)),
+      l:r4(Math.min(x.low,x.open,x.close)),c:r4(x.close),v:isFinite(x.volume)?x.volume:0});
+  });
+  bars.sort((a,b)=>a.t-b.t);
+  if(!bars.length)return null;
+  return{bars,symbol:r.symbol||'',regularMarketPrice:r.regularMarketPrice||null};
 }
 /* aceita o JSON do Yahoo direto ou embrulhado (allorigins /get) */
 function unwrapYahooJson(json){
@@ -1273,11 +1301,11 @@ function syncLiveUi(){
     let txt;
     if(L.inFlight)txt='atualizando…';
     else if(L.mode==='live')txt='atualizado '+fmtClock(L.updatedAt)+' · via '+L.proxy;
-    else txt='snapshot'+(L.error?' · busca falhou, mantido':'');
+    else txt='snapshot'+(L.error?' · falhou: '+L.error.slice(0,90):'');
     if(!L.inFlight&&L.intervalSec>0&&L.nextAt)
       txt+=' · próxima em '+Math.max(0,Math.ceil((L.nextAt-Date.now())/1000))+'s';
     if(L.intervalSec===0)txt+=' · auto desligado';
-    st.textContent=txt;
+    st.textContent=txt;st.title=L.error?('Erro da busca ao vivo: '+L.error):txt;
     st.className=L.mode==='live'?'live':(L.error?'err':'');
     st.id='liveStatus';
   }
@@ -1294,34 +1322,50 @@ function scheduleLive(){
   syncLiveUi();
 }
 async function fetchYahooViaProxies(ticker,tf,gen){
-  const inner=yahooChartUrl(ticker,tf);
-  let routes=liveProxyUrls(inner,LIVE_WORKER_URL);
-  /* última rota que funcionou vai primeiro */
+  const routes=liveRoutes(ticker,tf,LIVE_WORKER_URL);
   const last=state.live.proxy;
   routes.sort((a,b)=>(b.name===last)-(a.name===last));
-  /* cascata + uma segunda passada nas duas primeiras rotas (backoff) */
-  const attempts=routes.concat(routes.slice(0,2));
-  let lastErr=null;
-  for(let i=0;i<attempts.length;i++){
-    if(gen!==liveGen)throw new Error('cancelado');
-    if(i===routes.length)await new Promise(r=>setTimeout(r,1500));
-    const route=attempts[i];
-    const ctrl=new AbortController();liveAbort=ctrl;
-    const killer=setTimeout(()=>ctrl.abort(),9000);
+  /* corrida paralela: a primeira rota válida vence e cancela as outras.
+     A cascata sequencial antiga travava ~40s quando um proxy pendurava
+     (allorigins em timeout) e o usuário nunca via atualização. */
+  async function raceOnce(){
+    const ctrls=routes.map(()=>new AbortController());
+    liveAbort={abort:()=>ctrls.forEach(c=>c.abort())};
+    const errors=[];
+    const attempts=routes.map((route,i)=>new Promise((resolve,reject)=>{
+      const killer=setTimeout(()=>ctrls[i].abort(),15000);
+      fetch(route.url,{signal:ctrls[i].signal,cache:'no-store'})
+        .then(async r=>{
+          if(!r.ok)throw new Error('HTTP '+r.status);
+          const json=await r.json();
+          const parsed=route.kind==='brapi'?parseBrapi(json):parseYahooChart(json);
+          if(!parsed)throw new Error('sem candles');
+          if(parsed.symbol&&!parsed.symbol.startsWith(ticker))
+            throw new Error('símbolo divergente '+parsed.symbol);
+          resolve({parsed,proxy:route.name});
+        })
+        .catch(e=>{
+          const msg=e&&e.name==='AbortError'?'timeout 15s':String(e&&e.message||e);
+          errors.push(route.name+': '+msg);reject(e);
+        })
+        .finally(()=>clearTimeout(killer));
+    }));
     try{
-      const r=await fetch(route.url,{signal:ctrl.signal,cache:'no-store'});
-      if(!r.ok)throw new Error(route.name+' HTTP '+r.status);
-      const parsed=parseYahooChart(await r.json());
-      if(!parsed)throw new Error(route.name+' sem candles');
-      if(parsed.symbol&&!parsed.symbol.startsWith(ticker))
-        throw new Error(route.name+' símbolo divergente '+parsed.symbol);
-      return{parsed,proxy:route.name};
+      const winner=await Promise.any(attempts);
+      ctrls.forEach(c=>c.abort());
+      return winner;
     }catch(e){
-      lastErr=e;
-      if(gen!==liveGen)throw e;
-    }finally{clearTimeout(killer);}
+      if(gen!==liveGen)throw new Error('cancelado');
+      throw new Error(errors.join(' · ')||'sem rota');
+    }
   }
-  throw lastErr||new Error('sem rota');
+  try{return await raceOnce();}
+  catch(e){
+    if(gen!==liveGen)throw e;
+    await new Promise(r=>setTimeout(r,2500)); /* retry paciente */
+    if(gen!==liveGen)throw new Error('cancelado');
+    return raceOnce();
+  }
 }
 async function refreshLive(reason){
   const L=state.live;
@@ -1369,7 +1413,7 @@ function bindLiveUi(){
   try{const v=parseInt(localStorage.getItem('grafico-pro:live-interval'),10);
     if([0,30,60,300].includes(v))state.live.intervalSec=v;}catch(e){}
   const btn=$('liveRefreshBtn'),sel=$('liveInterval');
-  if(btn)btn.onclick=()=>refreshLive('manual');
+  if(btn)btn.onclick=()=>{if(state.live.inFlight)return;state.live.error='';const st=$('liveStatus');if(st)st.textContent='atualizando…';refreshLive('manual');};
   if(sel){sel.value=String(state.live.intervalSec);
     sel.onchange=()=>{state.live.intervalSec=+sel.value;
       try{localStorage.setItem('grafico-pro:live-interval',String(sel.value));}catch(e){}
@@ -4733,7 +4777,20 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))hideResult
   if(!e.target.closest('#workspaceBtn')&&!e.target.closest('#workspaceMenu')){$('workspaceMenu').hidden=true;$('workspaceBtn').setAttribute('aria-expanded','false');}
   if(!e.target.closest('#helpBtn')&&!e.target.closest('#helpPop')){$('helpPop').hidden=true;$('helpBtn').setAttribute('aria-expanded','false');}});
 new ResizeObserver(resize).observe($('wrap'));
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  let swReloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(swReloaded)return;swReloaded=true;location.reload();});
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    reg.update().catch(()=>{});
+    reg.addEventListener('updatefound',()=>{
+      const nw=reg.installing;if(!nw)return;
+      nw.addEventListener('statechange',()=>{
+        if(nw.state==='installed'&&navigator.serviceWorker.controller)
+          nw.postMessage({type:'SKIP_WAITING'});});
+    });
+  }).catch(()=>{});
+}
 
 /* ---------- mesa de componentes (lista, abas, boleta sem ordem) ---------- */
 const DESTAQUES=['PETR4','VALE3','ITUB4','BBDC4','B3SA3','WEGE3','ASAI3','LREN3','RAIL3','VBBR3','BOVA11','MGLU3'];

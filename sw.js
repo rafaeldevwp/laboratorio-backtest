@@ -2,7 +2,7 @@
    App shell em cache versionado (stale-while-revalidate: serve o cache e
    atualiza em segundo plano, então a versão nova entra na visita seguinte);
    fontes do Google em cache próprio, para a matriz abrir offline. */
-var CACHE = 'lab-backtest-v28';
+var CACHE = 'lab-backtest-v29';
 var FONT_CACHE = 'lab-fonts-v1';
 var SHELL = [
   '.', 'index.html', 'css/style.css', 'manifest.json',
@@ -23,6 +23,10 @@ self.addEventListener('activate', function (e) {
       return k !== CACHE && k !== FONT_CACHE;
     }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
+});
+
+self.addEventListener('message', function (e) {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', function (e) {
@@ -48,13 +52,17 @@ self.addEventListener('fetch', function (e) {
   }
 
   if (url.origin === self.location.origin) {
+    var isHtml = e.request.mode === 'navigate' ||
+      url.pathname.endsWith('.html') || url.pathname.endsWith('/');
     e.respondWith(caches.open(CACHE).then(function (cache) {
       return cache.match(e.request).then(function (cached) {
         var network = fetch(e.request).then(function (resp) {
           if (resp.ok) cache.put(e.request, resp.clone());
           return resp;
         }).catch(function () { return cached; });
-        return cached || network;
+        /* HTML: rede primeiro (versão nova entra na hora), cache só offline.
+           Demais arquivos: cache primeiro, atualizando em segundo plano. */
+        return isHtml ? network.then(function (r) { return r || cached; }) : (cached || network);
       });
     }));
   }

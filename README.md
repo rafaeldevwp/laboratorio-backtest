@@ -188,15 +188,20 @@ candles reais OHLCV do Yahoo Finance com **delay ~15 min** declarado na
 tela, timestamp do último candle e da geração do snapshot. **Atualização
 automática**: ao abrir/trocar papel/TF e depois no intervalo escolhido
 (30s/1min/5min/desligado, padrão 1min; botão ↻ atualiza na hora), busca os
-candles recentes do Yahoo (v8 chart) por cascata de proxies CORS públicos
-(allorigins → codetabs → corsproxy → allorigins/get, com timeout, retry com
-backoff e failover; só o papel+TF atual, uma requisição por vez, pausa com a
+candles recentes do Yahoo (v8 chart) por **corrida paralela** de proxies
+CORS públicos (corsproxy.link, allorigins raw/get e brapi nos papéis
+liberados sem token; a primeira rota válida vence e cancela as outras,
+timeout de 15s por rota e um retry após 2,5s — em 22/12/2026 o allorigins
+estava em timeout/522, o codetabs em 521 e o corsproxy.io exigia chave,
+por isso a cascata sequencial antiga travava; só o papel+TF atual, pausa com a
 aba oculta) e mescla sem duplicar, sem resetar zoom/desenhos/painéis —
 indicadores, padrões e estratégias armadas recalculam (evento uma única vez
 por sinal). Selo mostra **AO VIVO · DELAY ~15 MIN** quando a busca funciona e
 **SNAPSHOT · DELAY ~15 MIN** quando mantém o snapshot gravado (falha de rede/
-proxy). Para trocar os proxies por um Worker próprio, preencher
-`LIVE_WORKER_URL` no HTML. **Contador do relógio do candle**: chip ⏱ no
+proxy, com o erro real de cada rota no status/rodapé). Proxy público é
+instável por natureza; para eliminar isso, um passo: criar um Worker
+gratuito na Cloudflare que recebe `?url=` e devolve o JSON com CORS, e
+preencher `LIVE_WORKER_URL` no HTML — ele vira a rota preferida. **Contador do relógio do candle**: chip ⏱ no
 cabeçalho e etiqueta sob a tag do último preço mostram, atualizando a cada
 segundo sem redesenhar o gráfico, o tempo para fechar o candle do TF atual
 (15m/30m/60m/1D/1S) pelo pregão B3 simplificado e declarado (seg–sex

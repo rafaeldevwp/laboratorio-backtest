@@ -882,7 +882,7 @@ test('gráfico pro: atualização automática (parse Yahoo, proxies, mescla sem 
   const vm = require('vm'); const sandbox = {};
   vm.createContext(sandbox);
   vm.runInContext(core + ';this.parseYahooChart=parseYahooChart;this.mergeBars=mergeBars;' +
-    'this.liveProxyUrls=liveProxyUrls;this.yahooChartUrl=yahooChartUrl;', sandbox);
+    'this.liveProxyUrls=liveProxyUrls;this.yahooChartUrl=yahooChartUrl;this.liveRoutes=liveRoutes;this.parseBrapi=parseBrapi;', sandbox);
   const yahoo = { chart: { result: [{ meta: { symbol: 'PETR4.SA', regularMarketPrice: 41 },
     timestamp: [1000, 1900, 2800, 3700],
     indicators: { quote: [{ open: [40, 40.5, null, 41], high: [40.4, 40.9, 41, 41.2],
@@ -913,6 +913,19 @@ test('gráfico pro: atualização automática (parse Yahoo, proxies, mescla sem 
   const routes = sandbox.liveProxyUrls(inner, 'https://meu-worker.workers.dev/');
   assert.strictEqual(routes[0].name, 'worker');
   assert.ok(routes.some(r => r.name === 'allorigins'));
+  // rotas mortas removidas (codetabs 521, corsproxy.io 401 em 22/12/2026)
+  assert.ok(!routes.some(r => r.name === 'codetabs' || r.name === 'corsproxy'));
+  // sem worker, corsproxy.link (200 ACAO:* testado) é a primeira rota
+  assert.strictEqual(sandbox.liveRoutes('WEGE3', '60m', '')[0].name, 'corsproxy.link');
+  // brapi só para papéis liberados sem token
+  assert.ok(sandbox.liveRoutes('PETR4', '15m', '').some(r => r.name === 'brapi'));
+  assert.ok(!sandbox.liveRoutes('WEGE3', '15m', '').some(r => r.name === 'brapi'));
+  const bp = sandbox.parseBrapi({ results: [{ symbol: 'PETR4',
+    historicalDataPrice: [{ date: 1000, open: 40, high: 40.4, low: 39.9, close: 40.3, volume: 10 }] }] });
+  assert.strictEqual(bp.bars.length, 1); assert.strictEqual(bp.bars[0].c, 40.3);
+  // corrida paralela + retry + erro real + SW forçado
+  ['Promise.any', 'raceOnce', 'SKIP_WAITING', 'controllerchange', 'falhou: ']
+    .forEach(tok => assert.ok(html.includes(tok), 'faltou ' + tok));
   // estrutura: polling, pausa em aba oculta, uma requisição por vez, selo
   ['refreshLive', 'scheduleLive', 'visibilitychange', 'liveInterval',
    'AO VIVO · DELAY ~15 MIN', 'SNAPSHOT · DELAY ~15 MIN', 'LIVE_WORKER_URL']
