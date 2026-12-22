@@ -24,19 +24,39 @@ a.back{color:var(--acc);text-decoration:none;font-weight:600;font-size:14px;min-
 .tfs button{min-width:52px;height:48px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:700 15px Inter,sans-serif;cursor:pointer}
 .tfs button.on{background:var(--acc);color:#04263b}
 .badge{font-size:12px;color:var(--amber);border:1px solid #92600a;background:#2a1d05;border-radius:999px;padding:6px 10px;font-weight:700}
-.toolbar{display:flex;gap:6px;padding:6px 10px;overflow-x:auto;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;scrollbar-width:thin}
-.toolbar .sep{flex:0 0 1px;background:var(--line);margin:6px 2px}
+#main{display:flex;flex:1;min-height:0}
+#toolrail{flex:0 0 auto;width:58px;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px 6px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;transition:width .18s ease;z-index:20}
+#toolrail.open{width:178px}
+#toolrail .rail-title{font:700 10px Inter,sans-serif;letter-spacing:.12em;color:var(--mut);text-align:center;padding:2px 0 6px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+#toolrail.open .rail-title{text-align:left;padding-left:10px}
+.toolbtn{display:flex;align-items:center;gap:10px;min-height:48px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--mut);font:600 13px Inter,sans-serif;cursor:pointer;text-align:left;white-space:nowrap}
+.toolbtn svg{flex:0 0 auto;width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.toolbtn .tlabel{display:none}
+#toolrail.open .toolbtn .tlabel{display:inline}
+.toolbtn:hover{background:var(--panel2);color:var(--txt)}
+.toolbtn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.toolbtn.on{background:var(--amber);border-color:var(--amber);color:#2a1d05}
+.toolbtn.danger:hover{color:var(--dn)}
+#railToggle svg{transition:transform .18s ease}
+#toolrail.open #railToggle svg{transform:rotate(180deg)}
+#toolrail .sep{flex:0 0 1px;background:var(--line);margin:6px 4px}
+#toolrail .spacer{flex:1}
+#chartcol{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.indbar{display:flex;gap:6px;padding:6px 10px;overflow-x:auto;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;scrollbar-width:thin;align-items:center}
+.indbar .sep{flex:0 0 1px;background:var(--line);margin:6px 2px;align-self:stretch}
+.indbar .ind-title{flex:0 0 auto;font:700 10px Inter,sans-serif;letter-spacing:.12em;color:var(--mut);text-transform:uppercase}
 .chip{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font:600 13px Inter,sans-serif;cursor:pointer}
 .chip.on{color:#04263b;background:var(--acc);border-color:var(--acc)}
-.chip.tool.on{background:var(--amber);border-color:var(--amber)}
-#wrap{position:relative;flex:1;min-height:0}
+#wrap{position:relative;flex:1;min-height:0;min-width:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #legend{position:absolute;top:8px;left:10px;z-index:5;font:12px "JetBrains Mono",monospace;color:var(--mut);background:#070b14cc;padding:6px 9px;border-radius:8px;pointer-events:none;max-width:calc(100% - 90px);line-height:1.5}
 #legend b{color:var(--txt);font-size:14px}
 #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--mut);z-index:6;background:#070b14e6}
 footer{flex:0 0 auto;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);color:var(--mut);font-size:12px;line-height:1.45}
 footer b{color:var(--txt)}
-@media(max-width:640px){.badge{order:5}.search{max-width:none}.tfs{width:100%}.tfs button{flex:1;min-width:0}}
+@media(max-width:640px){.badge{order:5}.search{max-width:none}.tfs{width:100%}.tfs button{flex:1;min-width:0}
+#toolrail{width:54px;padding:6px 5px}#toolrail.open{width:168px}.toolbtn{min-height:48px;padding:0 9px}
+#legend{max-width:calc(100% - 20px)}}
 </style>
 </head>
 <body>
@@ -50,17 +70,32 @@ footer b{color:var(--txt)}
   <nav class="tfs" id="tfs" aria-label="Tempo gráfico"></nav>
   <span class="badge">DADOS REAIS · DELAY ~15 MIN</span>
 </header>
-<div class="toolbar" id="toolbar"></div>
-<div id="wrap">
-  <canvas id="chart"></canvas>
-  <div id="legend"></div>
-  <div id="msg"></div>
+<div id="main">
+  <aside id="toolrail" aria-label="Ferramentas de estudo gráfico"></aside>
+  <section id="chartcol">
+    <div class="indbar" id="indbar" aria-label="Indicadores"></div>
+    <div id="wrap">
+      <canvas id="chart"></canvas>
+      <div id="legend"></div>
+      <div id="msg"></div>
+    </div>
+  </section>
 </div>
 <footer id="status">Carregando dados reais…</footer>
 <script>
 'use strict';
 const TFS=[['15m','15m'],['30m','30m'],['60m','60m'],['1d','1D'],['1wk','1S']];
-const TOOLS=[['cursor','Cursor'],['trend','Tendência'],['hline','Horizontal'],['rect','Retângulo'],['fib','Fibonacci'],['erase','Apagar desenho']];
+const ICONS={
+cursor:'<path d="M6 3l13 9-7.5 1.2L8.5 21z"/><path d="M11.5 13.2L18 20"/>',
+trend:'<circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/><path d="M6.8 17.2L17.2 6.8"/>',
+hline:'<path d="M3 12h18"/><circle cx="12" cy="12" r="2.2"/>',
+rect:'<rect x="4" y="6" width="16" height="12" rx="1"/>',
+fib:'<path d="M4 4h16M4 8.5h16M4 12h16M4 15.5h16M4 20h16"/><path d="M7 4v16" stroke-dasharray="2.5 2.5"/>',
+erase:'<path d="M7 20h13"/><path d="M5.5 15.5L15 6l4.5 4.5-6 6H9z"/><path d="M9 20l-3.5-4.5"/>',
+clear:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+chev:'<path d="M9 5l7 7-7 7"/>'};
+const TOOLS=[['cursor','Cursor'],['trend','Linha de tendência'],['hline','Linha horizontal'],['rect','Retângulo'],['fib','Fibonacci'],['erase','Apagar desenho']];
+const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+ICONS[id]+'</svg>';
 const INDS=[['ema8','EMA 8'],['ema21','EMA 21'],['ema80','EMA 80'],['sma21','SMA 21'],['sma200','SMA 200'],['bb','Bollinger 20/2'],['vwap','VWAP'],['vol','Volume']];
 const state={ticker:'PETR4',tf:'60m',index:null,data:null,bars:[],view:{end:0,count:120},
   cross:-1,tool:'cursor',inds:{ema8:1,ema21:1,ema80:1,vol:1},sub:'rsi',drawings:[],pending:null,
@@ -314,16 +349,23 @@ function eraseNear(pos){
 function buildControls(){
   $('tfs').innerHTML=TFS.map(([tf,label])=>'<button data-tf="'+tf+'" class="'+(tf===state.tf?'on':'')+'">'+label+'</button>').join('');
   $('tfs').querySelectorAll('button').forEach(b=>b.onclick=()=>applyTf(b.dataset.tf));
-  const tb=$('toolbar');
-  tb.innerHTML=TOOLS.map(([id,label])=>'<button class="chip tool'+(id===state.tool?' on':'')+'" data-tool="'+id+'">'+label+'</button>').join('')+
-    '<button class="chip" id="clearDraw">Limpar desenhos</button><div class="sep"></div>'+
-    INDS.map(([id,label])=>'<button class="chip'+(state.inds[id]?' on':'')+'" data-ind="'+id+'">'+label+'</button>').join('')+
+  const rail=$('toolrail'),open=rail.classList.contains('open');
+  rail.innerHTML='<div class="rail-title">Desenho</div>'+
+    TOOLS.map(([id,label])=>'<button class="toolbtn'+(id===state.tool?' on':'')+'" data-tool="'+id+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+(id===state.tool)+'">'+icon(id)+'<span class="tlabel">'+label+'</span></button>').join('')+
     '<div class="sep"></div>'+
-    [['rsi','RSI 14'],['macd','MACD'],['none','Sem painel']].map(([id,label])=>'<button class="chip'+(state.sub===id?' on':'')+'" data-sub="'+id+'">'+label+'</button>').join('');
-  tb.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{state.tool=b.dataset.tool;state.pending=null;buildControls();});
-  tb.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{state.inds[b.dataset.ind]=state.inds[b.dataset.ind]?0:1;buildControls();draw();});
-  tb.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{state.sub=b.dataset.sub;buildControls();draw();});
+    '<button class="toolbtn danger" id="clearDraw" title="Limpar desenhos" aria-label="Limpar desenhos">'+icon('clear')+'<span class="tlabel">Limpar desenhos</span></button>'+
+    '<div class="spacer"></div>'+
+    '<button class="toolbtn" id="railToggle" title="'+(open?'Recolher ferramentas':'Expandir ferramentas')+'" aria-label="'+(open?'Recolher ferramentas':'Expandir ferramentas')+'" aria-expanded="'+open+'">'+icon('chev')+'<span class="tlabel">Recolher</span></button>';
+  rail.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{state.tool=b.dataset.tool;state.pending=null;buildControls();});
   $('clearDraw').onclick=()=>{state.drawings=[];state.pending=null;saveDrawings();draw();};
+  $('railToggle').onclick=()=>{rail.classList.toggle('open');buildControls();};
+  const ib=$('indbar');
+  ib.innerHTML='<span class="ind-title">Indicadores</span>'+
+    INDS.map(([id,label])=>'<button class="chip'+(state.inds[id]?' on':'')+'" data-ind="'+id+'" aria-pressed="'+!!state.inds[id]+'">'+label+'</button>').join('')+
+    '<div class="sep"></div>'+
+    [['rsi','RSI 14'],['macd','MACD'],['none','Sem painel']].map(([id,label])=>'<button class="chip'+(state.sub===id?' on':'')+'" data-sub="'+id+'" aria-pressed="'+(state.sub===id)+'">'+label+'</button>').join('');
+  ib.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{state.inds[b.dataset.ind]=state.inds[b.dataset.ind]?0:1;buildControls();draw();});
+  ib.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{state.sub=b.dataset.sub;buildControls();draw();});
 }
 /* busca */
 let selIdx=0,curResults=[];

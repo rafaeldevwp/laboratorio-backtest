@@ -191,7 +191,9 @@ Busca de papel com autocomplete sobre o catálogo de 64 papéis da matriz;
 59 têm dados reais em `data-pro/<PAPEL>.json` (snapshot gerado por
 `scripts/build_prototipo_grafico.py`) e 5 renomeados na B3 (AURO3, ELET3,
 ELET6, EMBR3, CCRO3) aparecem como "sem dados neste protótipo", sem número
-inventado. Ferramentas: cursor, linha de tendência, horizontal, retângulo,
-Fibonacci, apagar/limpar (desenhos salvos por papel+TF no aparelho);
+inventado. Ferramentas de desenho em barra vertical à esquerda, com ícones
+(cursor, linha de tendência, horizontal, retângulo, Fibonacci,
+apagar/limpar; recolhível, desenhos salvos por papel+TF no aparelho);
+indicadores em faixa própria acima do gráfico:
 indicadores EMA 8/21/80, SMA 21/200, Bollinger 20/2, VWAP intradiário,
 volume e painel inferior RSI 14 ou MACD. Sem boleta/ordem: é estudo gráfico.
