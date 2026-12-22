@@ -95,8 +95,8 @@ body.show-list #watchlist{display:flex}
 .tfs button:hover{color:var(--txt);background:var(--panel2)}
 .tfs button.on{color:var(--acc);background:#10263F}
 .row2 .spacer{flex:1;min-width:8px}
-#indTopBtn,#stratTopBtn{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-#indTopBtn:hover,#stratTopBtn:hover{border-color:var(--acc)}
+#indTopBtn,#stratTopBtn,#radarTopBtn{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+#indTopBtn:hover,#stratTopBtn:hover,#radarTopBtn:hover{border-color:var(--acc)}
 #indTopBtn.on,#stratTopBtn.on{color:var(--acc);border-color:var(--acc)}
 #stratTopBtn.armed{border-color:#16C784;color:#B7F4D8}
 .strat-badge{min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--acc);color:#03263D;font:800 10px/17px Inter,sans-serif;text-align:center}
@@ -267,7 +267,7 @@ footer#status b{color:var(--txt)}
   .atab{min-height:40px}
   #tabAdd{width:40px;height:40px}
   .iconbtn{width:44px;height:44px}
-  #indTopBtn,#stratTopBtn{min-height:42px}
+  #indTopBtn,#stratTopBtn,#radarTopBtn{min-height:42px}
   .qty-chips button{min-height:42px}
   .order-btns button{min-height:50px}
 }
@@ -431,6 +431,7 @@ footer#status b{color:var(--txt)}
         <button class="iconbtn" id="chartTypeBtn" title="Tipo de gráfico" aria-label="Tipo de gráfico" aria-haspopup="true"></button>
         <button class="iconbtn" id="snapshotBtn" title="Baixar imagem do gráfico (PNG)" aria-label="Baixar imagem do gráfico"></button>
         <button id="indTopBtn" aria-haspopup="true" aria-expanded="false" title="Indicadores">ƒ+ Indicadores</button>
+        <a id="radarTopBtn" href="radar.html" title="Radar B3 — melhores para compra no dia" style="text-decoration:none">📡 Radar</a>
         <button id="stratTopBtn" aria-haspopup="true" aria-expanded="false" title="Estratégias — coloração ou execução paper armada">⚡ Estratégias<span class="strat-badge" id="stratBadge" hidden></span></button>
         <button class="iconbtn" id="liveRefreshBtn" title="Atualizar agora (Yahoo, delay ~15 min)" aria-label="Atualizar dados agora"></button>
         <select id="liveInterval" aria-label="Intervalo de atualização automática" title="Atualização automática">
@@ -1154,8 +1155,11 @@ async function selectTicker(ticker,keepTf){
     state.data=await loadTicker(ticker);state.generatedAt=state.data.generatedAt;
     applyTf(keepTf?state.tf:state.tf);
   }catch(e){
-    state.bars=[];showMsg('<div><b style="color:var(--amber)">'+ticker+' — sem dados neste protótipo</b><br>Não foi possível carregar o snapshot real deste papel.</div>');
-    updateStatus();draw();
+    /* papel fora do snapshot de 64 (ex.: vindo do Radar B3): abre vazio
+       e a atualizacao ao vivo (Yahoo delay) preenche os candles reais */
+    state.data={ticker,series:{'15m':[],'30m':[],'60m':[],'1d':[]},generatedAt:null};
+    state.generatedAt=null;applyTf(state.tf);
+    showMsg('<div>Buscando candles reais de '+ticker+' (Yahoo, delay ~15 min)…</div>');
   }
 }
 function applyTf(tf){
@@ -1313,7 +1317,7 @@ function syncLiveUi(){
 function scheduleLive(){
   clearTimeout(liveTimer);liveTimer=null;
   const L=state.live;
-  if(L.intervalSec<=0||!state.bars.length){L.nextAt=null;syncLiveUi();return;}
+  if(L.intervalSec<=0){L.nextAt=null;syncLiveUi();return;}
   L.nextAt=Date.now()+L.intervalSec*1000;
   liveTimer=setTimeout(()=>{
     if(document.hidden){scheduleLive();return;} /* aba oculta: pausa */
@@ -1369,7 +1373,7 @@ async function fetchYahooViaProxies(ticker,tf,gen){
 }
 async function refreshLive(reason){
   const L=state.live;
-  if(!state.data||!state.bars.length)return;
+  if(!state.data)return;
   const key=liveKey();
   if(L.inFlight&&L.key===key)return; /* uma requisição por vez */
   const gen=++liveGen;
@@ -4974,7 +4978,8 @@ function bindMesa(){
     state.cross=geom.idxAt(pos.x);state.crossY=pos.y;draw();
   });
   try{const r=await fetch('data-pro/index.json');state.index=await r.json();}catch(e){}
-  await selectTicker('PETR4');
+  const _qt=new URLSearchParams(location.search).get('ticker');
+  await selectTicker(_qt?_qt.toUpperCase().replace(/[^A-Z0-9]/g,''):'PETR4');
   renderWatchlist();renderTabs();renderRightPanel();
   resize();
 })();

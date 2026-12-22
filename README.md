@@ -366,3 +366,15 @@ invalidação e horizonte) são posicionadas juntas com **anti-colisão** —
 nenhuma sobrepõe a outra — e cada uma é arrastável, com posição salva no
 aparelho. Se nenhum padrão passar no critério, o painel diz
 isso sem forçar resultado. Recalcula ao trocar papel ou tempo gráfico.
+
+## Radar B3 (radar.html)
+
+Módulo à parte: universo de papéis da B3 pelo catálogo brapi
+(acoes/units, FIIs, ETFs, FI-Agro, FI-Infra, FIP, FIDC e BDRs; fora:
+opcoes, futuros, debentures e indices), metricas diarias reais do Yahoo
+(delay ~15 min) geradas por `scripts/build_radar.py` em
+`data-radar/radar.json`. Radar do dia ordena por score configuravel
+(tendencia, momentum, volume, rompimento, Flow.IA diario, liquidez) com
+gatilho/stop/alvo geometricos; subradar filtra por segmento e preco
+nominal baixo (nao e valuation — sem P/L na fonte gratuita). Triagem,
+nao recomendacao. Clicar num papel abre o Grafico Pro (?ticker=).

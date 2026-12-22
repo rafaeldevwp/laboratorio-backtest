@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Radar B3 — melhores para compra no dia</title>
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="icons/icon.svg">
+<style>
+:root{--bg:#070b14;--panel:#0f172a;--panel2:#111c33;--line:#1e293b;--txt:#e2e8f0;--mut:#94a3b8;--grn:#10b981;--red:#f43f5e;--sky:#38bdf8;--amb:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:20;background:rgba(7,11,20,.96);border-bottom:1px solid var(--line);padding:10px 14px}
+h1{font-size:20px;margin:0;display:inline-block}.badge{display:inline-block;background:#3b2f0b;color:var(--amb);border:1px solid #92600a;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:2px}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+nav{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+nav button,nav a{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-weight:700;cursor:pointer;text-decoration:none;font-size:15px}
+nav button.on{background:var(--sky);color:#04121f;border-color:var(--sky)}
+main{max-width:1240px;margin:0 auto;padding:14px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.controls label{font-size:12px;color:var(--mut);display:block;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.controls input,.controls select{width:100%;min-height:44px;margin-top:4px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:16px}
+.weights{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.weights input[type=range]{accent-color:var(--sky);padding:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}.kpi b{font-size:22px;display:block}.kpi span{color:var(--mut);font-size:12px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;cursor:pointer;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+tr.row{cursor:pointer}tr.row:hover{background:var(--panel2)}
+.tick{font-weight:800;font-size:17px;color:var(--sky)}.name{color:var(--mut);font-size:12px;max-width:280px}
+.score{display:inline-block;min-width:52px;text-align:center;font-weight:800;border-radius:999px;padding:4px 8px;background:#052e22;color:var(--grn);border:1px solid #065f46}
+.score.mid{background:#33270a;color:var(--amb);border-color:#92600a}.score.low{background:#2a1218;color:#fb7185;border-color:#881337}
+.up{color:var(--grn)}.dn{color:#fb7185}.mut{color:var(--mut);font-size:12px}
+.reasons{font-size:12px;color:var(--mut);text-align:left;max-width:340px}
+.levels{font-size:12px;white-space:nowrap}.levels b{color:var(--txt)}
+.sectorTitle{margin:20px 0 8px;font-size:18px}.sectorTitle span{color:var(--mut);font-size:13px;font-weight:400}
+.note{background:#1c1607;border:1px solid #92600a;color:#fcd34d;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+footer{color:var(--mut);font-size:12px;padding:18px 14px;max-width:1240px;margin:auto}
+@media(max-width:760px){.hideM{display:none}th,td{padding:8px 6px}.name{max-width:150px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📡 Radar B3</h1><span class="badge">TRIAGEM · DELAY ~15 MIN</span>
+  <div class="sub" id="meta">Carregando universo da B3…</div>
+  <nav>
+    <button id="tabRadar" class="on">Radar do dia</button>
+    <button id="tabSub">Subradar: segmentadas e baratas</button>
+    <button id="tabAll">Universo completo</button>
+    <a href="prototipo-grafico-pro.html">Gráfico Pro</a>
+    <a href="index.html">Laboratório</a>
+    <a href="matriz-calor-quant.html">Matriz de Calor</a>
+  </nav>
+</header>
+<main>
+  <div class="note"><b>Triagem, não recomendação.</b> O score ordena papéis por tendência, momentum, volume, proximidade de rompimento, padrão simples e Flow.IA diário. Gatilho/stop/alvo são geométricos (máxima de 20d, ATR/mínima de 10d, alvo 2R). Confira no gráfico antes de qualquer decisão.</div>
+  <section class="controls">
+    <div><label>Buscar papel</label><input id="q" placeholder="PETR4, vale, fundo…" autocomplete="off"></div>
+    <div><label>Tipo</label><select id="type"><option value="">Todos</option><option value="stock">Ações</option><option value="unit">Units</option><option value="fii">FIIs</option><option value="etf">ETFs</option><option value="bdr">BDRs</option><option value="fi-agro">FI-Agro</option><option value="fi-infra">FI-Infra</option><option value="fip">FIP</option><option value="fidc">FIDC</option></select></div>
+    <div><label>Setor / segmento</label><select id="sector"><option value="">Todos os setores</option></select></div>
+    <div><label>Liquidez mínima (R$/dia, média 20d)</label><select id="liq"><option value="0">Sem mínimo</option><option value="100000">R$ 100 mil</option><option value="500000" selected>R$ 500 mil</option><option value="2000000">R$ 2 milhões</option><option value="10000000">R$ 10 milhões</option></select></div>
+    <div id="priceBox" hidden><label>Preço máximo “barata” (R$)</label><input id="maxPrice" type="number" min="0.1" step="0.5" value="20"></div>
+    <div><label>Mostrar</label><select id="limit"><option>25</option><option selected>50</option><option>100</option><option>250</option></select></div>
+    <div class="weights" id="weights"></div>
+  </section>
+  <section class="kpis" id="kpis"></section>
+  <div id="content"><p class="mut">Carregando dados reais…</p></div>
+</main>
+<footer id="foot"></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const WEIGHT_DEFS=[['trend','Tendência',25],['momentum','Momentum',20],['volume','Volume',15],['breakout','Rompimento',15],['flow','Flow.IA',15],['liquidity','Liquidez',10]];
+let DATA=null,tab='radar',sortKey='score',sortDir=-1;
+const weights={};WEIGHT_DEFS.forEach(([k,,v])=>weights[k]=v);
+function scoreOf(r){const c=r.metrics&&r.metrics.components;if(!c)return null;
+  let s=0,w=0;for(const[k]of WEIGHT_DEFS){s+=c[k]*weights[k];w+=weights[k];}
+  return w?s/w:0;}
+function fmtMoney(v){if(v==null)return'—';if(v>=1e9)return'R$ '+(v/1e9).toFixed(1)+' bi';if(v>=1e6)return'R$ '+(v/1e6).toFixed(1)+' mi';if(v>=1e3)return'R$ '+(v/1e3).toFixed(0)+' mil';return'R$ '+v.toFixed(0);}
+function fmtPrice(v){return v==null?'—':'R$ '+Number(v).toFixed(2).replace('.',',');}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function typeLabel(r){return {'stock':'Ação','unit':'Unit','fii':'FII','etf':'ETF','bdr':'BDR','fi-agro':'FI-Agro','fi-infra':'FI-Infra','fip':'FIP','fidc':'FIDC'}[r.subType||r.type]||r.type||'—';}
+function filtered(){
+  const q=$('q').value.trim().toLowerCase(),type=$('type').value,sec=$('sector').value,
+    liq=+$('liq').value,maxP=+$('maxPrice').value||Infinity;
+  let rows=DATA.rows.filter(r=>{
+    if(q&&!(r.ticker.toLowerCase().includes(q)||(r.name||'').toLowerCase().includes(q)))return false;
+    if(type&&(r.subType||r.type)!==type)return false;
+    if(sec&&r.sector!==sec)return false;
+    if(tab!=='all'){
+      if(!r.metrics||r.metrics.anomaly)return false;
+      if((r.metrics.finVol20||0)<liq)return false;
+      if(tab==='sub'&&r.metrics.price>maxP)return false;
+    }
+    return true;});
+  rows.forEach(r=>r._score=scoreOf(r));
+  const key=sortKey;
+  rows.sort((a,b)=>{
+    const va=key==='score'?a._score:key==='price'?(a.metrics?a.metrics.price:a.brapiClose):key==='change'?(a.metrics?a.metrics.changePct:a.brapiChange):key==='ticker'?a.ticker:(a.metrics?a.metrics[key]:null);
+    const vb=key==='score'?b._score:key==='price'?(b.metrics?b.metrics.price:b.brapiClose):key==='change'?(b.metrics?b.metrics.changePct:b.brapiChange):key==='ticker'?b.ticker:(b.metrics?b.metrics[key]:null);
+    if(va==null)return 1;if(vb==null)return-1;
+    return (typeof va==='string'?va.localeCompare(vb):va-vb)*sortDir;});
+  return rows;
+}
+function rowHtml(r,i){
+  const m=r.metrics;
+  if(!m)return `<tr class="row" data-t="${esc(r.ticker)}"><td><span class="mut">${i+1}</span> <span class="tick">${esc(r.ticker)}</span><div class="name">${esc(r.name)} · ${esc(typeLabel(r))}${r.sector?' · '+esc(r.sector):''}</div></td><td colspan="7" class="mut">sem dados na fonte${r.error?' ('+esc(r.error)+')':''} — nenhum número inventado</td></tr>`;
+  const s=r._score,cls=s>=70?'':s>=55?'mid':'low';
+  const ch=m.changePct;
+  return `<tr class="row" data-t="${esc(r.ticker)}" title="Abrir no Gráfico Pro">
+  <td><span class="mut">${i+1}</span> <span class="tick">${esc(r.ticker)}</span><div class="name">${esc(r.name)} · ${esc(typeLabel(r))}${r.sector?' · '+esc(r.sector):''}${r.subsector?' / '+esc(r.subsector):''}</div></td>
+  <td><span class="score ${cls}">${s.toFixed(0)}</span><div class="mut">Flow ${m.components.flow.toFixed(0)}</div></td>
+  <td><b>${fmtPrice(m.price)}</b><div class="${ch>=0?'up':'dn'}">${ch>=0?'+':''}${ch.toFixed(2)}%</div></td>
+  <td class="hideM">${m.relVol!=null?m.relVol.toFixed(1)+'x':'—'}<div class="mut">${fmtMoney(m.finVol20)}/dia</div></td>
+  <td class="hideM">${m.mom20!=null?(m.mom20>=0?'+':'')+m.mom20.toFixed(1)+'%':'—'}<div class="mut">RSI ${m.rsi!=null?m.rsi.toFixed(0):'—'} · ATR ${m.atrPct!=null?m.atrPct.toFixed(1)+'%':'—'}</div></td>
+  <td class="reasons">${m.pattern?'<b style="color:var(--amb)">'+esc(m.pattern)+'</b><br>':''}${esc((m.reasons||[]).join(' · '))}</td>
+  <td class="levels">Gatilho <b>${fmtPrice(m.trigger)}</b><br>Stop <b>${fmtPrice(m.stop)}</b><br>Alvo <b>${fmtPrice(m.target)}</b></td></tr>`;
+}
+function tableHtml(rows){
+  return `<table><thead><tr>
+  <th data-k="ticker">Papel</th><th data-k="score">Score</th><th data-k="price">Preço / dia</th>
+  <th data-k="relVol" class="hideM">Volume rel.</th><th data-k="mom20" class="hideM">Momentum 20d</th>
+  <th>Motivos</th><th>Gatilho / stop / alvo</th></tr></thead>
+  <tbody>${rows.map(rowHtml).join('')||'<tr><td colspan="7" class="mut">Nenhum papel passa nos filtros atuais.</td></tr>'}</tbody></table>`;
+}
+function render(){
+  if(!DATA)return;
+  const rows=filtered(),limit=+$('limit').value;
+  const withData=DATA.rows.filter(r=>r.metrics).length;
+  $('kpis').innerHTML=
+    `<div class="kpi"><b>${DATA.total}</b><span>papéis no universo</span></div>
+     <div class="kpi"><b>${withData}</b><span>com dados reais (${(withData/DATA.total*100).toFixed(0)}%)</span></div>
+     <div class="kpi"><b>${rows.length}</b><span>passam nos filtros</span></div>
+     <div class="kpi"><b>${rows[0]&&rows[0]._score!=null?rows[0].ticker+' · '+rows[0]._score.toFixed(0):'—'}</b><span>líder do ranking atual</span></div>`;
+  if(tab==='sub'){
+    const bySec={};
+    rows.forEach(r=>{const k=r.sector||'Sem setor na fonte';(bySec[k]=bySec[k]||[]).push(r);});
+    const secs=Object.keys(bySec).sort((a,b)=>(bySec[b][0]._score||0)-(bySec[a][0]._score||0));
+    $('content').innerHTML='<div class="note">“Barata” aqui é <b>preço nominal baixo</b> (até '+fmtPrice(+$('maxPrice').value)+'), não valuation: a fonte gratuita não traz P/L confiável para todo o universo. Ranking dentro de cada segmento.</div>'+
+      secs.map(sec=>`<h2 class="sectorTitle">${esc(sec)} <span>${bySec[sec].length} papéis</span></h2>`+tableHtml(bySec[sec].slice(0,10))).join('');
+  }else{
+    $('content').innerHTML=tableHtml(rows.slice(0,limit));
+  }
+  document.querySelectorAll('tr.row').forEach(tr=>tr.onclick=()=>{
+    location.href='prototipo-grafico-pro.html?ticker='+encodeURIComponent(tr.dataset.t);});
+  document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=k==='ticker'?1:-1;}render();});
+}
+function setTab(t){tab=t;
+  $('tabRadar').classList.toggle('on',t==='radar');
+  $('tabSub').classList.toggle('on',t==='sub');
+  $('tabAll').classList.toggle('on',t==='all');
+  $('priceBox').hidden=t!=='sub';
+  if(t==='all')$('liq').value='0';
+  render();}
+$('tabRadar').onclick=()=>setTab('radar');
+$('tabSub').onclick=()=>setTab('sub');
+$('tabAll').onclick=()=>setTab('all');
+['q','type','sector','liq','maxPrice','limit'].forEach(id=>{
+  $(id).addEventListener('input',render);$(id).addEventListener('change',render);});
+$('weights').innerHTML=WEIGHT_DEFS.map(([k,label,v])=>
+  `<div><label>${label} · <span id="wv-${k}">${v}</span></label><input type="range" min="0" max="50" value="${v}" data-w="${k}"></div>`).join('');
+document.querySelectorAll('[data-w]').forEach(inp=>inp.oninput=()=>{
+  weights[inp.dataset.w]=+inp.value;$('wv-'+inp.dataset.w).textContent=inp.value;render();});
+(async()=>{
+  try{
+    const r=await fetch('data-radar/radar.json');if(!r.ok)throw new Error('HTTP '+r.status);
+    DATA=await r.json();
+    const gen=new Date(DATA.generatedAt);
+    $('meta').textContent=`Universo: ${DATA.total} papéis (${Object.entries(DATA.byType).map(([k,v])=>v+' '+k).join(' · ')}) · ${DATA.withData} com dados · snapshot ${gen.toLocaleString('pt-BR')} · catálogo brapi + candles diários Yahoo (delay ~15 min)`;
+    const sectors=[...new Set(DATA.rows.map(r=>r.sector).filter(Boolean))].sort();
+    $('sector').innerHTML='<option value="">Todos os setores</option>'+sectors.map(s=>`<option>${esc(s)}</option>`).join('');
+    $('foot').textContent=DATA.universeNote+' Atualização: rodar scripts/build_radar.py e republicar; o gráfico do papel atualiza sozinho com delay. Sem P/L na fonte gratuita — preço baixo não significa ação barata por valuation.';
+    render();
+  }catch(e){
+    $('content').innerHTML='<p class="mut">Não foi possível carregar data-radar/radar.json ('+esc(e.message)+'). Gere com scripts/build_radar.py.</p>';
+  }
+})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

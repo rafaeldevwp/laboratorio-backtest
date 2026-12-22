@@ -988,4 +988,20 @@ test('gráfico pro: contador do relógio do candle (pregão B3)', () => {
     .forEach(tok => assert.ok(html.includes(tok), 'faltou ' + tok));
 });
 
+test('radar B3: universo completo, ranking e subradar', () => {
+  const radar = fs.readFileSync(path.join(__dirname, '..', 'radar.html'), 'utf8');
+  const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data-radar/radar.json'), 'utf8'));
+  assert.ok(data.total > 2000, 'universo amplo: ' + data.total);
+  assert.ok(data.withData > 1000 && data.withData < data.total);
+  for (const t of ['stock','unit','fii','etf','bdr'])
+    assert.ok(data.byType[t] > 0, 'categoria ' + t);
+  const petr = data.rows.find(r => r.ticker === 'PETR4');
+  assert.ok(petr && petr.metrics && petr.metrics.components.flow >= 0);
+  assert.ok(data.rows.some(r => !r.metrics), 'sem dados marcados, nao inventados');
+  for (const tok of ['Radar do dia','Subradar','Universo completo','prototipo-grafico-pro.html?ticker=','preço nominal baixo','Triagem, não recomendação'])
+    assert.ok(radar.includes(tok), 'faltou ' + tok);
+  const chart = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  assert.ok(chart.includes('href="radar.html"') && chart.includes("get('ticker')"));
+});
+
 console.log('\n' + passed + ' testes passaram.');
