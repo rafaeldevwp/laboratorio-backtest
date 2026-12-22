@@ -180,3 +180,18 @@ scripts/fetch_data.py
 tests/run-tests.js
 .github/workflows/ deploy no Pages + atualização de dados
 ```
+
+## Gráfico Pro (protótipo, dados reais)
+
+`prototipo-grafico-pro.html` — gráfico profissional **sem simulação**:
+candles reais OHLCV do Yahoo Finance com **delay ~15 min** declarado na
+tela, timestamp do último candle e da geração do snapshot; o preço não
+anda sozinho. TFs: 15m, 30m, 60m, 1D e 1S (semanal derivado do diário).
+Busca de papel com autocomplete sobre o catálogo de 64 papéis da matriz;
+59 têm dados reais em `data-pro/<PAPEL>.json` (snapshot gerado por
+`scripts/build_prototipo_grafico.py`) e 5 renomeados na B3 (AURO3, ELET3,
+ELET6, EMBR3, CCRO3) aparecem como "sem dados neste protótipo", sem número
+inventado. Ferramentas: cursor, linha de tendência, horizontal, retângulo,
+Fibonacci, apagar/limpar (desenhos salvos por papel+TF no aparelho);
+indicadores EMA 8/21/80, SMA 21/200, Bollinger 20/2, VWAP intradiário,
+volume e painel inferior RSI 14 ou MACD. Sem boleta/ordem: é estudo gráfico.

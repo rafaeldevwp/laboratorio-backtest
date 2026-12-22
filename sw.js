@@ -2,13 +2,14 @@
    App shell em cache versionado (stale-while-revalidate: serve o cache e
    atualiza em segundo plano, então a versão nova entra na visita seguinte);
    fontes do Google em cache próprio, para a matriz abrir offline. */
-var CACHE = 'lab-backtest-v8';
+var CACHE = 'lab-backtest-v9';
 var FONT_CACHE = 'lab-fonts-v1';
 var SHELL = [
   '.', 'index.html', 'css/style.css', 'manifest.json',
   'js/indicators.js', 'js/strategies.js', 'js/engine.js',
   'js/profit.js', 'js/visuals.js', 'js/app.js', 'icons/icon.svg',
-  'matriz-calor-quant.html', 'manifest-matriz.json', 'icons/icon-matriz.svg'
+  'matriz-calor-quant.html', 'manifest-matriz.json', 'icons/icon-matriz.svg',
+  'prototipo-grafico-pro.html', 'data-pro/index.json'
 ];
 
 self.addEventListener('install', function (e) {
