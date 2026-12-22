@@ -193,8 +193,11 @@ Busca de papel com autocomplete sobre o catálogo de 64 papéis da matriz;
 ELET6, EMBR3, CCRO3) aparecem como "sem dados neste protótipo", sem número
 inventado. Barra vertical fina à esquerda, estilo terminal profissional
 (inspirada na organização da RocketTrader, sem copiar marca/assets):
-ferramentas de desenho com ícones (cursor, linha de tendência, horizontal,
-retângulo, Fibonacci, borracha), ícone **Indicadores** abrindo painel ao
+ferramentas de desenho com ícones (cursor, mãozinha para arrastar o gráfico,
+linha de tendência, horizontal, retângulo, Fibonacci, borracha). Com cursor
+ou mãozinha, tocar/clicar num desenho seleciona e arrasta o elemento inteiro;
+as alças âmbar nas ancoragens movem/redimensionam cada ponta (horizontal move
+no preço), com persistência por papel+TF e desfazer cobrindo o movimento, ícone **Indicadores** abrindo painel ao
 lado da barra com grupos ligáveis (EMA 8/21/80, SMA 21/200, Bollinger 20/2,
 VWAP intradiário, volume e painel inferior RSI 14 ou MACD) e gerenciador
 **Meus desenhos** com contador, lista selecionável, apagar item/selecionado,
