@@ -191,9 +191,14 @@ Busca de papel com autocomplete sobre o catálogo de 64 papéis da matriz;
 59 têm dados reais em `data-pro/<PAPEL>.json` (snapshot gerado por
 `scripts/build_prototipo_grafico.py`) e 5 renomeados na B3 (AURO3, ELET3,
 ELET6, EMBR3, CCRO3) aparecem como "sem dados neste protótipo", sem número
-inventado. Ferramentas de desenho em barra vertical à esquerda, com ícones
-(cursor, linha de tendência, horizontal, retângulo, Fibonacci,
-apagar/limpar; recolhível, desenhos salvos por papel+TF no aparelho);
-indicadores em faixa própria acima do gráfico:
-indicadores EMA 8/21/80, SMA 21/200, Bollinger 20/2, VWAP intradiário,
-volume e painel inferior RSI 14 ou MACD. Sem boleta/ordem: é estudo gráfico.
+inventado. Barra vertical fina à esquerda, estilo terminal profissional
+(inspirada na organização da RocketTrader, sem copiar marca/assets):
+ferramentas de desenho com ícones (cursor, linha de tendência, horizontal,
+retângulo, Fibonacci, borracha), ícone **Indicadores** abrindo painel ao
+lado da barra com grupos ligáveis (EMA 8/21/80, SMA 21/200, Bollinger 20/2,
+VWAP intradiário, volume e painel inferior RSI 14 ou MACD) e gerenciador
+**Meus desenhos** com contador, lista selecionável, apagar item/selecionado,
+desfazer (botão e Ctrl+Z) e limpar só o papel+TF atual com confirmação
+inline. Desenhos salvos por papel+TF no aparelho. Topbar compacta com
+busca, TFs, último preço/variação e selo de delay. Sem boleta/ordem:
+é estudo gráfico.

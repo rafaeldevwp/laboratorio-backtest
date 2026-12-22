@@ -11,22 +11,26 @@
 :root{--bg:#070b14;--panel:#0f172a;--panel2:#111c33;--line:#1e293b;--txt:#e2e8f0;--mut:#94a3b8;--acc:#38bdf8;--up:#10b981;--dn:#f43f5e;--amber:#f59e0b}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif}
 body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-header{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;flex:0 0 auto}
+header{display:flex;gap:8px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;flex:0 0 auto}
 a.back{color:var(--acc);text-decoration:none;font-weight:600;font-size:14px;min-height:48px;display:flex;align-items:center}
 .search{position:relative;flex:1 1 180px;max-width:340px}
-.search input{width:100%;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:0 40px 0 14px;font-size:16px;font-family:inherit}
-#clearSearch{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:transparent;color:var(--mut);font-size:18px;cursor:pointer}
+.search input{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:0 40px 0 14px;font-size:16px;font-family:inherit}
+#clearSearch{position:absolute;right:2px;top:2px;width:40px;height:40px;border:0;background:transparent;color:var(--mut);font-size:18px;cursor:pointer}
 #results{position:absolute;top:52px;left:0;right:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden;z-index:30;max-height:60dvh;overflow-y:auto;box-shadow:0 16px 40px #000a}
 #results button{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:52px;align-items:center;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);padding:8px 12px;font:inherit;cursor:pointer;text-align:left}
 #results button.sel,#results button:hover{background:#1e3a5f}
 #results .sec{color:var(--mut);font-size:12px}#results .nodata{color:var(--amber);font-size:12px;font-weight:700}
 .tfs{display:flex;gap:4px;background:var(--panel2);padding:4px;border-radius:12px;border:1px solid var(--line)}
-.tfs button{min-width:52px;height:48px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:700 15px Inter,sans-serif;cursor:pointer}
+.tfs button{min-width:50px;height:42px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:700 15px Inter,sans-serif;cursor:pointer}
 .tfs button.on{background:var(--acc);color:#04263b}
-.badge{font-size:12px;color:var(--amber);border:1px solid #92600a;background:#2a1d05;border-radius:999px;padding:6px 10px;font-weight:700}
+#quote{display:flex;align-items:baseline;gap:8px;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+#quote .qt{font:800 17px Inter,sans-serif;letter-spacing:.02em}
+#quote .qp{font-size:17px;font-weight:700}
+#quote .qc{font-size:12px;font-weight:700}
+.badge{font-size:11px;color:var(--amber);border:1px solid #92600a;background:#2a1d05;border-radius:999px;padding:6px 10px;font-weight:700}
 #main{display:flex;flex:1;min-height:0}
-#toolrail{flex:0 0 auto;width:58px;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px 6px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;transition:width .18s ease;z-index:20}
-#toolrail.open{width:178px}
+#toolrail{position:relative;flex:0 0 auto;width:54px;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px 6px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;transition:width .18s ease;z-index:20}
+#toolrail.open{width:184px}
 #toolrail .rail-title{font:700 10px Inter,sans-serif;letter-spacing:.12em;color:var(--mut);text-align:center;padding:2px 0 6px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
 #toolrail.open .rail-title{text-align:left;padding-left:10px}
 .toolbtn{display:flex;align-items:center;gap:10px;min-height:48px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--mut);font:600 13px Inter,sans-serif;cursor:pointer;text-align:left;white-space:nowrap}
@@ -42,11 +46,39 @@ a.back{color:var(--acc);text-decoration:none;font-weight:600;font-size:14px;min-
 #toolrail .sep{flex:0 0 1px;background:var(--line);margin:6px 4px}
 #toolrail .spacer{flex:1}
 #chartcol{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
-.indbar{display:flex;gap:6px;padding:6px 10px;overflow-x:auto;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;scrollbar-width:thin;align-items:center}
-.indbar .sep{flex:0 0 1px;background:var(--line);margin:6px 2px;align-self:stretch}
-.indbar .ind-title{flex:0 0 auto;font:700 10px Inter,sans-serif;letter-spacing:.12em;color:var(--mut);text-transform:uppercase}
-.chip{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font:600 13px Inter,sans-serif;cursor:pointer}
-.chip.on{color:#04263b;background:var(--acc);border-color:var(--acc)}
+.railbtn-wrap{position:relative}
+.count-badge{position:absolute;top:3px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--acc);color:#04263b;font:800 10px/17px Inter,sans-serif;text-align:center;pointer-events:none}
+#toolrail.open .count-badge{right:8px}
+.toolbtn:disabled{opacity:.32;cursor:default}
+.toolbtn:disabled:hover{background:transparent;color:var(--mut)}
+#sidePanel{position:fixed;left:62px;top:64px;width:272px;max-width:calc(100vw - 78px);max-height:calc(100dvh - 130px);overflow-y:auto;background:#0d1628f5;border:1px solid #2b3b57;border-radius:14px;box-shadow:0 18px 48px #000c;padding:12px;z-index:40;backdrop-filter:blur(6px)}
+#sidePanel[hidden]{display:none}
+#toolrail.open #sidePanel{left:192px}
+#sidePanel h2{margin:0 0 2px;font-size:15px}
+#sidePanel .sub{color:var(--mut);font-size:12px;margin-bottom:10px;line-height:1.4}
+#sidePanel .group{font:700 10px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:12px 0 6px}
+#sidePanel .group:first-of-type{margin-top:4px}
+.ind-item{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--txt);font:600 13px Inter,sans-serif;cursor:pointer;text-align:left;margin-bottom:6px}
+.ind-item .dot{flex:0 0 auto;width:10px;height:10px;border-radius:3px;background:#334155}
+.ind-item .st{margin-left:auto;font-size:11px;color:var(--mut);font-weight:700}
+.ind-item.on{border-color:var(--acc);background:#12314d}
+.ind-item.on .st{color:var(--acc)}
+.panel-close{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:16px;cursor:pointer}
+.panel-close:hover{background:var(--panel2);color:var(--txt)}
+.draw-row{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 8px 6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--txt);font:600 13px Inter,sans-serif;cursor:pointer;text-align:left;margin-bottom:6px}
+.draw-row .meta{display:block;color:var(--mut);font:11px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;margin-top:2px}
+.draw-row.sel{border-color:var(--amber);background:#2a2110}
+.draw-del{flex:0 0 auto;width:40px;height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.draw-del svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.draw-del:hover{color:var(--dn);background:#2a0f18}
+.empty{border:1px dashed #334155;border-radius:10px;padding:14px 12px;color:var(--mut);font-size:13px;line-height:1.5;text-align:center}
+.panel-actions{display:flex;gap:6px;margin-top:10px}
+.pbtn{flex:1;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:700 13px Inter,sans-serif;cursor:pointer;padding:0 8px}
+.pbtn:hover:not(:disabled){border-color:var(--acc)}
+.pbtn:disabled{opacity:.35;cursor:default}
+.pbtn.danger{color:#fda4af}.pbtn.danger:hover:not(:disabled){border-color:var(--dn)}
+.pbtn.confirm{background:var(--dn);border-color:var(--dn);color:#fff}
+.confirm-box{border:1px solid #7f1d2d;background:#2a0f18;border-radius:10px;padding:10px;margin-top:10px;font-size:13px;line-height:1.45}
 #wrap{position:relative;flex:1;min-height:0;min-width:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #legend{position:absolute;top:8px;left:10px;z-index:5;font:12px "JetBrains Mono",monospace;color:var(--mut);background:#070b14cc;padding:6px 9px;border-radius:8px;pointer-events:none;max-width:calc(100% - 90px);line-height:1.5}
@@ -54,7 +86,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--mut);z-index:6;background:#070b14e6}
 footer{flex:0 0 auto;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);color:var(--mut);font-size:12px;line-height:1.45}
 footer b{color:var(--txt)}
-@media(max-width:640px){.badge{order:5}.search{max-width:none}.tfs{width:100%}.tfs button{flex:1;min-width:0}
+#status{font-variant-numeric:tabular-nums}
+@media(max-width:640px){.badge{order:6}#quote{order:5;margin-left:auto}#sidePanel{left:62px;top:128px;width:min(272px,calc(100vw - 72px));max-height:calc(100dvh - 190px)}#toolrail.open #sidePanel{left:62px}.search{max-width:none}.tfs{width:100%}.tfs button{flex:1;min-width:0}
 #toolrail{width:54px;padding:6px 5px}#toolrail.open{width:168px}.toolbtn{min-height:48px;padding:0 9px}
 #legend{max-width:calc(100% - 20px)}}
 </style>
@@ -68,12 +101,12 @@ footer b{color:var(--txt)}
     <div id="results" hidden></div>
   </div>
   <nav class="tfs" id="tfs" aria-label="Tempo gráfico"></nav>
+  <div id="quote" aria-live="polite"></div>
   <span class="badge">DADOS REAIS · DELAY ~15 MIN</span>
 </header>
 <div id="main">
   <aside id="toolrail" aria-label="Ferramentas de estudo gráfico"></aside>
   <section id="chartcol">
-    <div class="indbar" id="indbar" aria-label="Indicadores"></div>
     <div id="wrap">
       <canvas id="chart"></canvas>
       <div id="legend"></div>
@@ -93,13 +126,19 @@ rect:'<rect x="4" y="6" width="16" height="12" rx="1"/>',
 fib:'<path d="M4 4h16M4 8.5h16M4 12h16M4 15.5h16M4 20h16"/><path d="M7 4v16" stroke-dasharray="2.5 2.5"/>',
 erase:'<path d="M7 20h13"/><path d="M5.5 15.5L15 6l4.5 4.5-6 6H9z"/><path d="M9 20l-3.5-4.5"/>',
 clear:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
-chev:'<path d="M9 5l7 7-7 7"/>'};
+chev:'<path d="M9 5l7 7-7 7"/>',
+ind:'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/><path d="M4 13l6-6 5 4 5-6" stroke-dasharray="2.5 2"/>',
+undo:'<path d="M8 5L4 9l4 4"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/>',
+list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="18" r="1.3"/>'};
 const TOOLS=[['cursor','Cursor'],['trend','Linha de tendência'],['hline','Linha horizontal'],['rect','Retângulo'],['fib','Fibonacci'],['erase','Apagar desenho']];
 const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+ICONS[id]+'</svg>';
-const INDS=[['ema8','EMA 8'],['ema21','EMA 21'],['ema80','EMA 80'],['sma21','SMA 21'],['sma200','SMA 200'],['bb','Bollinger 20/2'],['vwap','VWAP'],['vol','Volume']];
+const IND_GROUPS=[
+ ['Médias móveis',[['ema8','EMA 8','#38bdf8'],['ema21','EMA 21','#f59e0b'],['ema80','EMA 80','#a78bfa'],['sma21','SMA 21','#facc15'],['sma200','SMA 200','#f8fafc']]],
+ ['Bandas e volume',[['bb','Bollinger 20/2','#94a3b8'],['vwap','VWAP (intradiário)','#22d3ee'],['vol','Volume','#10b981']]]];
+const DRAW_LABEL={trend:'Linha de tendência',hline:'Linha horizontal',rect:'Retângulo',fib:'Fibonacci'};
 const state={ticker:'PETR4',tf:'60m',index:null,data:null,bars:[],view:{end:0,count:120},
   cross:-1,tool:'cursor',inds:{ema8:1,ema21:1,ema80:1,vol:1},sub:'rsi',drawings:[],pending:null,
-  cache:{},generatedAt:null};
+  cache:{},generatedAt:null,panel:null,selDraw:-1,undoStack:[],confirmClear:false};
 const $=id=>document.getElementById(id);
 const cv=$('chart'),ctx=cv.getContext('2d');
 let W=0,H=0,geom=null;
@@ -153,7 +192,7 @@ async function selectTicker(ticker,keepTf){
   const cov=state.index&&state.index.coverage[ticker];
   if(cov&&!Object.values(cov.tfs).some(n=>n>0)){
     state.bars=[];showMsg('<div><b style="color:var(--amber);font-size:18px">'+ticker+' — sem dados neste protótipo</b><br><br>A fonte (Yahoo Finance) não retornou candles para este ticker, provavelmente renomeado na B3.<br>Nenhum dado foi inventado. Busque outro papel.</div>');
-    updateStatus();draw();return;
+    updateStatus();buildControls();draw();return;
   }
   try{
     state.data=await loadTicker(ticker);state.generatedAt=state.data.generatedAt;
@@ -169,12 +208,15 @@ function applyTf(tf){
   const rows=state.data.series[tf==='1wk'?'1d':tf]||[];
   state.bars=tf==='1wk'?toWeekly(rows):rows.map(r=>({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]||0}));
   state.view={end:state.bars.length,count:Math.min(120,state.bars.length)};
-  state.cross=-1;state.pending=null;loadDrawings();computeIndicators();
+  state.cross=-1;state.pending=null;loadDrawings();computeIndicators();buildControls();
   if(!state.bars.length)showMsg('<div>Sem candles reais de '+state.ticker+' neste tempo gráfico.</div>');else hideMsg();
   updateStatus();draw();
 }
 function updateStatus(){
   const b=state.bars,last=b[b.length-1];
+  if(last){const chg=(last.c/last.o-1)*100;
+    $('quote').innerHTML='<span class="qt">'+state.ticker+'</span><span class="qp">R$ '+fmt(last.c)+'</span><span class="qc" style="color:'+(chg>=0?'#10b981':'#f43f5e')+'">'+(chg>=0?'+':'')+fmt(chg)+'%</span>';}
+  else $('quote').innerHTML='<span class="qt">'+state.ticker+'</span>';
   const ok=state.index?state.index.withData.length:0,total=state.index?state.index.tickers.length:0;
   $('status').innerHTML='<b>'+state.ticker+' · '+(TFS.find(x=>x[0]===state.tf)||[])[1]+'</b> · Fonte: Yahoo Finance, <b>delay ~15 min</b> (não é tempo real, não anda sozinho) · '+
     (last?'último candle: <b>'+fmtFull(last.t)+'</b> · '+b.length+' candles · ':'sem candles · ')+
@@ -187,8 +229,17 @@ function hideMsg(){$('msg').style.display='none';}
 
 /* ---------- desenhos ---------- */
 const dkey=()=>'grafico-pro:'+state.ticker+':'+state.tf;
-function loadDrawings(){try{state.drawings=JSON.parse(localStorage.getItem(dkey())||'[]');}catch(e){state.drawings=[];}}
+function loadDrawings(){try{state.drawings=JSON.parse(localStorage.getItem(dkey())||'[]');}catch(e){state.drawings=[];}
+  state.selDraw=-1;state.undoStack=[];state.confirmClear=false;}
 function saveDrawings(){try{localStorage.setItem(dkey(),JSON.stringify(state.drawings));}catch(e){}}
+function pushUndo(){state.undoStack.push(JSON.stringify(state.drawings));if(state.undoStack.length>40)state.undoStack.shift();}
+function undoDraw(){if(!state.undoStack.length)return;
+  state.drawings=JSON.parse(state.undoStack.pop());state.selDraw=-1;state.pending=null;state.confirmClear=false;
+  saveDrawings();buildControls();draw();}
+function deleteDrawing(i){if(i<0||i>=state.drawings.length)return;pushUndo();
+  state.drawings.splice(i,1);state.selDraw=-1;state.confirmClear=false;saveDrawings();buildControls();draw();}
+function clearDrawings(){if(!state.drawings.length)return;pushUndo();
+  state.drawings=[];state.selDraw=-1;state.pending=null;state.confirmClear=false;saveDrawings();buildControls();draw();}
 
 /* ---------- desenho do gráfico ---------- */
 function resize(){const r=$('wrap').getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
@@ -231,6 +282,9 @@ function draw(){
   if(state.inds.sma21)line(IND.sma21,'#facc15',1);
   if(state.inds.sma200)line(IND.sma200,'#f8fafc',1.2);
   if(state.inds.vwap)line(IND.vwap,'#22d3ee',1.2);
+  ctx.save();ctx.font='800 '+Math.min(64,Math.max(30,plotW/9))+'px Inter,sans-serif';
+  ctx.fillStyle='#ffffff09';ctx.textAlign='center';
+  ctx.fillText(state.ticker+' · '+(TFS.find(x=>x[0]===state.tf)||[])[1],plotW/2,priceH*0.55);ctx.restore();
   /* candles */
   for(let i=start;i<end;i++){const b=bars[i],up=b.c>=b.o,col=up?'#10b981':'#f43f5e',x=X(i);
     ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(x,Y(b.h));ctx.lineTo(x,Y(b.l));ctx.stroke();
@@ -287,11 +341,12 @@ function ptXY(p){ /* ponto desenho {t,p} -> xy (interpola por tempo) */
 function drawDrawings(){
   if(!geom)return;ctx.lineWidth=1.6;ctx.font='11px JetBrains Mono,monospace';
   const all=state.pending?[...state.drawings,state.pending]:state.drawings;
-  for(const d of all){
+  all.forEach((d,di)=>{const sel=di===state.selDraw;ctx.lineWidth=sel?3:1.6;
+    if(sel){ctx.save();ctx.shadowColor='#f59e0b';ctx.shadowBlur=7;}
     if(d.type==='hline'){const y=geom.Y(d.pts[0].p);ctx.strokeStyle='#f59e0b';ctx.setLineDash([6,4]);
       ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(geom.plotW,y);ctx.stroke();ctx.setLineDash([]);
       ctx.fillStyle='#f59e0b';ctx.textAlign='left';ctx.fillText(fmt(d.pts[0].p),6,y-5);}
-    else if(d.pts.length<2)continue;
+    else if(d.pts.length<2){if(sel)ctx.restore();return;}
     else{const a=ptXY(d.pts[0]),b=ptXY(d.pts[1]);
       if(d.type==='trend'){ctx.strokeStyle='#38bdf8';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
       else if(d.type==='rect'){ctx.strokeStyle='#a78bfa';ctx.fillStyle='#a78bfa22';
@@ -302,7 +357,8 @@ function drawDrawings(){
           ctx.strokeStyle='#f59e0b99';ctx.beginPath();ctx.moveTo(Math.min(a.x,b.x),y);
           ctx.lineTo(Math.max(a.x,b.x),y);ctx.stroke();ctx.fillStyle='#f59e0b';ctx.textAlign='left';
           ctx.fillText((f*100).toFixed(1)+'% '+fmt(p),Math.min(a.x,b.x)+4,y-3);});}}
-  }
+    if(sel)ctx.restore();
+  });
   ctx.lineWidth=1;
 }
 
@@ -315,11 +371,13 @@ cv.addEventListener('pointerdown',e=>{if(!geom)return;cv.setPointerCapture(e.poi
   if(pointers.size===2){const[a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),count:state.view.count};drag=null;return;}
   if(state.tool==='erase'){eraseNear(pos);return;}
   if(state.tool!=='cursor'){const pt=pointAt(pos);
-    if(state.tool==='hline'){state.drawings.push({type:'hline',pts:[pt]});saveDrawings();draw();}
+    if(state.tool==='hline'){pushUndo();state.drawings.push({type:'hline',pts:[pt]});state.selDraw=state.drawings.length-1;saveDrawings();buildControls();draw();}
     else if(!state.pending)state.pending={type:state.tool,pts:[pt,pt]};
-    else{state.pending.pts[1]=pt;state.drawings.push(state.pending);state.pending=null;saveDrawings();}
+    else{pushUndo();state.pending.pts[1]=pt;state.drawings.push(state.pending);state.pending=null;state.selDraw=state.drawings.length-1;saveDrawings();buildControls();}
     draw();return;}
-  drag={x:pos.x,end:state.view.end};state.cross=geom.idxAt(pos.x);draw();});
+  const near=nearestDrawing(pos);
+  if(near>=0&&state.selDraw!==near){state.selDraw=near;buildControls();}
+  drag={x:pos.x,end:state.view.end,moved:false};state.cross=geom.idxAt(pos.x);draw();});
 cv.addEventListener('pointermove',e=>{if(!geom)return;const pos=evPos(e);
   if(pointers.has(e.pointerId))pointers.set(e.pointerId,pos);
   if(pinch&&pointers.size===2){const[a,b]=[...pointers.values()];
@@ -328,7 +386,7 @@ cv.addEventListener('pointermove',e=>{if(!geom)return;const pos=evPos(e);
     draw();return;}
   if(state.pending){state.pending.pts[1]=pointAt(pos);draw();return;}
   state.cross=geom.idxAt(pos.x);
-  if(drag){const di=Math.round((drag.x-pos.x)/geom.step);
+  if(drag){if(Math.abs(pos.x-drag.x)>4)drag.moved=true;const di=Math.round((drag.x-pos.x)/geom.step);
     state.view.end=Math.max(state.view.count,Math.min(state.bars.length,drag.end+di));}
   draw();});
 const endPointer=e=>{pointers.delete(e.pointerId);drag=null;pinch=null;};
@@ -338,35 +396,103 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(!geom)return;
   const f=e.deltaY>0?1.15:0.87;
   state.view.count=Math.max(20,Math.min(state.bars.length,Math.round(state.view.count*f)));draw();},{passive:false});
 cv.addEventListener('dblclick',()=>{state.view={end:state.bars.length,count:Math.min(120,state.bars.length)};draw();});
-function eraseNear(pos){
-  let best=-1,bd=18;
+function nearestDrawing(pos){
+  let best=-1,bd=22;
   state.drawings.forEach((d,di)=>{d.pts.forEach(p=>{const q=d.type==='hline'?{x:pos.x,y:geom.Y(p.p)}:ptXY(p);
     const dist=Math.hypot(q.x-pos.x,q.y-pos.y);if(dist<bd){bd=dist;best=di;}});});
-  if(best>=0){state.drawings.splice(best,1);saveDrawings();draw();}
+  return best;
 }
+function eraseNear(pos){const best=nearestDrawing(pos);if(best>=0)deleteDrawing(best);}
 
 /* ---------- controles ---------- */
+function activeIndCount(){return IND_GROUPS.reduce((n,[,items])=>n+items.filter(([id])=>state.inds[id]).length,0)+(state.sub!=='none'?1:0);}
+function railBtn(id,label,opts={}){
+  return '<div class="railbtn-wrap"><button class="toolbtn'+(opts.on?' on':'')+(opts.danger?' danger':'')+'" '+
+    (opts.attrs||'')+' title="'+label+'" aria-label="'+label+'"'+(opts.pressed!=null?' aria-pressed="'+opts.pressed+'"':'')+
+    (opts.disabled?' disabled':'')+'>'+icon(id)+'<span class="tlabel">'+label+'</span></button>'+
+    (opts.badge?'<span class="count-badge">'+opts.badge+'</span>':'')+'</div>';
+}
 function buildControls(){
   $('tfs').innerHTML=TFS.map(([tf,label])=>'<button data-tf="'+tf+'" class="'+(tf===state.tf?'on':'')+'">'+label+'</button>').join('');
   $('tfs').querySelectorAll('button').forEach(b=>b.onclick=()=>applyTf(b.dataset.tf));
-  const rail=$('toolrail'),open=rail.classList.contains('open');
-  rail.innerHTML='<div class="rail-title">Desenho</div>'+
-    TOOLS.map(([id,label])=>'<button class="toolbtn'+(id===state.tool?' on':'')+'" data-tool="'+id+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+(id===state.tool)+'">'+icon(id)+'<span class="tlabel">'+label+'</span></button>').join('')+
+  const rail=$('toolrail'),open=rail.classList.contains('open'),nd=state.drawings.length;
+  rail.innerHTML='<div class="rail-title">Estudo</div>'+
+    TOOLS.map(([id,label])=>railBtn(id,label,{on:id===state.tool,pressed:id===state.tool,attrs:'data-tool="'+id+'"','danger':id==='erase'})).join('')+
     '<div class="sep"></div>'+
-    '<button class="toolbtn danger" id="clearDraw" title="Limpar desenhos" aria-label="Limpar desenhos">'+icon('clear')+'<span class="tlabel">Limpar desenhos</span></button>'+
+    railBtn('ind','Indicadores',{on:state.panel==='ind',pressed:state.panel==='ind',attrs:'id="indBtn" aria-haspopup="true" aria-expanded="'+(state.panel==='ind')+'"',badge:activeIndCount()||''})+
+    railBtn('list','Meus desenhos',{on:state.panel==='draw',pressed:state.panel==='draw',attrs:'id="drawBtn" aria-haspopup="true" aria-expanded="'+(state.panel==='draw')+'"',badge:nd||''})+
+    railBtn('undo','Desfazer último',{attrs:'id="undoBtn"',disabled:!state.undoStack.length})+
+    railBtn('clear','Limpar desenhos…',{danger:true,attrs:'id="clearDraw"',disabled:!nd})+
     '<div class="spacer"></div>'+
-    '<button class="toolbtn" id="railToggle" title="'+(open?'Recolher ferramentas':'Expandir ferramentas')+'" aria-label="'+(open?'Recolher ferramentas':'Expandir ferramentas')+'" aria-expanded="'+open+'">'+icon('chev')+'<span class="tlabel">Recolher</span></button>';
-  rail.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{state.tool=b.dataset.tool;state.pending=null;buildControls();});
-  $('clearDraw').onclick=()=>{state.drawings=[];state.pending=null;saveDrawings();draw();};
+    railBtn('chev',open?'Recolher':'Expandir',{attrs:'id="railToggle" aria-expanded="'+open+'"'})+
+    '<div id="sidePanel" hidden></div>';
+  rail.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{state.tool=b.dataset.tool;state.pending=null;buildControls();draw();});
+  $('indBtn').onclick=e=>{e.stopPropagation();togglePanel('ind');};
+  $('drawBtn').onclick=e=>{e.stopPropagation();togglePanel('draw');};
+  $('undoBtn').onclick=()=>undoDraw();
+  $('clearDraw').onclick=e=>{e.stopPropagation();state.panel='draw';state.confirmClear=true;buildControls();};
   $('railToggle').onclick=()=>{rail.classList.toggle('open');buildControls();};
-  const ib=$('indbar');
-  ib.innerHTML='<span class="ind-title">Indicadores</span>'+
-    INDS.map(([id,label])=>'<button class="chip'+(state.inds[id]?' on':'')+'" data-ind="'+id+'" aria-pressed="'+!!state.inds[id]+'">'+label+'</button>').join('')+
-    '<div class="sep"></div>'+
-    [['rsi','RSI 14'],['macd','MACD'],['none','Sem painel']].map(([id,label])=>'<button class="chip'+(state.sub===id?' on':'')+'" data-sub="'+id+'" aria-pressed="'+(state.sub===id)+'">'+label+'</button>').join('');
-  ib.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{state.inds[b.dataset.ind]=state.inds[b.dataset.ind]?0:1;buildControls();draw();});
-  ib.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{state.sub=b.dataset.sub;buildControls();draw();});
+  renderPanel();
 }
+function togglePanel(name){state.panel=state.panel===name?null:name;if(state.panel!=='draw')state.confirmClear=false;buildControls();}
+function closePanel(){if(state.panel){state.panel=null;state.confirmClear=false;buildControls();}}
+function renderPanel(){
+  const panel=$('sidePanel');if(!panel)return;
+  if(!state.panel){panel.hidden=true;panel.innerHTML='';return;}
+  panel.hidden=false;
+  panel.style.top=(document.querySelector('header').offsetHeight+8)+'px';
+  if(state.panel==='ind'){
+    panel.innerHTML='<button class="panel-close" id="panelClose" aria-label="Fechar indicadores">✕</button>'+
+      '<h2>Indicadores</h2><div class="sub">Toque para ligar ou desligar no gráfico de '+state.ticker+'.</div>'+
+      IND_GROUPS.map(([g,items])=>'<div class="group">'+g+'</div>'+items.map(([id,label,color])=>
+        '<button class="ind-item'+(state.inds[id]?' on':'')+'" data-ind="'+id+'" aria-pressed="'+!!state.inds[id]+'">'+
+        '<span class="dot" style="background:'+(state.inds[id]?color:'#334155')+'"></span>'+label+
+        '<span class="st">'+(state.inds[id]?'Ligado':'Desligado')+'</span></button>').join('')).join('')+
+      '<div class="group">Painel inferior</div>'+
+      [['rsi','RSI 14','#c084fc'],['macd','MACD 12/26/9','#38bdf8'],['none','Sem painel','#334155']].map(([id,label,color])=>
+        '<button class="ind-item'+(state.sub===id?' on':'')+'" data-sub="'+id+'" aria-pressed="'+(state.sub===id)+'">'+
+        '<span class="dot" style="background:'+(state.sub===id?color:'#334155')+'"></span>'+label+
+        '<span class="st">'+(state.sub===id?'Ativo':'')+'</span></button>').join('');
+    panel.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{state.inds[b.dataset.ind]=state.inds[b.dataset.ind]?0:1;buildControls();draw();});
+    panel.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{state.sub=b.dataset.sub;buildControls();draw();});
+  }else{
+    const nd=state.drawings.length,tfLabel=(TFS.find(x=>x[0]===state.tf)||[])[1];
+    panel.innerHTML='<button class="panel-close" id="panelClose" aria-label="Fechar desenhos">✕</button>'+
+      '<h2>Meus desenhos</h2><div class="sub">'+state.ticker+' · '+tfLabel+' — '+(nd?nd+' desenho(s) neste papel e tempo gráfico. Toque num item para selecionar no gráfico.':'nenhum desenho aqui.')+'</div>'+
+      (nd?state.drawings.map((d,i)=>{
+        const p=d.pts[0],meta=fmtDate(p.t,state.tf)+' · R$ '+fmt(p.p)+(d.pts[1]?' → R$ '+fmt(d.pts[1].p):'');
+        return '<div class="draw-row'+(i===state.selDraw?' sel':'')+'" data-draw="'+i+'" role="button" tabindex="0" aria-pressed="'+(i===state.selDraw)+'">'+
+          '<span style="flex:1;min-width:0">'+(DRAW_LABEL[d.type]||d.type)+'<span class="meta">'+meta+'</span></span>'+
+          '<button class="draw-del" data-del="'+i+'" title="Apagar este desenho" aria-label="Apagar '+(DRAW_LABEL[d.type]||d.type)+'">'+icon('clear')+'</button></div>';
+      }).join('')
+      :'<div class="empty">Nenhum desenho em '+state.ticker+' · '+tfLabel+'.<br>Escolha uma ferramenta na barra à esquerda e toque no gráfico.</div>')+
+      '<div class="panel-actions">'+
+        '<button class="pbtn" id="undoBtn2"'+(state.undoStack.length?'':' disabled')+'>Desfazer</button>'+
+        '<button class="pbtn danger" id="delSel"'+(state.selDraw>=0?'':' disabled')+'>Apagar selecionado</button>'+
+      '</div>'+
+      (state.confirmClear&&nd
+        ?'<div class="confirm-box">Limpar os <b>'+nd+' desenho(s)</b> de <b>'+state.ticker+' · '+tfLabel+'</b>?<br>Desenhos de outros papéis/TFs não são apagados.'+
+          '<div class="panel-actions"><button class="pbtn" id="cancelClear">Cancelar</button>'+
+          '<button class="pbtn confirm" id="doClear">Limpar tudo</button></div></div>'
+        :'<div class="panel-actions"><button class="pbtn danger" id="askClear"'+(nd?'':' disabled')+'>Limpar desenhos deste gráfico…</button></div>');
+    panel.querySelectorAll('[data-draw]').forEach(el=>{
+      const pick=()=>{state.selDraw=+el.dataset.draw;buildControls();draw();};
+      el.onclick=pick;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};});
+    panel.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();deleteDrawing(+b.dataset.del);});
+    const u=$('undoBtn2');if(u)u.onclick=()=>undoDraw();
+    const ds=$('delSel');if(ds)ds.onclick=()=>deleteDrawing(state.selDraw);
+    const ask=$('askClear');if(ask)ask.onclick=()=>{state.confirmClear=true;buildControls();};
+    const cc=$('cancelClear');if(cc)cc.onclick=()=>{state.confirmClear=false;buildControls();};
+    const dc=$('doClear');if(dc)dc.onclick=()=>clearDrawings();
+  }
+  const pc=$('panelClose');if(pc)pc.onclick=()=>closePanel();
+  panel.onclick=e=>e.stopPropagation();
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closePanel();state.pending=null;draw();}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undoDraw();}
+  else if((e.key==='Delete'||e.key==='Backspace')&&state.selDraw>=0&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))deleteDrawing(state.selDraw);
+});
 /* busca */
 let selIdx=0,curResults=[];
 function hideResults(){$('results').hidden=true;}
@@ -392,7 +518,8 @@ $('search').addEventListener('keydown',e=>{
   else if(e.key==='Enter'&&curResults[selIdx])selectTicker(curResults[selIdx].t);
   else if(e.key==='Escape')hideResults();});
 $('clearSearch').onclick=()=>{$('search').value='';$('search').focus();search('');};
-document.addEventListener('click',e=>{if(!e.target.closest('.search'))hideResults();});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))hideResults();
+  if(state.panel&&!e.target.closest('#toolrail'))closePanel();});
 new ResizeObserver(resize).observe($('wrap'));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
