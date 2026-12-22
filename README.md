@@ -102,7 +102,7 @@ sonoro de entrada.
   app** no topo (usa `beforeinstallprompt` quando o navegador oferece;
   senão mostra a instrução curta do menu/Compartilhar, sem `alert()`).
   Compartilha o `sw.js` com o laboratório (cache versionado
-  `lab-backtest-v8`, stale-while-revalidate): após a primeira visita a
+  `lab-backtest-v13`, stale-while-revalidate): após a primeira visita a
   matriz abre **offline**, e as fontes Inter/JetBrains Mono ficam em cache
   próprio com fallback para fontes do sistema.
 - **UI/UX mobile-first (22/12/2026)**: alvos de toque ≥48px, chips de
@@ -191,17 +191,36 @@ Busca de papel com autocomplete sobre o catálogo de 64 papéis da matriz;
 59 têm dados reais em `data-pro/<PAPEL>.json` (snapshot gerado por
 `scripts/build_prototipo_grafico.py`) e 5 renomeados na B3 (AURO3, ELET3,
 ELET6, EMBR3, CCRO3) aparecem como "sem dados neste protótipo", sem número
-inventado. Barra vertical fina à esquerda, estilo terminal profissional
-(inspirada na organização da RocketTrader, sem copiar marca/assets):
-ferramentas de desenho com ícones (cursor, mãozinha para arrastar o gráfico,
-linha de tendência, horizontal, retângulo, Fibonacci, borracha). Com cursor
-ou mãozinha, tocar/clicar num desenho seleciona e arrasta o elemento inteiro;
-as alças âmbar nas ancoragens movem/redimensionam cada ponta (horizontal move
-no preço), com persistência por papel+TF e desfazer cobrindo o movimento, ícone **Indicadores** abrindo painel ao
-lado da barra com grupos ligáveis (EMA 8/21/80, SMA 21/200, Bollinger 20/2,
-VWAP intradiário, volume e painel inferior RSI 14 ou MACD) e gerenciador
-**Meus desenhos** com contador, lista selecionável, apagar item/selecionado,
-desfazer (botão e Ctrl+Z) e limpar só o papel+TF atual com confirmação
-inline. Desenhos salvos por papel+TF no aparelho. Topbar compacta com
-busca, TFs, último preço/variação e selo de delay. Sem boleta/ordem:
-é estudo gráfico.
+inventado. Organização de mesa de componentes estilo terminal profissional
+(inspirada na organização da RocketTrader, sem copiar marca/assets), com o
+**gráfico dominante**: topbar fina azul-marinho com voltar, seletor de lista
+("Mercado ▾": Destaques/setores), "+ Adicionar", botão Componentes, busca com
+autocomplete, selo laranja permanente **DELAY ~15 MIN** e ajuda. A lista de
+papéis é uma **gaveta sobreposta** (não rouba coluna do gráfico): cards com
+ticker, setor, último preço e variação do dia reais do snapshot, carregados
+sob demanda só da lista visível ("sem dados" nos 5 renomeados, sem número
+inventado); clicar sincroniza o gráfico. Cabeçalho do gráfico com abas de
+papéis recentes (+ busca), TFs 15m/30m/60m/1D/1S, tipo de candle
+sólido/vazado, sino informativo (alerta exigiria cotação ao vivo), olho que
+oculta/mostra desenhos, **ƒ+ Indicadores** e maximizar (tela cheia). Barra de
+ferramentas vertical bem estreita (~38px) só com ícones: cursor, mãozinha,
+tendência, horizontal, retângulo, Fibonacci, borracha, indicadores, meus
+desenhos, desfazer, olho, limpar e engrenagem de ajustes no pé (grade, marca
+d'água, volume, candle vazado, reset de escala). Gráfico azul-marinho
+`#0A1628`, candles claros/azuis, volume translúcido no rodapé, escala
+estreita à direita com tag laranja do último preço e linha pontilhada, OHLC
+colorido no canto, marca d'água ticker+TF. Com cursor ou mãozinha,
+tocar/clicar num desenho seleciona e arrasta o elemento inteiro; as alças nas
+ancoragens movem/redimensionam cada ponta (horizontal move no preço), com
+persistência por papel+TF (`localStorage grafico-pro:PAPEL:TF`), desfazer
+(botão e Ctrl+Z), gerenciador **Meus desenhos** com contador/lista/apagar e
+limpar só o papel+TF atual com confirmação inline. Painel direito compacto e
+recolhível com abas Posição/Book/Negócios/Ordens (visuais: sem cotação ao
+vivo, nada inventado), card "Sem posição — protótipo sem ordem real", resumo
+OHLC/variação/volume do último candle real, quantidade com stepper e chips
+100/200/300, total estimado calculado e botões CM/VM/Zerar/Cancelar
+**desativados na prática**: clicar só mostra o aviso "sem ordem real neste
+protótipo" (rotulado SIMULAÇÃO · SEM ORDEM, resultado zerado e declarado).
+Barra inferior fina com status/horários do snapshot. No celular: abas
+Gráfico/Lista/Boleta, alvos ≥44px, TFs roláveis, busca em linha própria,
+`100dvh` e safe-area. Atalho Ctrl+K abre a busca.
