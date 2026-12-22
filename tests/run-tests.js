@@ -245,4 +245,78 @@ if (fs.existsSync(dataPath)) {
   console.log('aviso: data/index.json ausente, teste de snapshot pulado');
 }
 
+
+test('gráfico pro: padrões, pool Fibonacci e ferramentas clássicas', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  const tools = html.match(/\/\*DRAW-TOOLS-START\*\/([\s\S]*?)\/\*DRAW-TOOLS-END\*\//)[1];
+  const geo = html.slice(html.indexOf('const FIB_DEFAULT_LEVELS'),
+    html.indexOf('function drawDrawings(){'));
+  const sandbox = {
+    ICONS: {}, console,
+    geom: { plotW: 900, priceH: 500, Y: p => 500 - (p - 80) * 8 },
+    ptXY: p => ({ x: (p.t - T0) / DAY * 40, y: 500 - (p.p - 80) * 8 }),
+    fmt: (v, d = 2) => Number(v).toFixed(d),
+    idxOfTime: t => Math.round((t - T0) / DAY)
+  };
+  const vm = require('vm');
+  vm.createContext(sandbox);
+  vm.runInContext(tools + '\n' + geo +
+    '\nthis.__x={TOOL_DEFS,TOOL_CATS,patternInfo,fibGeometry,fibConfig,drawingSegments,anchorPts};',
+    sandbox);
+  const X = sandbox.__x;
+  const cats = X.TOOL_CATS.map(c => c[0]);
+  assert.strictEqual(cats.join(','), 'cursorCat,lines,fib,patterns,shapes,annotate');
+  const fibIds = X.TOOL_CATS.find(c => c[0] === 'fib')[2];
+  assert.strictEqual(fibIds.join(','), 'fib,fib_ext,fib_expansion,fib_trend,fib_fan,fib_arcs,fib_circles,fib_time,fib_channel');
+  const patIds = X.TOOL_CATS.find(c => c[0] === 'patterns')[2];
+  assert.strictEqual(patIds.length, 14);
+  ['angle', 'cross', 'brush', 'highlighter', 'arrow_up', 'arrow_down',
+   'path', 'curve', 'extended', 'triangle'].forEach(id =>
+    assert.ok(X.TOOL_DEFS[id], 'faltou ferramenta ' + id));
+  const P = (i, price) => ({ t: T0 + i * DAY, p: price });
+  const samples = {
+    pat_hs: [P(0, 105), P(2, 115), P(4, 106), P(0, 100), P(5, 100)],
+    pat_ihs: [P(0, 95), P(2, 85), P(4, 94), P(0, 100), P(5, 100)],
+    pat_double_top: [P(0, 95), P(1, 110), P(2, 100), P(3, 110)],
+    pat_double_bottom: [P(0, 105), P(1, 90), P(2, 100), P(3, 90)],
+    pat_tri_asc: [P(0, 92), P(1, 110), P(2, 98), P(4, 110)],
+    pat_tri_desc: [P(0, 108), P(1, 90), P(2, 102), P(4, 90)],
+    pat_tri_sym: [P(0, 112), P(1, 88), P(2, 106), P(3, 94)],
+    pat_wedge_up: [P(0, 90), P(1, 102), P(2, 98), P(3, 106)],
+    pat_wedge_down: [P(0, 110), P(1, 98), P(2, 102), P(3, 94)],
+    pat_flag: [P(0, 90), P(2, 110), P(4, 108), P(4, 102)],
+    pat_pennant: [P(0, 90), P(2, 110), P(4, 108), P(4, 102)],
+    pat_rect: [P(0, 95), P(4, 105)],
+    pat_channel: [P(0, 95), P(4, 105), P(0, 102)],
+    pat_cup: [P(0, 110), P(2, 92), P(4, 110), P(5, 104), P(6, 110)]
+  };
+  patIds.forEach(id => {
+    const d = { type: id, pts: samples[id] };
+    assert.strictEqual(d.pts.length, X.TOOL_DEFS[id].points, id + ' pontos');
+    const info = X.patternInfo(d);
+    assert.ok(info.segs.length >= 2, id + ' sem geometria');
+    assert.ok(info.labels.some(l => /não é previsão|Amplitude|Largura|Resistência|Borda/.test(l.text)),
+      id + ' sem alvo/amplitude rotulado');
+    info.segs.forEach(sg => [sg.a, sg.b].forEach(q =>
+      assert.ok(isFinite(q.x) && isFinite(q.y), id + ' coordenada não finita')));
+    assert.ok(X.drawingSegments(d).length >= 2, id + ' sem hit-test');
+    assert.strictEqual(X.anchorPts(d).length, d.pts.length, id + ' alças');
+  });
+  fibIds.forEach(id => {
+    const n = X.TOOL_DEFS[id].points;
+    const d = { type: id, pts: [P(0, 90), P(5, 110), P(7, 100)].slice(0, n) };
+    const g = X.fibGeometry(d);
+    assert.ok(g.segs.length >= 3, id + ' sem linhas');
+    assert.ok(g.labels.length >= 3, id + ' sem rótulos');
+    g.segs.forEach(sg => [sg.a, sg.b].forEach(q =>
+      assert.ok(isFinite(q.x) && isFinite(q.y), id + ' coordenada não finita')));
+    const cfg = X.fibConfig(d);
+    assert.ok(cfg.levels.length >= 5 && cfg.showPrice && cfg.showPct, id + ' config');
+    const custom = { ...d, config: { levels: [{ v: 0.5, on: true, color: '#ffffff' },
+      { v: 0.618, on: false, color: '#000000' }], showPrice: false, showPct: true, extend: true } };
+    assert.strictEqual(X.fibGeometry(custom).labels.length, 1, id + ' nível oculto');
+  });
+  assert.ok(!/\b(alert|confirm|prompt)\s*\(/.test(html), 'alert/confirm/prompt proibido');
+});
+
 console.log('\n' + passed + ' testes passaram.');

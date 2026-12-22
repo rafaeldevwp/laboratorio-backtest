@@ -250,3 +250,19 @@ vertical, canal paralelo, elipse, seta), replay barra a barra do histórico
 real, contagem estimada para o fechamento do candle, Pivot Points e VWAP
 ancorada. Fundamentos, eventos, alertas, multigráfico e análise por IA são
 declarados indisponíveis — sem dado, sem simulação.
+
+Ferramentas de desenho agrupadas por categoria na barra esquerda, estilo
+Investing/TradingView, com menu flyout, ícones SVG e dica de uso na tela:
+**Padrões** desenháveis por pontos clicados e arrastáveis com alças
+(ombro-cabeça-ombro e invertido, topo/fundo duplo, triângulos
+ascendente/descendente/simétrico, cunhas de alta/baixa, bandeira, flâmula,
+retângulo de consolidação, canal e xícara com alça), com nome, pontos,
+pescoço/suporte/resistência e alvo apenas geométrico rotulado
+"não é previsão"; **pool Fibonacci** completo (retração, extensão, expansão,
+retração baseada em tendência, leque, arcos, círculos, zonas de tempo e
+canal), com níveis configuráveis no painel Meus desenhos (mostrar/ocultar,
+valor, cor, preço/%, estender linhas, adicionar nível e restaurar padrão);
+e clássicas que faltavam (linha estendida, ângulo, cruz, triângulo, caminho
+multiponto, curva, pincel/lápis livre, marcador/destaque e setas para
+cima/baixo). Tudo persiste por papel+TF no aparelho, com desfazer, lista,
+apagar e ímã de OHLC ao criar/mover.
