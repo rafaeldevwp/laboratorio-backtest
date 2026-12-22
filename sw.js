@@ -1,9 +1,10 @@
 /* Service worker: app shell em cache; dados com stale-while-revalidate. */
-var CACHE = 'lab-backtest-v3';
+var CACHE = 'lab-backtest-v4';
 var SHELL = [
   '.', 'index.html', 'css/style.css', 'manifest.json',
   'js/indicators.js', 'js/strategies.js', 'js/engine.js',
-  'js/profit.js', 'js/visuals.js', 'js/app.js', 'icons/icon.svg'
+  'js/profit.js', 'js/visuals.js', 'js/app.js', 'icons/icon.svg',
+  'matriz-calor-quant.html'
 ];
 
 self.addEventListener('install', function (e) {

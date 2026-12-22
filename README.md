@@ -74,6 +74,32 @@ python3 -m http.server 8000
 - **Exportação para o Profit** (NTSL) da estratégia selecionada, com os
   parâmetros usados. Código gerado, **não compilado**: testar em simulação.
 
+## Matriz de Calor Quant v2 (`matriz-calor-quant.html`)
+
+Página única autocontida, ligada a partir do `index.html`: matriz setorial
+da B3 (8 setores × 8 papéis + destaques) × as 11 estratégias do pool, cada
+linha ordenando os papéis do melhor ao pior, inspetor lateral com sparkline,
+cards e veredito, e terminal em tela cheia estilo Profit Pro multi-TF
+(1m/5m/15m/60m/diário/semanal) com screening, boleta, log e alerta visual/
+sonoro de entrada.
+
+- **Métricas reais, não inventadas**: geradas por
+  `scripts/build_matriz_calor.py`, que baixa OHLCV do Yahoo Finance
+  (15min ~60d, 60min ~2a, diário ~5a, semanal derivado) e roda as regras de
+  `js/strategies.js` no motor sem lookahead, no melhor TF de cada
+  estratégia. Os trades (R bruto, coeficiente de custo, flag do teste
+  cronológico final de 40%) ficam embutidos no HTML, então o slider de
+  custo/lado recalcula R líquido, R/trade, acerto, OOS e pior trade.
+  Snapshot de 22/12/2026: 59/64 papéis completos; ELET3, ELET6, AURO3,
+  EMBR3 e CCRO3 retornaram 404 na fonte (tickers renomeados na B3) e
+  aparecem como **sem dados**, sem número fabricado.
+- **Terminal é simulação local** a partir do último fechamento real:
+  candles, preços, boleta e ordens são simulados — não é cotação ao vivo
+  nem envia ordem real. Isso está rotulado na própria tela.
+- Regenerar as métricas: `python3 scripts/build_matriz_calor.py`
+  (cache em `/tmp/matriz-calor-cache/`, `--refresh` rebaixa) e reinjetar a
+  saída no HTML.
+
 ## Dados
 
 - `data/` (um arquivo por papel + `index.json` com grupos): snapshot de
@@ -120,7 +146,7 @@ uma rodada do pool inteiro sobre o snapshot real.
 ## Estrutura
 
 ```
-index.html  manifest.json  sw.js
+index.html  matriz-calor-quant.html  manifest.json  sw.js
 css/style.css
 js/indicators.js   indicadores puros
 js/strategies.js   pool + montador por blocos
