@@ -2,7 +2,7 @@
    App shell em cache versionado (stale-while-revalidate: serve o cache e
    atualiza em segundo plano, então a versão nova entra na visita seguinte);
    fontes do Google em cache próprio, para a matriz abrir offline. */
-var CACHE = 'lab-backtest-v16';
+var CACHE = 'lab-backtest-v17';
 var FONT_CACHE = 'lab-fonts-v1';
 var SHELL = [
   '.', 'index.html', 'css/style.css', 'manifest.json',

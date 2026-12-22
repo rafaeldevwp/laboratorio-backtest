@@ -293,6 +293,21 @@ footer#status b{color:var(--txt)}
 @media(max-width:640px){.tool-menu{min-width:min(286px,calc(100vw - 66px))}}
 .compare-tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;font:700 12px Inter,sans-serif;color:#FCD34D}
 .compare-tag button{width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--mut);cursor:pointer}
+.pat-window{border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:9px 10px;font-size:12px;line-height:1.55;color:var(--mut);margin-bottom:8px}
+.pat-window b{color:var(--txt)}
+.pat-item{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--txt);padding:9px 10px;margin-bottom:6px;cursor:pointer;font:inherit;min-height:56px}
+.pat-item:hover{border-color:#2C4470}
+.pat-item.on{border-color:var(--orange);background:#2A1D0A}
+.pat-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.pat-name{font-weight:800;font-size:13px}
+.pat-score{font:800 15px 'JetBrains Mono',monospace;color:#FCD34D;font-variant-numeric:tabular-nums}
+.pat-bar{display:block;height:5px;border-radius:99px;background:#1C2A47;margin:6px 0;overflow:hidden}
+.pat-bar i{display:block;height:100%;background:linear-gradient(90deg,#FF7A00,#FCD34D);border-radius:99px}
+.pat-meta{display:block;color:var(--mut);font-size:11px;line-height:1.55;margin-top:2px}
+.pat-meta b{color:var(--txt)}
+.st-formando{background:#3B2F0B;color:#FCD34D}.st-rompido{background:#064E3B;color:#6EE7B7}.st-invalidado{background:#4C0519;color:#FDA4AF}
+.pat-ico{display:flex;flex:0 0 auto;color:var(--mut)}
+.pat-ico svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body data-mobile="grafico">
@@ -544,7 +559,7 @@ const toolCatOf=id=>(TOOL_CATS.find(c=>c[2].includes(id))||[])[0];
 /*DRAW-TOOLS-END*/
 const state={ticker:'PETR4',tf:'60m',index:null,data:null,bars:[],view:{end:0,count:120},
   cross:-1,tool:'cursor',indInstances:[],configUid:null,panelPos:null,strat:{id:null,mode:'off',cost:0.10,paramsById:{},lines:null},drawings:[],pending:null,
-  cache:{},generatedAt:null,panel:null,selDraw:-1,undoStack:[],confirmClear:false,
+  cache:{},generatedAt:null,patternScan:null,patternManual:false,patternSel:-1,panel:null,selDraw:-1,undoStack:[],confirmClear:false,
   recents:['PETR4','VALE3','ITUB4','WEGE3'],listName:'Destaques',qty:100,rpTab:'posicao',
   hideDrawings:false,showGrid:true,showWatermark:true,candleStyle:'solid',quoteLoading:{},
   chartType:'candles',logScale:false,invertScale:false,showCrosshair:true,showLastPrice:true,
@@ -880,7 +895,7 @@ async function selectTicker(ticker,keepTf){
   document.body.dataset.mobile='grafico';syncMobileTabs();
   const cov=state.index&&state.index.coverage[ticker];
   if(cov&&!Object.values(cov.tfs).some(n=>n>0)){
-    state.bars=[];STRAT_RESULT=null;showMsg('<div><b style="color:var(--amber);font-size:18px">'+ticker+' — sem dados neste protótipo</b><br><br>A fonte (Yahoo Finance) não retornou candles para este ticker, provavelmente renomeado na B3.<br>Nenhum dado foi inventado. Busque outro papel.</div>');
+    state.bars=[];STRAT_RESULT=null;state.patternScan=null;showMsg('<div><b style="color:var(--amber);font-size:18px">'+ticker+' — sem dados neste protótipo</b><br><br>A fonte (Yahoo Finance) não retornou candles para este ticker, provavelmente renomeado na B3.<br>Nenhum dado foi inventado. Busque outro papel.</div>');
     updateStatus();buildControls();draw();return;
   }
   try{
@@ -897,7 +912,7 @@ function applyTf(tf){
   const rows=state.data.series[tf==='1wk'?'1d':tf]||[];
   state.bars=tf==='1wk'?toWeekly(rows):rows.map(r=>({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]||0}));
   state.view={end:state.bars.length,count:Math.min(120,state.bars.length)};
-  state.cross=-1;state.pending=null;state.freehand=null;stopReplay();loadDrawings();computeIndicators();buildControls();
+  state.cross=-1;state.pending=null;state.freehand=null;stopReplay();loadDrawings();computeIndicators();refreshPatternScan();buildControls();
   if(state.compare)setCompare(state.compare.ticker,state.compare.mode);
   if(!state.bars.length)showMsg('<div>Sem candles reais de '+state.ticker+' neste tempo gráfico.</div>');else hideMsg();
   updateStatus();renderRangeBar();draw();
@@ -1740,12 +1755,424 @@ function railBtn(id,label,opts={}){
     (opts.disabled?' disabled':'')+'>'+icon(id)+'<span class="tlabel">'+label+'</span></button>'+
     (opts.badge?'<span class="count-badge">'+opts.badge+'</span>':'')+'</div>';
 }
+/*PATTERN-DETECT-START*/
+/* Identificação automática de padrões (comportamento tipo Investing):
+   analisa só os candles carregados, com pivôs confirmados por k candles à
+   direita. Um padrão só é considerado existente a partir da confirmação do
+   último pivô (sem look-ahead); rompimento/invalidação só contam em
+   fechamentos posteriores a essa confirmação. A nota é qualidade geométrica
+   do desenho, nunca probabilidade de lucro. */
+const PATTERN_NAMES={
+  pat_hs:'Ombro-cabeça-ombro',pat_ihs:'Ombro-cabeça-ombro invertido',
+  pat_double_top:'Topo duplo',pat_double_bottom:'Fundo duplo',
+  pat_tri_asc:'Triângulo ascendente',pat_tri_desc:'Triângulo descendente',
+  pat_tri_sym:'Triângulo simétrico',pat_wedge_up:'Cunha de alta',
+  pat_wedge_down:'Cunha de baixa',pat_flag:'Bandeira',pat_pennant:'Flâmula',
+  pat_rect:'Retângulo / consolidação',pat_channel:'Canal',
+  pat_cup:'Xícara com alça'};
+function detectPatterns(bars,opts){
+  opts=opts||{};
+  const n=bars.length,K=opts.pivotK||3,WIN=opts.window||240;
+  const start=Math.max(0,n-WIN);
+  const empty={patterns:[],windowStart:start,windowEnd:n-1,pivotK:K,atr:0};
+  if(n<40)return empty;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const trs=[];for(let i=Math.max(1,start);i<n;i++){const b=bars[i],p=bars[i-1];
+    trs.push(Math.max(b.h-b.l,Math.abs(b.h-p.c),Math.abs(b.l-p.c)));}
+  const atr=trs.length?trs.reduce((a,b)=>a+b,0)/trs.length:0;
+  if(!(atr>0))return empty;
+  empty.atr=atr;
+  const pt=i=>({t:bars[i].t,p:bars[i].c,i});
+  const ptP=(i,p)=>({t:bars[i].t,p,i});
+  /* pivôs fractais confirmados: extremo contra K candles de cada lado */
+  const raw=[];
+  for(let i=start+K;i<n-K;i++){
+    let isH=true,isL=true;
+    for(let j=i-K;j<=i+K;j++){if(j===i)continue;
+      if(bars[j].h>bars[i].h)isH=false;
+      if(bars[j].l<bars[i].l)isL=false;}
+    if(isH&&!isL)raw.push({i,kind:'H',p:bars[i].h});
+    else if(isL&&!isH)raw.push({i,kind:'L',p:bars[i].l});
+  }
+  /* alternância mantendo o extremo mais forte */
+  let piv=[];
+  raw.forEach(q=>{const last=piv[piv.length-1];
+    if(last&&last.kind===q.kind){
+      if((q.kind==='H'&&q.p>last.p)||(q.kind==='L'&&q.p<last.p))piv[piv.length-1]=q;
+    }else piv.push(q);});
+  /* remove oscilações menores que 0,3 ATR (ruído) */
+  let changed=true;
+  while(changed&&piv.length>2){changed=false;
+    for(let i=1;i<piv.length;i++){
+      if(Math.abs(piv[i].p-piv[i-1].p)<0.3*atr){
+        piv.splice(i-1,2);changed=true;break;}}}
+  /* realterna após a limpeza */
+  const alt=[];piv.forEach(q=>{const last=alt[alt.length-1];
+    if(last&&last.kind===q.kind){
+      if((q.kind==='H'&&q.p>last.p)||(q.kind==='L'&&q.p<last.p))alt[alt.length-1]=q;
+    }else alt.push(q);});
+  piv=alt;
+  const out=[];
+  const recency=endIdx=>15*Math.exp(-Math.max(0,n-1-endIdx)/70);
+  const lineAt=(a,b,i)=>b.i===a.i?a.p:a.p+(b.p-a.p)*(i-a.i)/(b.i-a.i);
+  function statusOf(dir,boundaryAt,invalAt,confirmedIdx){
+    for(let i=Math.max(confirmedIdx+1,0);i<n;i++){
+      const c=bars[i].c;
+      if(dir>0){if(c>boundaryAt(i)+0.08*atr)return'rompido';
+        if(invalAt&&c<invalAt(i)-0.08*atr)return'invalidado';}
+      else if(dir<0){if(c<boundaryAt(i)-0.08*atr)return'rompido';
+        if(invalAt&&c>invalAt(i)+0.08*atr)return'invalidado';}
+      else{const bb=boundaryAt(i);
+        if(c>bb[0]+0.08*atr||c<bb[1]-0.08*atr)return'rompido';}
+    }
+    return'formando';
+  }
+  function add(type,pts,score,dir,boundaryLabel,boundary,target,confirmedIdx,reason,statusFn){
+    const startIdx=Math.min(...pts.map(p=>p.i)),endIdx=Math.max(...pts.map(p=>p.i));
+    if(endIdx-startIdx<6||n-1-endIdx>150)return;
+    score=Math.round(clamp(score+recency(endIdx),0,100));
+    if(score<58)return;
+    const status=statusFn?statusFn():statusOf(dir,()=>boundary,null,confirmedIdx);
+    out.push({type,name:PATTERN_NAMES[type],pts:pts.map(p=>({t:p.t,p:p.p,i:p.i})),
+      score,dir,boundaryLabel,boundary,target,status,startIdx,endIdx,
+      confirmedIdx,reason});
+  }
+  const seq=(i,kinds)=>{const s=piv.slice(i,i+kinds.length);
+    return s.length===kinds.length&&s.every((q,j)=>q.kind===kinds[j])?s:null;};
+  /* ---- ombro-cabeça-ombro e invertido, xícara (5 pivôs) ---- */
+  for(let i=0;i<piv.length;i++){
+    let s=seq(i,'HLHLH'.split(''));
+    if(s){
+      const[ls,n1,head,n2,rs]=s;
+      const neckHead=lineAt(n1,n2,head.i),height=head.p-neckHead;
+      const shoulderDiff=Math.abs(ls.p-rs.p);
+      if(height>=1.2*atr&&head.p>Math.max(ls.p,rs.p)+0.45*atr&&
+         shoulderDiff<=0.4*height&&ls.p>n1.p&&rs.p>n2.p&&rs.i-ls.i>=14){
+        const neckEnd=lineAt(n1,n2,rs.i),target=neckEnd-height;
+        const score=46+18*(1-shoulderDiff/(0.4*height))+
+          10*clamp(height/(3*atr),0,1)+
+          8*(1-clamp(Math.abs((head.i-ls.i)-(rs.i-head.i))/Math.max(1,rs.i-ls.i),0,1));
+        add('pat_hs',[ptP(ls.i,ls.p),ptP(head.i,head.p),ptP(rs.i,rs.p),
+          ptP(n1.i,n1.p),ptP(n2.i,n2.p)],score,-1,'Pescoço',neckEnd,target,
+          rs.i+K,'cabeça acima dos ombros, ombros parecidos',
+          ()=>statusOf(-1,x=>lineAt(n1,n2,x),()=>Math.max(ls.p,rs.p),rs.i+K));
+      }
+    }
+    s=seq(i,'LHLHL'.split(''));
+    if(s){
+      const[ls,n1,head,n2,rs]=s;
+      const neckHead=lineAt(n1,n2,head.i),depth=neckHead-head.p;
+      const shoulderDiff=Math.abs(ls.p-rs.p);
+      if(depth>=1.2*atr&&head.p<Math.min(ls.p,rs.p)-0.45*atr&&
+         shoulderDiff<=0.4*depth&&ls.p<n1.p&&rs.p<n2.p&&rs.i-ls.i>=14){
+        const neckEnd=lineAt(n1,n2,rs.i),target=neckEnd+depth;
+        const score=46+18*(1-shoulderDiff/(0.4*depth))+
+          10*clamp(depth/(3*atr),0,1)+
+          8*(1-clamp(Math.abs((head.i-ls.i)-(rs.i-head.i))/Math.max(1,rs.i-ls.i),0,1));
+        add('pat_ihs',[ptP(ls.i,ls.p),ptP(head.i,head.p),ptP(rs.i,rs.p),
+          ptP(n1.i,n1.p),ptP(n2.i,n2.p)],score,1,'Pescoço',neckEnd,target,
+          rs.i+K,'cabeça abaixo dos ombros, ombros parecidos',
+          ()=>statusOf(1,x=>lineAt(n1,n2,x),()=>Math.min(ls.p,rs.p),rs.i+K));
+      }
+    }
+    /* xícara com alça aproximada: borda, fundo, borda, alça, fim da alça */
+    s=seq(i,'HLHLH'.split(''));
+    if(s){
+      const[rimL,bot,rimR,handle,endH]=s;
+      const rim=(rimL.p+rimR.p)/2,depth=rim-bot.p;
+      const handleDepth=rimR.p-handle.p,dur=endH.i-rimL.i;
+      if(dur>=35&&depth>=2*atr&&Math.abs(rimL.p-rimR.p)<=0.3*depth&&
+         handleDepth>0&&handleDepth<=0.42*depth&&endH.p>=rim-0.25*depth&&
+         bot.i-rimL.i>=10&&rimR.i-bot.i>=10){
+        /* fundo arredondado: miolo da xícara fica bem abaixo da borda */
+        const mid0=rimL.i+Math.floor((rimR.i-rimL.i)*0.3),
+          mid1=rimL.i+Math.ceil((rimR.i-rimL.i)*0.7);
+        let sum=0,cnt=0;for(let j=mid0;j<=mid1;j++){sum+=bars[j].c;cnt++;}
+        const rounded=cnt?clamp((rim-sum/cnt)/depth,0,1):0;
+        if(rounded>=0.45){
+          const score=54+16*rounded+12*(1-Math.abs(rimL.p-rimR.p)/(0.3*depth))+
+            10*(1-handleDepth/(0.42*depth));
+          add('pat_cup',[ptP(rimL.i,rimL.p),ptP(bot.i,bot.p),ptP(rimR.i,rimR.p),
+            ptP(handle.i,handle.p),ptP(endH.i,endH.p)],score,1,'Borda',rim,
+            rim+depth,endH.i+K,'bordas parecidas, fundo arredondado, alça rasa',
+            ()=>statusOf(1,()=>rim,()=>handle.p,endH.i+K));
+        }
+      }
+    }
+  }
+  /* ---- topo/fundo duplo (3 pivôs) ---- */
+  for(let i=0;i<piv.length;i++){
+    let s=seq(i,['H','L','H']);
+    if(s){const[t1,valley,t2]=s,height=(t1.p+t2.p)/2-valley.p;
+      if(height>=1.1*atr&&Math.abs(t1.p-t2.p)<=0.35*height&&t2.i-t1.i>=8){
+        const before=piv[i-1]&&piv[i-1].kind==='L'?piv[i-1]:{i:t1.i,p:valley.p};
+        const score=48+18*(1-Math.abs(t1.p-t2.p)/(0.35*height))+
+          10*clamp(height/(3*atr),0,1);
+        add('pat_double_top',[ptP(before.i,before.p),ptP(t1.i,t1.p),
+          ptP(valley.i,valley.p),ptP(t2.i,t2.p)],score,-1,'Suporte',valley.p,
+          valley.p-height,t2.i+K,'dois topos na mesma altura',
+          ()=>statusOf(-1,()=>valley.p,()=>Math.max(t1.p,t2.p)+0.2*atr,t2.i+K));
+      }}
+    s=seq(i,['L','H','L']);
+    if(s){const[b1,peak,b2]=s,height=peak.p-(b1.p+b2.p)/2;
+      if(height>=1.1*atr&&Math.abs(b1.p-b2.p)<=0.35*height&&b2.i-b1.i>=8){
+        const before=piv[i-1]&&piv[i-1].kind==='H'?piv[i-1]:{i:b1.i,p:peak.p};
+        const score=48+18*(1-Math.abs(b1.p-b2.p)/(0.35*height))+
+          10*clamp(height/(3*atr),0,1);
+        add('pat_double_bottom',[ptP(before.i,before.p),ptP(b1.i,b1.p),
+          ptP(peak.i,peak.p),ptP(b2.i,b2.p)],score,1,'Resistência',peak.p,
+          peak.p+height,b2.i+K,'dois fundos na mesma altura',
+          ()=>statusOf(1,()=>peak.p,()=>Math.min(b1.p,b2.p)-0.2*atr,b2.i+K));
+      }}
+  }
+  /* ---- triângulos e cunhas (2 topos + 2 fundos) ---- */
+  for(let i=0;i+3<piv.length;i++){
+    const s=piv.slice(i,i+4);
+    const highs=s.filter(q=>q.kind==='H'),lows=s.filter(q=>q.kind==='L');
+    if(highs.length!==2||lows.length!==2)continue;
+    const[h1,h2]=highs,[l1,l2]=lows;
+    const x0=Math.max(h1.i,l1.i),x1=Math.min(h2.i,l2.i);
+    if(x1-x0<6)continue;
+    const topSlope=(h2.p-h1.p)/(h2.i-h1.i)/atr;   /* ATR por candle */
+    const botSlope=(l2.p-l1.p)/(l2.i-l1.i)/atr;
+    const w0=lineAt(h1,h2,x0)-lineAt(l1,l2,x0);
+    const w1=lineAt(h1,h2,x1)-lineAt(l1,l2,x1);
+    if(w0<1.2*atr||w1<=0||w1>0.92*w0)continue;   /* precisa convergir */
+    const shrink=1-w1/w0,mid=(lineAt(h1,h2,x1)+lineAt(l1,l2,x1))/2;
+    const base=44+22*clamp(shrink/0.6,0,1)+10*clamp(w0/(4*atr),0,1);
+    const flat=v=>Math.abs(v)<=0.035,up=v=>v>0.035,down=v=>v<-0.035;
+    const endI=Math.max(h2.i,l2.i);
+    if(flat(topSlope)&&up(botSlope)){
+      const res=(h1.p+h2.p)/2;
+      add('pat_tri_asc',[ptP(l1.i,l1.p),ptP(h1.i,h1.p),ptP(l2.i,l2.p),ptP(h2.i,h2.p)],
+        base+8*(1-Math.abs(topSlope)/0.035),1,'Resistência',res,res+w0,endI+K,
+        'resistência horizontal, fundos subindo',
+        ()=>statusOf(1,()=>res,x=>lineAt(l1,l2,x),endI+K));
+    }else if(flat(botSlope)&&down(topSlope)){
+      const sup=(l1.p+l2.p)/2;
+      add('pat_tri_desc',[ptP(h1.i,h1.p),ptP(l1.i,l1.p),ptP(h2.i,h2.p),ptP(l2.i,l2.p)],
+        base+8*(1-Math.abs(botSlope)/0.035),-1,'Suporte',sup,sup-w0,endI+K,
+        'suporte horizontal, topos caindo',
+        ()=>statusOf(-1,()=>sup,x=>lineAt(h1,h2,x),endI+K));
+    }else if(down(topSlope)&&up(botSlope)){
+      add('pat_tri_sym',[ptP(h1.i,h1.p),ptP(l1.i,l1.p),ptP(h2.i,h2.p),ptP(l2.i,l2.p)],
+        base,0,'Linhas do triângulo',mid,null,endI+K,
+        'topos caindo e fundos subindo, amplitude fechando',
+        ()=>statusOf(0,x=>[lineAt(h1,h2,x),lineAt(l1,l2,x)],null,endI+K));
+    }else if(up(topSlope)&&up(botSlope)&&botSlope>topSlope){
+      add('pat_wedge_up',[ptP(l1.i,l1.p),ptP(h1.i,h1.p),ptP(l2.i,l2.p),ptP(h2.i,h2.p)],
+        base,0,'Linhas da cunha',mid,null,endI+K,
+        'subida convergente (fundos sobem mais que os topos)',
+        ()=>statusOf(0,x=>[lineAt(h1,h2,x),lineAt(l1,l2,x)],null,endI+K));
+    }else if(down(topSlope)&&down(botSlope)&&topSlope<botSlope){
+      add('pat_wedge_down',[ptP(h1.i,h1.p),ptP(l1.i,l1.p),ptP(h2.i,h2.p),ptP(l2.i,l2.p)],
+        base,0,'Linhas da cunha',mid,null,endI+K,
+        'queda convergente (topos caem mais que os fundos)',
+        ()=>statusOf(0,x=>[lineAt(h1,h2,x),lineAt(l1,l2,x)],null,endI+K));
+    }
+  }
+  /* ---- bandeira / flâmula: mastro forte + pausa curta ---- */
+  for(let e=start+10;e<n-5;e++){
+    for(const poleLen of[6,10,15,22]){
+      const s0=e-poleLen;if(s0<start)continue;
+      const move=bars[e].c-bars[s0].c;
+      if(Math.abs(move)<4*atr)continue;
+      let path=0;for(let j=s0+1;j<=e;j++)path+=Math.abs(bars[j].c-bars[j-1].c);
+      if(path===0||Math.abs(move)/path<0.72)continue;
+      const dir=move>0?1:-1;
+      for(const consLen of[6,10,16,24]){
+        const c1=e+consLen;if(c1>=n)continue;
+        let hi=-Infinity,lo=Infinity,hiA=-Infinity,loA=Infinity,hiB=-Infinity,loB=Infinity;
+        const half=e+Math.floor(consLen/2);
+        for(let j=e;j<=c1;j++){hi=Math.max(hi,bars[j].h);lo=Math.min(lo,bars[j].l);
+          if(j<=half){hiA=Math.max(hiA,bars[j].h);loA=Math.min(loA,bars[j].l);}
+          else{hiB=Math.max(hiB,bars[j].h);loB=Math.min(loB,bars[j].l);}}
+        const range=hi-lo,retrace=dir>0?(bars[e].c-lo)/move:(hi-bars[e].c)/(-move);
+        if(range>0.45*Math.abs(move)||retrace<0.05||retrace>0.5)continue;
+        const narrowing=(hiB-loB)<0.75*(hiA-loA);
+        const type=narrowing?'pat_pennant':'pat_flag';
+        const boundary=dir>0?hi:lo,target=bars[c1].c+move;
+        const lowStart=dir>0?lo:hi;
+        const score=46+14*clamp(Math.abs(move)/(5*atr),0,1)+
+          12*(1-range/(0.45*Math.abs(move)))+8*(1-retrace/0.5);
+        add(type,[ptP(s0,bars[s0].c),ptP(e,bars[e].c),ptP(e,lowStart),
+          ptP(c1,dir>0?lo:hi)],score,dir,dir>0?'Topo da pausa':'Fundo da pausa',
+          boundary,target,c1,dir>0?'mastro de alta e pausa curta':'mastro de baixa e pausa curta',
+          ()=>statusOf(dir,()=>boundary,()=>dir>0?lo:hi,c1));
+      }
+    }
+  }
+  /* ---- retângulo e canal: janelas recentes com regressão ---- */
+  const quantile=(arr,q)=>{const a=[...arr].sort((x,y)=>x-y);
+    return a[clamp(Math.floor(q*(a.length-1)),0,a.length-1)];};
+  for(const len of[25,35,50,70,100,140]){
+    for(const back of[0,8]){
+      const e=n-1-back,s0=e-len+1;if(s0<start)continue;
+      let sx=0,sy=0,sxx=0,sxy=0;
+      for(let j=s0;j<=e;j++){const x=j-s0,y=bars[j].c;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;}
+      const den=len*sxx-sx*sx;if(!den)continue;
+      const slope=(len*sxy-sx*sy)/den,inter=(sy-slope*sx)/len;
+      const resid=[],highs=[],lows=[];
+      for(let j=s0;j<=e;j++){resid.push(bars[j].c-(inter+slope*(j-s0)));
+        highs.push(bars[j].h);lows.push(bars[j].l);}
+      const sd=Math.sqrt(resid.reduce((a,v)=>a+v*v,0)/len);
+      const top=quantile(highs,0.92),bot=quantile(lows,0.08),range=top-bot;
+      if(range<1.3*atr)continue;
+      const touchesTop=highs.filter(v=>v>=top-0.18*range).length;
+      const touchesBot=lows.filter(v=>v<=bot+0.18*range).length;
+      const drift=Math.abs(slope)*len;
+      if(drift<0.35*range&&sd<0.3*range&&touchesTop>=2&&touchesBot>=2){
+        const score=46+14*(1-drift/(0.35*range))+12*(1-sd/(0.3*range))+
+          6*clamp(Math.min(touchesTop,touchesBot)/5,0,1);
+        add('pat_rect',[ptP(s0,bot),ptP(e,top)],score,0,'Faixa',((top+bot)/2),null,e,
+          'preço preso entre suporte e resistência',
+          ()=>statusOf(0,()=>[top,bot],null,e));
+      }
+      if(drift>=1.6*atr&&sd<0.24*range&&touchesTop>=2&&touchesBot>=2){
+        const dir=slope>0?1:-1;
+        const offHi=quantile(bars.slice(s0,e+1).map((b,j)=>b.h-(inter+slope*j)),0.9);
+        const offLo=quantile(bars.slice(s0,e+1).map((b,j)=>b.l-(inter+slope*j)),0.1);
+        const baseAt=j=>inter+slope*(j-s0)+(dir>0?offLo:offHi);
+        const otherAt=j=>inter+slope*(j-s0)+(dir>0?offHi:offLo);
+        const score=46+14*(1-sd/(0.24*range))+10*clamp(drift/(4*atr),0,1)+
+          6*clamp(Math.min(touchesTop,touchesBot)/5,0,1);
+        add('pat_channel',[ptP(s0,baseAt(s0)),ptP(e,baseAt(e)),ptP(s0,otherAt(s0))],
+          score,dir,dir>0?'Canal de alta':'Canal de baixa',otherAt(e),null,e,
+          dir>0?'topos e fundos subindo em canal':'topos e fundos caindo em canal',
+          ()=>statusOf(0,x=>[Math.max(baseAt(x),otherAt(x)),Math.min(baseAt(x),otherAt(x))],null,e));
+      }
+    }
+  }
+  /* dedupe: mesmo tipo com sobreposição forte fica só o melhor */
+  out.sort((a,b)=>b.score-a.score);
+  const kept=[];
+  for(const cand of out){
+    if(kept.filter(k=>k.type===cand.type).length>=2)continue;
+    const dup=kept.some(k=>{
+      const ov=Math.max(0,Math.min(k.endIdx,cand.endIdx)-Math.max(k.startIdx,cand.startIdx));
+      const uni=Math.max(k.endIdx,cand.endIdx)-Math.min(k.startIdx,cand.startIdx);
+      const ratio=uni>0?ov/uni:0;
+      return k.type===cand.type?ratio>0.45:ratio>0.78;});
+    if(!dup)kept.push(cand);
+    if(kept.length>=10)break;
+  }
+  return{patterns:kept,windowStart:start,windowEnd:n-1,pivotK:K,atr,pivots:piv};
+}
+/*PATTERN-DETECT-END*/
+
+/* ---------- painel Padrões: identificar primeiro, desenhar depois ---------- */
+function computePatternScan(){
+  state.patternScan=state.bars.length?detectPatterns(state.bars):null;
+  state.patternSel=-1;
+  return state.patternScan;
+}
+function refreshPatternScan(){
+  /* troca de papel/TF: recalcula se o painel está aberto; senão invalida */
+  if(state.panel==='patterns')computePatternScan();
+  else{state.patternScan=null;state.patternSel=-1;}
+}
+function openPatterns(){
+  closeMenus();
+  if(state.panel==='patterns'){state.panel=null;buildControls();return;}
+  state.panel='patterns';state.patternManual=false;
+  computePatternScan();
+  buildControls();
+}
+function patternOnChart(p){
+  return state.drawings.findIndex(d=>d.type===p.type&&d.pts.length===p.pts.length&&
+    d.pts.every((q,i)=>q.t===p.pts[i].t&&Math.abs(q.p-p.pts[i].p)<1e-9));
+}
+function applyDetectedPattern(idx){
+  const scan=state.patternScan;if(!scan||!scan.patterns[idx])return;
+  const p=scan.patterns[idx];
+  state.patternSel=idx;
+  let di=patternOnChart(p);
+  if(di<0){
+    pushUndo();
+    state.drawings.push({type:p.type,pts:p.pts.map(q=>({t:q.t,p:q.p})),
+      detected:{score:p.score,status:p.status,ticker:state.ticker,tf:state.tf}});
+    di=state.drawings.length-1;
+    saveDrawings();
+  }
+  state.selDraw=di;state.tool='cursor';state.pending=null;state.freehand=null;
+  state.hideDrawings=false;
+  /* garante o padrão visível sem bagunçar uma vista que já o mostra */
+  const span=p.endIdx-p.startIdx+1;
+  const viewStart=state.view.end-state.view.count;
+  if(p.startIdx<viewStart||p.endIdx>=state.view.end){
+    state.view.count=Math.max(60,Math.min(state.bars.length,span+40));
+    state.view.end=Math.min(state.bars.length,p.endIdx+21);
+    if(state.view.end-state.view.count>p.startIdx)
+      state.view.end=Math.min(state.bars.length,p.startIdx+state.view.count);
+  }
+  buildControls();draw();
+}
+function renderPatternPanel(panel){
+  const tfLabel=(TFS.find(x=>x[0]===state.tf)||[])[1];
+  const scan=state.patternScan||computePatternScan();
+  const manualTools=TOOL_CATS.find(c=>c[0]==='patterns')[2];
+  let html='<button class="panel-close" id="panelClose" aria-label="Fechar padrões">✕</button>'+
+    '<h2>Padrões identificados</h2>'+
+    '<div class="sub"><b>'+state.ticker+' · '+tfLabel+'</b> — identificação automática nos candles reais (delay ~15 min), como no Investing: primeiro o sistema procura, depois você desenha o que quiser.</div>';
+  if(!state.bars.length){
+    html+='<div class="empty">Sem candles reais de '+state.ticker+' neste tempo gráfico — nada para identificar.</div>';
+  }else if(scan){
+    const w0=state.bars[scan.windowStart],w1=state.bars[scan.windowEnd];
+    html+='<div class="pat-window">Janela analisada: últimos <b>'+(scan.windowEnd-scan.windowStart+1)+
+      ' candles</b> ('+fmtDate(w0.t,state.tf)+' → '+fmtDate(w1.t,state.tf)+') · pivôs confirmados com '+
+      scan.pivotK+' candles à direita (sem olhar o futuro). Nota = qualidade geométrica do desenho, <b>não é probabilidade de lucro</b>.</div>';
+    if(scan.patterns.length){
+      html+='<div class="group">'+scan.patterns.length+' padrão(ões) encontrado(s) — toque para desenhar no gráfico</div>'+
+        scan.patterns.map((p,i)=>{
+          const onChart=patternOnChart(p)>=0;
+          const stCls=p.status==='rompido'?'st-rompido':p.status==='invalidado'?'st-invalidado':'st-formando';
+          return '<button class="pat-item'+(i===state.patternSel?' on':'')+'" data-pat="'+i+'" aria-pressed="'+(i===state.patternSel)+'">'+
+            '<span class="pat-top"><span class="pat-name">'+escHtml(p.name)+'</span>'+
+            '<span class="pat-score" title="Qualidade geométrica">'+p.score+'</span></span>'+
+            '<span class="pat-bar"><i style="width:'+p.score+'%"></i></span>'+
+            '<span class="pat-meta"><span class="st-badge '+stCls+'">'+p.status.toUpperCase()+'</span> '+
+            fmtDate(state.bars[p.startIdx].t,state.tf)+' → '+fmtDate(state.bars[p.endIdx].t,state.tf)+
+            ' · '+tfLabel+'</span>'+
+            '<span class="pat-meta">'+escHtml(p.boundaryLabel)+': <b>R$ '+fmt(p.boundary)+'</b>'+
+            (p.target!=null?' · alvo geométrico <b>R$ '+fmt(p.target)+'</b> (não é previsão)':' · sem alvo único (rompimento define)')+
+            '</span>'+
+            '<span class="pat-meta">'+escHtml(p.reason)+(onChart?' · <b>já está no gráfico</b> (arrastável/editável)':'')+'</span>'+
+            '</button>';
+        }).join('');
+    }else{
+      html+='<div class="empty">Nenhum padrão passou no critério geométrico em '+state.ticker+' · '+tfLabel+
+        ' nesta janela. Não forcei resultado: troque o tempo gráfico ou desenhe manualmente abaixo.</div>';
+    }
+  }
+  html+='<div class="panel-actions"><button class="pbtn" id="patRescan">Identificar novamente</button>'+
+    '<button class="pbtn" id="patManualBtn" aria-expanded="'+state.patternManual+'">Desenhar padrão manual</button></div>';
+  if(state.patternManual){
+    html+='<div class="group">Desenhar manualmente (14 padrões)</div>'+
+      manualTools.map(id=>{const d=toolDef(id);
+        return '<button class="ind-item'+(state.tool===id?' on':'')+'" data-manual-pat="'+id+'">'+
+          '<span class="pat-ico">'+icon(d.icon)+'</span>'+escHtml(d.label.replace('Padrão — ',''))+
+          '<span class="st">'+d.points+' pts</span></button>';}).join('');
+  }
+  panel.innerHTML=html;
+  panel.querySelectorAll('[data-pat]').forEach(b=>b.onclick=()=>applyDetectedPattern(+b.dataset.pat));
+  const rs=$('patRescan');if(rs)rs.onclick=()=>{computePatternScan();buildControls();};
+  const mb=$('patManualBtn');if(mb)mb.onclick=()=>{state.patternManual=!state.patternManual;buildControls();};
+  panel.querySelectorAll('[data-manual-pat]').forEach(b=>b.onclick=()=>selectTool(b.dataset.manualPat));
+}
+
 function buildControls(){
   $('tfs').innerHTML=TFS.map(([tf,label])=>'<button data-tf="'+tf+'" class="'+(tf===state.tf?'on':'')+'" aria-pressed="'+(tf===state.tf)+'">'+label+'</button>').join('');
   $('tfs').querySelectorAll('button').forEach(b=>b.onclick=()=>applyTf(b.dataset.tf));
   const rail=$('toolrail'),nd=state.drawings.length;
   rail.innerHTML=
     TOOL_CATS.map(([cat,label,tools])=>{
+      if(cat==='patterns'){
+        const active=state.panel==='patterns'||tools.includes(state.tool);
+        return railBtn('patterns','Padrões — identificar no gráfico atual',
+          {on:active,pressed:state.panel==='patterns',
+           attrs:'data-patterns="1" aria-haspopup="true" aria-expanded="'+(state.panel==='patterns')+'"',
+           badge:state.patternScan&&state.patternScan.patterns.length?state.patternScan.patterns.length:''});
+      }
       const last=tools.includes(state.tool)?state.tool:(state.toolLast[cat]||tools[0]);
       const active=tools.includes(state.tool);
       return railBtn(toolDef(last).icon,label+' — '+toolDef(last).label,{on:active,pressed:active,
@@ -1763,6 +2190,7 @@ function buildControls(){
     railBtn('gear','Ajustes do gráfico',{on:state.panel==='settings',pressed:state.panel==='settings',attrs:'id="gearBtn" aria-haspopup="true" aria-expanded="'+(state.panel==='settings')+'"'})+
     '<div id="sidePanel" hidden></div>';
   rail.querySelectorAll('[data-toolcat]').forEach(b=>b.onclick=e=>{e.stopPropagation();openToolMenu(b);});
+  const patBtn=rail.querySelector('[data-patterns]');if(patBtn)patBtn.onclick=e=>{e.stopPropagation();openPatterns();};
   rail.querySelectorAll('[data-tool]:not([data-toolcat])').forEach(b=>b.onclick=()=>selectTool(b.dataset.tool));
   $('indBtn').onclick=e=>{e.stopPropagation();togglePanel('ind');};
   $('drawBtn').onclick=e=>{e.stopPropagation();togglePanel('draw');};
@@ -2060,6 +2488,7 @@ function renderPanel(){
   }else if(state.panel==='ind'){renderIndPanel(panel);
   }else if(state.panel==='indcfg'){renderIndCfgPanel(panel);
   }else if(state.panel==='strat'){renderStratPanel(panel);
+  }else if(state.panel==='patterns'){renderPatternPanel(panel);
   }else{
     const nd=state.drawings.length,tfLabel=(TFS.find(x=>x[0]===state.tf)||[])[1];
     panel.innerHTML='<button class="panel-close" id="panelClose" aria-label="Fechar desenhos">✕</button>'+

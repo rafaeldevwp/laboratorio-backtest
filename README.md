@@ -102,7 +102,7 @@ sonoro de entrada.
   app** no topo (usa `beforeinstallprompt` quando o navegador oferece;
   senão mostra a instrução curta do menu/Compartilhar, sem `alert()`).
   Compartilha o `sw.js` com o laboratório (cache versionado
-  `lab-backtest-v13`, stale-while-revalidate): após a primeira visita a
+  `lab-backtest-v17`, stale-while-revalidate): após a primeira visita a
   matriz abre **offline**, e as fontes Inter/JetBrains Mono ficam em cache
   próprio com fallback para fontes do sistema.
 - **UI/UX mobile-first (22/12/2026)**: alvos de toque ≥48px, chips de
@@ -266,3 +266,18 @@ e clássicas que faltavam (linha estendida, ângulo, cruz, triângulo, caminho
 multiponto, curva, pincel/lápis livre, marcador/destaque e setas para
 cima/baixo). Tudo persiste por papel+TF no aparelho, com desfazer, lista,
 apagar e ímã de OHLC ao criar/mover.
+
+**Identificação automática de padrões** (comportamento do Investing): clicar
+no ícone **Padrões** primeiro procura padrões no papel+tempo gráfico atual —
+últimos 240 candles reais, pivôs confirmados com 3 candles à direita (sem
+look-ahead; rompimento/invalidação só contam em fechamentos após a
+confirmação) — e lista os encontrados ordenados por qualidade geométrica
+declarada (não é probabilidade de lucro), com período, status
+formando/rompido/invalidado, pescoço/suporte/resistência e alvo geométrico
+"não é previsão". Detectores: ombro-cabeça-ombro/invertido, topo/fundo duplo,
+triângulos, cunhas, bandeira/flâmula, retângulo/consolidação, canal de
+alta/baixa e xícara com alça aproximada. Tocar num resultado desenha no
+gráfico como desenho normal (arrastável/editável, salvo por papel+TF);
+**Desenhar padrão manual** mantém os 14 padrões por pontos. Se nenhum padrão
+passar no critério, o painel diz isso sem forçar resultado. Recalcula ao
+trocar papel ou tempo gráfico.

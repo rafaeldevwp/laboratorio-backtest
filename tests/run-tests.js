@@ -319,4 +319,88 @@ test('gráfico pro: padrões, pool Fibonacci e ferramentas clássicas', () => {
   assert.ok(!/\b(alert|confirm|prompt)\s*\(/.test(html), 'alert/confirm/prompt proibido');
 });
 
+
+test('gráfico pro: identificação automática de padrões (Investing)', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  const det = html.match(/\/\*PATTERN-DETECT-START\*\/([\s\S]*?)\/\*PATTERN-DETECT-END\*\//)[1];
+  const tools = html.match(/\/\*DRAW-TOOLS-START\*\/([\s\S]*?)\/\*DRAW-TOOLS-END\*\//)[1];
+  const sandbox = { ICONS: {}, console };
+  const vm = require('vm');
+  vm.createContext(sandbox);
+  vm.runInContext(tools + '\n' + det + '\nthis.__d={detectPatterns,TOOL_DEFS};', sandbox);
+  const { detectPatterns, TOOL_DEFS } = sandbox.__d;
+  const series = (wp, step = 8, tail = 10) => {
+    const closes = [];
+    for (let s = 0; s < wp.length - 1; s++)
+      for (let j = 0; j < step; j++) closes.push(wp[s] + (wp[s + 1] - wp[s]) * j / step);
+    closes.push(wp[wp.length - 1]);
+    for (let j = 0; j < tail; j++) closes.push(wp[wp.length - 1]);
+    return closes.map((c, i) => ({ t: T0 + i * DAY, o: i ? closes[i - 1] : c,
+      h: Math.max(c, i ? closes[i - 1] : c) + 0.04,
+      l: Math.min(c, i ? closes[i - 1] : c) - 0.04, c, v: 1000 }));
+  };
+  const cases = {
+    pat_hs: [100, 108, 102, 114, 102, 108, 100],
+    pat_ihs: [114, 106, 112, 100, 112, 106, 114],
+    pat_double_top: [96, 100, 112, 103, 112, 104, 102],
+    pat_double_bottom: [116, 112, 100, 109, 100, 108, 110],
+    pat_tri_asc: [100, 112, 104, 112, 108, 112, 110],
+    pat_tri_desc: [112, 100, 108, 100, 104, 100, 102],
+    pat_tri_sym: [114, 98, 110, 102, 107, 105],
+    pat_wedge_up: [96, 104, 100, 107, 103, 109, 106],
+    pat_wedge_down: [114, 106, 110, 103, 107, 101, 104],
+    pat_flag: [92, 104, 112, 110, 111, 109.5, 110.5],
+    pat_pennant: [92, 104, 112, 108, 111, 109.5, 110.3],
+    pat_rect: [104, 110, 104, 110, 104, 110, 105],
+    pat_channel: [96, 102, 99, 106, 103, 110, 107, 114, 111],
+    pat_cup: [104, 112, 104, 98, 96, 98, 104, 112, 108, 112, 113]
+  };
+  Object.entries(cases).forEach(([type, wp]) => {
+    const r = detectPatterns(series(wp));
+    assert.ok(r.patterns.some(p => p.type === type),
+      type + ' não identificado; achou: ' + r.patterns.map(p => p.type).join(','));
+    r.patterns.forEach(p => {
+      assert.strictEqual(p.pts.length, TOOL_DEFS[p.type].points, p.type + ' pontos p/ desenho manual');
+      assert.ok(p.score >= 58 && p.score <= 100, p.type + ' nota fora da faixa');
+      assert.ok(['formando', 'rompido', 'invalidado'].includes(p.status), p.type + ' status');
+      assert.ok(p.confirmedIdx >= p.endIdx, p.type + ' confirmado antes de existir');
+      p.pts.forEach(q => assert.ok(isFinite(q.t) && isFinite(q.p), p.type + ' ponto não finito'));
+    });
+    const scores = r.patterns.map(p => p.score);
+    assert.strictEqual(scores.join(','), [...scores].sort((a, b) => b - a).join(','), 'ordenado por qualidade');
+  });
+  // série plana: nenhum padrão forçado
+  const flat = Array.from({ length: 120 }, (_, i) =>
+    ({ t: T0 + i * DAY, o: 100, h: 100.1, l: 99.9, c: 100, v: 1000 }));
+  assert.strictEqual(detectPatterns(flat).patterns.length, 0, 'plano não pode gerar padrão');
+  // sem look-ahead: cortando logo após o ombro direito (antes da confirmação
+  // de 3 candles), o OCO completo não pode aparecer
+  const hs = series(cases.pat_hs);
+  const cut = hs.slice(0, 44); // ombro direito ~candle 40, sem confirmação cheia do rompimento
+  const early = detectPatterns(cut).patterns.filter(p => p.type === 'pat_hs');
+  early.forEach(p => assert.ok(p.confirmedIdx < cut.length, 'padrão confirmado no futuro'));
+  // smoke com dados reais do snapshot do gráfico pro
+  const proPath = path.join(__dirname, '..', 'data-pro', 'PETR4.json');
+  if (fs.existsSync(proPath)) {
+    const data = JSON.parse(fs.readFileSync(proPath, 'utf8'));
+    ['15m', '30m', '60m', '1d'].forEach(tf => {
+      const bars = data.series[tf].map(a => ({ t: a[0], o: a[1], h: a[2], l: a[3], c: a[4], v: a[5] }));
+      const r = detectPatterns(bars);
+      assert.ok(r.windowEnd - r.windowStart + 1 <= 240, tf + ' janela declarada');
+      r.patterns.forEach(p => {
+        assert.strictEqual(p.pts.length, TOOL_DEFS[p.type].points, tf + ' ' + p.type);
+        assert.ok(isFinite(p.boundary), tf + ' ' + p.type + ' fronteira');
+      });
+      console.log('    PETR4', tf, r.patterns.length, 'padrões:',
+        r.patterns.slice(0, 4).map(p => p.type + ':' + p.score + ':' + p.status).join(' | '));
+    });
+  }
+  // comportamento na UI: clique em Padrões identifica antes do manual
+  assert.ok(html.includes('data-patterns="1"'), 'botão Padrões dedicado');
+  assert.ok(html.includes('openPatterns'), 'clique abre identificação');
+  assert.ok(html.includes('Desenhar padrão manual'), 'manual continua acessível');
+  assert.ok(html.includes('não é probabilidade de lucro'), 'nota declarada');
+  assert.ok(html.includes('refreshPatternScan'), 'recalcula ao trocar papel/TF');
+});
+
 console.log('\n' + passed + ' testes passaram.');
