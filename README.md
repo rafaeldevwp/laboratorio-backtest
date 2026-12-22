@@ -205,7 +205,7 @@ sólido/vazado, sino informativo (alerta exigiria cotação ao vivo), olho que
 oculta/mostra desenhos, **ƒ+ Indicadores** e maximizar (tela cheia). Barra de
 ferramentas vertical bem estreita (~38px) só com ícones: cursor, mãozinha,
 tendência, horizontal, retângulo, Fibonacci, **medida/régua** (preço, %, candles
-e tempo), **texto/rótulo**, borracha, indicadores, **estratégias**, meus
+e tempo), **texto/rótulo**, borracha, indicadores, meus
 desenhos, desfazer, olho, limpar e engrenagem de ajustes no pé (grade, marca
 d'água, volume, candle vazado, reset de escala). Gráfico azul-marinho
 `#0A1628`, candles claros/azuis, volume translúcido no rodapé, escala
@@ -232,14 +232,10 @@ Donchian, Ichimoku, Parabolic SAR, Supertrend, Volume, ATR, RSI, Estocástico,
 MACD, ADX/DI, OBV, MFI, CCI e Williams %R — várias instâncias de médias,
 engrenagem por indicador (períodos, desvios, fonte de preço, cor, espessura,
 visibilidade, remover, restaurar padrão), painéis inferiores empilháveis e
-configuração persistida no aparelho. **Painel Estratégias**: as 11 do pool do
-LabBacktest + clássicas do Profit (cruzamento de médias, IFR2, MACD, Bollinger,
-Donchian, estocástico, RSI) em modo **Coloração** (pinta candles e marca
-sinal/entrada/saída) ou **Automação paper** (lista entrada/stop/alvo/saída e
-resultado em R com custo declarado, motor sem look-ahead, **sem enviar
-ordem**), com parâmetros configuráveis, status e aviso quando o TF atual foge
-do indicado; stop/alvo da última operação são linhas arrastáveis só
-visualmente, sem alterar regra nem resultado. Organização também espelhada
+configuração persistida no aparelho. **Sem estratégias no gráfico** (removidas
+a pedido do usuário em 22/12/2026: painel, coloração e automação paper saíram
+do Gráfico Pro; o pool continua no Laboratório e na Matriz, para pensar outra
+forma de uso). Organização também espelhada
 do gráfico do Investing.com (sem marca/assets): tipos de gráfico (candles,
 vazados, barras OHLC, linha, área, baseline, Heikin Ashi; Renko/Kagi/Line
 Break/Point & Figure declarados indisponíveis no snapshot), faixas de período

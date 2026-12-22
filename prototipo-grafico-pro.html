@@ -232,7 +232,7 @@ footer#status b{color:var(--txt)}
   #workspaceMenu{left:6px}
 }
 
-/* painéis arrastáveis, config e estratégias */
+/* painéis arrastáveis e configuração */
 #sidePanel{width:320px}
 .panel-head{cursor:grab;touch-action:none;padding-right:36px;user-select:none}
 .panel-head:active{cursor:grabbing}
@@ -246,23 +246,7 @@ footer#status b{color:var(--txt)}
 .ind-active .mini{width:38px;height:38px;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer;font-size:15px}
 .ind-active .mini:hover{background:#1B2A44;color:var(--txt)}
 .ind-active.off{opacity:.45}
-.strat-item{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--txt);padding:9px 10px;margin-bottom:6px;cursor:pointer;font:inherit;min-height:52px}
-.strat-item.on{border-color:var(--acc);background:#10263F}
-.strat-item .nm{font-weight:700;font-size:13px}
-.strat-item .meta{color:var(--mut);font-size:11px;margin-top:3px;line-height:1.45}
-.st-badge{display:inline-block;font:800 9px Inter,sans-serif;letter-spacing:.05em;border-radius:5px;padding:2px 6px;margin-left:6px;vertical-align:2px}
-.st-aprovada{background:#064E3B;color:#6EE7B7}.st-promissora{background:#1E3A5F;color:#7DD3FC}
-.st-experimental{background:#3B2F0B;color:#FCD34D}.st-reprovada{background:#4C0519;color:#FDA4AF}
-.seg{display:flex;gap:6px;margin:8px 0}
-.seg button{flex:1;min-height:42px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);font:700 12px Inter,sans-serif;cursor:pointer;padding:0 4px}
-.seg button.on{color:var(--acc);border-color:var(--acc);background:#10263F}
-.trade-row{border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:5px;font:11px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;line-height:1.55;color:var(--mut)}
-.trade-row b{color:var(--txt)}
 .warn-box{border:1px solid #7A4A00;background:#2A1D05;color:#FFD9A8;border-radius:9px;padding:9px 10px;font-size:12px;line-height:1.5;margin:8px 0}
-.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
-.metric-grid .mc{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px}
-.metric-grid .mc .k{color:var(--mut);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.metric-grid .mc .v{font:700 15px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;margin-top:2px}
 @media(max-width:640px){#sidePanel{width:min(330px,calc(100vw - 60px))}}
 
 #rangeBar{flex:0 0 auto;display:flex;align-items:center;gap:2px;padding:4px 8px;background:var(--panel);border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
@@ -436,9 +420,6 @@ footer#status b{color:var(--txt)}
   </aside>
 </div>
 <footer id="status">Carregando dados reais…</footer>
-<script src="js/indicators.js"></script>
-<script src="js/strategies.js"></script>
-<script src="js/engine.js"></script>
 <script>
 'use strict';
 const TFS=[['15m','15m'],['30m','30m'],['60m','60m'],['1d','1D'],['1wk','1S']];
@@ -462,7 +443,6 @@ bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 
 max:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 measure:'<path d="M4 20L20 4"/><path d="M7 17l2 2M10 14l2 2M13 11l2 2M16 8l2 2"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>',
 text:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
-strat:'<path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/><circle cx="9" cy="13" r="1.6"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',
 camera:'<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7l1.5-2.5h5L16 7"/>',
 ray:'<circle cx="5" cy="19" r="2"/><path d="M6.5 17.5L20 4M14 4h6v6"/>',
@@ -569,7 +549,7 @@ const toolDef=id=>TOOL_DEFS[id]||{label:id,icon:'cursor',points:2};
 const toolCatOf=id=>(TOOL_CATS.find(c=>c[2].includes(id))||[])[0];
 /*DRAW-TOOLS-END*/
 const state={ticker:'PETR4',tf:'60m',index:null,data:null,bars:[],view:{end:0,count:120},
-  cross:-1,tool:'cursor',indInstances:[],configUid:null,panelPos:null,strat:{id:null,mode:'off',cost:0.10,paramsById:{},lines:null},drawings:[],pending:null,
+  cross:-1,tool:'cursor',indInstances:[],configUid:null,panelPos:null,drawings:[],pending:null,
   cache:{},generatedAt:null,patternScan:null,patternManual:false,patternSel:-1,panel:null,selDraw:-1,undoStack:[],confirmClear:false,
   recents:['PETR4','VALE3','ITUB4','WEGE3'],listName:'Destaques',qty:100,rpTab:'posicao',
   hideDrawings:false,showGrid:true,showWatermark:true,candleStyle:'solid',quoteLoading:{},
@@ -784,107 +764,8 @@ let IND_CALC={};
 function computeIndicators(){IND_CALC={};
   state.indInstances.forEach(inst=>{try{IND_CALC[inst.uid]=IND_TYPES[inst.type].calc(state.bars,inst.params,state.tf);}
     catch(e){IND_CALC[inst.uid]={lines:[]};}});
-  runStrategy(false);
 }
 function hasVol(){return state.indInstances.some(x=>x.type==='vol'&&x.visible);}
-
-/* ---------- estratégias: pool LabBacktest + clássicas Profit ---------- */
-const CLASSIC_STRATS=[
- {id:'cl_ema_cross',name:'Cruzamento de médias EMA 9/21 (Profit)',status:'experimental',timeframes:['15m','60m','1d'],
-  description:'Compra no cruzamento da EMA rápida sobre a lenta; venda no cruzamento contrário (opcional). Stop em ATR, alvo em R.',
-  params:[P('fast','EMA rápida',9),P('slow','EMA lenta',21),{k:'permitirVenda',label:'Permitir venda',def:true,type:'bool'},
-    P('stopAtr','Stop (× ATR)',1.5,0.1,0.1,5),P('targetR','Alvo (R)',2,0.1,0,10),P('maxBars','Saída por tempo',40)],
-  signal:(ctx,i,p)=>{const f=ctx.ema(p.fast),s=ctx.ema(p.slow);
-    if(f[i]==null||s[i]==null||f[i-1]==null||s[i-1]==null)return null;
-    if(f[i]>s[i]&&f[i-1]<=s[i-1])return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'cruzamento alta'};
-    if(p.permitirVenda&&f[i]<s[i]&&f[i-1]>=s[i-1])return{side:-1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'cruzamento baixa'};
-    return null;}},
- {id:'cl_ifr2',name:'IFR2 clássico (Profit)',status:'experimental',timeframes:['1d','60m'],
-  description:'Compra com IFR(2) abaixo do limiar acima da média longa; sai acima da média curta ou no alvo.',
-  params:[P('limiar','Limiar IFR2',10),P('maLonga','Média longa',200),P('maCurta','Média curta (saída)',5),
-    P('stopAtr','Stop (× ATR)',2,0.1,0.1,5),P('targetR','Alvo (R, 0=sem)',0,0.1,0,10),P('maxBars','Saída por tempo',15)],
-  signal:(ctx,i,p)=>{const r=ctx.rsi(2)[i],ml=ctx.sma(p.maLonga)[i],b=ctx.bars[i];
-    if(r==null||ml==null||r>=p.limiar||b.c<=ml)return null;
-    return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'IFR2',
-      exitSignal:(c2,j)=>{const m=c2.sma(p.maCurta)[j];return m!=null&&c2.bars[j].c>m;}};}},
- {id:'cl_macd',name:'MACD cruzamento (Profit)',status:'experimental',timeframes:['60m','1d','15m'],
-  description:'Compra quando o MACD cruza o sinal para cima (filtro de tendência opcional); venda espelho opcional.',
-  params:[P('fast','EMA rápida',12),P('slow','EMA lenta',26),P('signal','Sinal',9),
-    {k:'filtroTendencia',label:'Preço acima da EMA200',def:true,type:'bool'},
-    {k:'permitirVenda',label:'Permitir venda',def:false,type:'bool'},
-    P('stopAtr','Stop (× ATR)',1.5,0.1,0.1,5),P('targetR','Alvo (R)',2,0.1,0,10),P('maxBars','Saída por tempo',40)],
-  signal:(ctx,i,p)=>{const m=ctx.macd(p.fast,p.slow,p.signal),b=ctx.bars[i];
-    if(m.line[i]==null||m.signal[i]==null||m.line[i-1]==null||m.signal[i-1]==null)return null;
-    const e200=ctx.ema(200)[i];
-    if(m.line[i]>m.signal[i]&&m.line[i-1]<=m.signal[i-1]&&(!p.filtroTendencia||(e200!=null&&b.c>e200)))
-      return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'MACD alta'};
-    if(p.permitirVenda&&m.line[i]<m.signal[i]&&m.line[i-1]>=m.signal[i-1])
-      return{side:-1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'MACD baixa'};
-    return null;}},
- {id:'cl_bb',name:'Bollinger reversão à média (Profit)',status:'experimental',timeframes:['60m','1d','15m'],
-  description:'Compra ao fechar abaixo da banda inferior; sai ao voltar à média central.',
-  params:[P('period','Período',20),P('mult','Desvios',2,0.1,0.1,5),
-    P('stopAtr','Stop (× ATR)',2,0.1,0.1,5),P('targetR','Alvo (R, 0=sem)',0,0.1,0,10),P('maxBars','Saída por tempo',20)],
-  signal:(ctx,i,p)=>{const bb=ctx.bollinger(p.period,p.mult),b=ctx.bars[i];
-    if(bb.lower[i]==null||b.c>=bb.lower[i])return null;
-    return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'abaixo da banda',
-      exitSignal:(c2,j)=>{const m=c2.bollinger(p.period,p.mult).mid[j];
-        return m!=null&&c2.bars[j].c>=m;}};}},
- {id:'cl_donchian',name:'Donchian breakout (Profit)',status:'experimental',timeframes:['1d','60m'],
-  description:'Compra no rompimento da máxima de N candles; sai na perda da mínima de M candles.',
-  params:[P('period','Máxima de entrada',20),P('exitPeriod','Mínima de saída',10),
-    P('stopAtr','Stop (× ATR)',2,0.1,0.1,5),P('targetR','Alvo (R, 0=sem)',0,0.1,0,10),P('maxBars','Saída por tempo',60)],
-  signal:(ctx,i,p)=>{const hi=ctx.highestPrev(p.period)[i],b=ctx.bars[i];
-    if(hi==null||b.c<=hi)return null;
-    return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'rompimento Donchian',
-      exitSignal:(c2,j)=>{const lo=c2.lowestPrev(p.exitPeriod)[j];
-        return lo!=null&&c2.bars[j].c<lo;}};}},
- {id:'cl_stoch',name:'Estocástico saída de sobrevenda (Profit)',status:'experimental',timeframes:['60m','15m','1d'],
-  description:'Compra quando %K cruza %D para cima saindo da sobrevenda; sai no cruzamento contrário em sobrecompra.',
-  params:[P('limiar','Sobrevenda',20),P('stopAtr','Stop (× ATR)',1.5,0.1,0.1,5),
-    P('targetR','Alvo (R)',2,0.1,0,10),P('maxBars','Saída por tempo',30)],
-  signal:(ctx,i,p)=>{const st=ctx.stoch();
-    if(st.k[i]==null||st.d[i]==null||st.k[i-1]==null||st.d[i-1]==null)return null;
-    if(!(st.k[i]>st.d[i]&&st.k[i-1]<=st.d[i-1]&&st.k[i-1]<=p.limiar+10))return null;
-    return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'estocástico',
-      exitSignal:(c2,j)=>{const s2=c2.stoch();
-        return s2.k[j]!=null&&s2.d[j]!=null&&s2.k[j-1]!=null&&s2.d[j-1]!=null&&
-          s2.k[j]<s2.d[j]&&s2.k[j-1]>=s2.d[j-1]&&s2.k[j]>70;}};}},
- {id:'cl_rsi',name:'RSI reversão (Profit)',status:'experimental',timeframes:['60m','1d','15m'],
-  description:'Compra quando o RSI sai da sobrevenda cruzando o limiar para cima; sai em sobrecompra.',
-  params:[P('period','Período RSI',14),P('limiar','Limiar sobrevenda',30),
-    P('stopAtr','Stop (× ATR)',1.5,0.1,0.1,5),P('targetR','Alvo (R)',2,0.1,0,10),P('maxBars','Saída por tempo',30)],
-  signal:(ctx,i,p)=>{const r=ctx.rsi(p.period);
-    if(r[i]==null||r[i-1]==null||!(r[i-1]<=p.limiar&&r[i]>p.limiar))return null;
-    return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'RSI saindo de sobrevenda',
-      exitSignal:(c2,j)=>{const v=c2.rsi(p.period)[j];return v!=null&&v>=70;}};}}
-];
-function allStrategies(){
-  const pool=(window.LabStrategies&&window.LabStrategies.STRATEGIES)||[];
-  return [...pool.map(s=>({...s,pool:true})),...CLASSIC_STRATS];
-}
-function stratDefaults(s){const o={};(s.params||[]).forEach(p=>o[p.k||p.key]=p.def);return o;}
-function loadStratState(){
-  try{const raw=JSON.parse(localStorage.getItem('grafico-pro:estrategia')||'null');
-    if(raw)state.strat={id:null,mode:'off',cost:0.10,paramsById:{},lines:null,...raw};}catch(e){}
-}
-function saveStratState(){try{localStorage.setItem('grafico-pro:estrategia',JSON.stringify(state.strat));}catch(e){}}
-let STRAT_RESULT=null;
-function runStrategy(rebuild=true){
-  STRAT_RESULT=null;
-  const cfg=state.strat;
-  if(!cfg||cfg.mode==='off'||!cfg.id||!state.bars.length||!window.LabEngine)return;
-  const s=allStrategies().find(x=>x.id===cfg.id);if(!s)return;
-  const params={...stratDefaults(s),...(cfg.paramsById[cfg.id]||{})};
-  try{
-    const res=window.LabEngine.runBacktest(state.bars,s,{params,costPct:cfg.cost});
-    STRAT_RESULT={strategy:s,params,trades:res.trades,metrics:res.metrics};
-    const last=res.trades[res.trades.length-1];
-    if(last&&(!cfg.lines||cfg.lines.tradeKey!==state.ticker+state.tf+last.entryIdx))
-      cfg.lines={stop:last.stop,target:last.target,tradeKey:state.ticker+state.tf+last.entryIdx};
-  }catch(e){STRAT_RESULT={strategy:s,params,trades:[],metrics:null,error:String(e&&e.message||e)};}
-  if(rebuild&&state.panel==='strat')buildControls();
-}
 
 /* ---------- dados ---------- */
 function toWeekly(rows){const out=[];let cur=null,key=null;
@@ -906,14 +787,14 @@ async function selectTicker(ticker,keepTf){
   document.body.dataset.mobile='grafico';syncMobileTabs();
   const cov=state.index&&state.index.coverage[ticker];
   if(cov&&!Object.values(cov.tfs).some(n=>n>0)){
-    state.bars=[];STRAT_RESULT=null;state.patternScan=null;showMsg('<div><b style="color:var(--amber);font-size:18px">'+ticker+' — sem dados neste protótipo</b><br><br>A fonte (Yahoo Finance) não retornou candles para este ticker, provavelmente renomeado na B3.<br>Nenhum dado foi inventado. Busque outro papel.</div>');
+    state.bars=[];state.patternScan=null;showMsg('<div><b style="color:var(--amber);font-size:18px">'+ticker+' — sem dados neste protótipo</b><br><br>A fonte (Yahoo Finance) não retornou candles para este ticker, provavelmente renomeado na B3.<br>Nenhum dado foi inventado. Busque outro papel.</div>');
     updateStatus();buildControls();draw();return;
   }
   try{
     state.data=await loadTicker(ticker);state.generatedAt=state.data.generatedAt;
     applyTf(keepTf?state.tf:state.tf);
   }catch(e){
-    state.bars=[];STRAT_RESULT=null;showMsg('<div><b style="color:var(--amber)">'+ticker+' — sem dados neste protótipo</b><br>Não foi possível carregar o snapshot real deste papel.</div>');
+    state.bars=[];showMsg('<div><b style="color:var(--amber)">'+ticker+' — sem dados neste protótipo</b><br>Não foi possível carregar o snapshot real deste papel.</div>');
     updateStatus();draw();
   }
 }
@@ -1033,10 +914,6 @@ function draw(){
   if(state.showWatermark){ctx.save();ctx.font='800 '+Math.min(64,Math.max(30,plotW/9))+'px Inter,sans-serif';
   ctx.fillStyle='#ffffff0A';ctx.textAlign='center';
   ctx.fillText(state.ticker+' · '+(TFS.find(x=>x[0]===state.tf)||[])[1],plotW/2,priceH*0.55);ctx.restore();}
-  /* candles */
-  const stratColor={};
-  if(STRAT_RESULT&&state.strat.mode==='color')STRAT_RESULT.trades.forEach(t=>{
-    for(let k=t.entryIdx;k<=t.exitIdx;k++)stratColor[k]=t.side;});
   const dispBars=state.chartType==='heikin'?heikinAshi(bars):bars;
   const baseLine=bars[start]?bars[start].c:0;
   if(state.chartType==='line'||state.chartType==='area'||state.chartType==='baseline'){
@@ -1052,7 +929,7 @@ function draw(){
         ctx.beginPath();ctx.moveTo(0,Y(baseLine));ctx.lineTo(plotW,Y(baseLine));ctx.stroke();ctx.setLineDash([]);}}
   }else{
   for(let i=start;i<end;i++){const b=dispBars[i],up=b.c>=b.o;
-    const col=stratColor[i]==null?(up?'#7DD3FC':'#2E7CD6'):(stratColor[i]===1?'#16C784':'#FF3B5C'),x=X(i);
+    const col=up?'#7DD3FC':'#2E7CD6',x=X(i);
     ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(x,Y(b.h));ctx.lineTo(x,Y(b.l));ctx.stroke();
     if(state.chartType==='bars'){
       ctx.beginPath();ctx.moveTo(x-bw/2,Y(b.o));ctx.lineTo(x,Y(b.o));
@@ -1071,7 +948,7 @@ function draw(){
     ctx.moveTo(plotW+1,ly);ctx.lineTo(plotW+9,ly-10);ctx.lineTo(W-1,ly-10);
     ctx.lineTo(W-1,ly+10);ctx.lineTo(plotW+9,ly+10);ctx.closePath();ctx.fill();
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(fmt(last.c),plotW+9+(axisW-10)/2,ly+4);}
-  if(!state.hideDrawings)drawDrawings();drawPatternProjection();drawStrategyMarks();drawSubpanels(plotW,mainH,start,end,X);
+  if(!state.hideDrawings)drawDrawings();drawPatternProjection();drawSubpanels(plotW,mainH,start,end,X);
   /* crosshair */
   const ci=state.cross>=start&&state.cross<end?state.cross:end-1,b=bars[ci];
   if(state.cross>=0&&state.showCrosshair){const x=X(ci);ctx.strokeStyle='#0EA5FF66';ctx.setLineDash([4,4]);
@@ -1145,34 +1022,6 @@ function drawSubpanels(plotW,top,start,end,X){
     ctx.fillStyle='#5B6B84';ctx.fillText(fmt(hi),plotW+6,t+15);
     ctx.fillText(fmt(lo),plotW+6,t+h-6);
   });
-}
-function drawStrategyMarks(){
-  if(!STRAT_RESULT||state.strat.mode==='off')return;
-  const{start,end,X,Y,plotW}=geom;
-  ctx.font='700 11px Inter,sans-serif';ctx.textAlign='center';
-  STRAT_RESULT.trades.forEach(t=>{
-    const mark=(idx,price,txt,color,dy)=>{
-      if(idx<start||idx>=end)return;const x=X(idx),y=Y(price);
-      ctx.fillStyle=color;ctx.beginPath();
-      ctx.moveTo(x,y+dy);ctx.lineTo(x-6,y+dy+(dy<0?-9:9));ctx.lineTo(x+6,y+dy+(dy<0?-9:9));
-      ctx.closePath();ctx.fill();ctx.fillText(txt,x,y+dy+(dy<0?-13:22));};
-    if(state.strat.mode==='color'||state.strat.mode==='paper'){
-      mark(t.signalIdx,state.bars[t.signalIdx].h,'S','#FCD34D',-6);
-      mark(t.entryIdx,t.entry,t.side===1?'C':'V',t.side===1?'#16C784':'#FF3B5C',t.side===1?10:-6);
-      mark(t.exitIdx,t.exit,'✕','#E2E8F0',-6);
-    }
-  });
-  const lines=state.strat.lines;
-  if(lines&&STRAT_RESULT.trades.length){
-    const drawLine=(price,label,color)=>{
-      if(price==null)return;const y=Y(price);if(y<0||y>geom.priceH)return;
-      ctx.strokeStyle=color;ctx.setLineDash([7,4]);ctx.lineWidth=1.6;
-      ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW,y);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle=color;ctx.textAlign='left';
-      ctx.fillText(label+' '+fmt(price)+' (visual, arrastável)',8,y-5);ctx.lineWidth=1;};
-    drawLine(lines.stop,'STOP','#FF3B5C');
-    drawLine(lines.target,'ALVO','#16C784');
-  }
 }
 function ptXY(p){ /* ponto desenho {t,p} -> xy (interpola por tempo) */
   const bars=state.bars;let i=bars.findIndex(b=>b.t>=p.t);if(i<0)i=bars.length-1;
@@ -1643,7 +1492,7 @@ function anchorXY(d,p){const q=ptXY(p);
   return{x:Math.max(8,Math.min(geom.plotW-8,q.x)),y:Math.max(8,Math.min(geom.priceH-8,q.y))};}
 
 /* ---------- interação ---------- */
-const pointers=new Map();let drag=null,pinch=null,dragDraw=null,dragStratLine=null;
+const pointers=new Map();let drag=null,pinch=null,dragDraw=null;
 function evPos(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
 function pointAt(pos){const i=geom.idxAt(pos.x);let p=geom.priceAt(pos.y);
   if(state.magnet){const b=state.bars[i];
@@ -1778,11 +1627,6 @@ cv.addEventListener('pointerdown',e=>{if(!geom)return;cv.setPointerCapture(e.poi
       state.pending.pts=[...confirmed,pt];
     }
     updateToolHint();draw();return;}
-  /* linhas stop/alvo da estratégia: arrastáveis só visualmente */
-  if(STRAT_RESULT&&state.strat.mode!=='off'&&state.strat.lines){
-    for(const k of['stop','target']){const price=state.strat.lines[k];
-      if(price!=null&&Math.abs(pos.y-geom.Y(price))<=tol&&pos.x<=geom.plotW){
-        dragStratLine=k;setCursor(pos);draw();return;}}}
   /* cursor/mãozinha: desenho sob o dedo/mouse é selecionado e arrastado */
   const hit=state.lockDrawings?null:hitDrawing(pos,tol);
   if(hit){
@@ -1802,8 +1646,6 @@ cv.addEventListener('pointermove',e=>{if(!geom)return;const pos=evPos(e);
     const d=Math.hypot(a.x-b.x,a.y-b.y);
     state.view.count=Math.max(20,Math.min(state.bars.length,Math.round(pinch.count*pinch.d/Math.max(d,1))));
     draw();return;}
-  if(dragStratLine){state.strat.lines[dragStratLine]=geom.priceAt(pos.y);
-    state.cross=geom.idxAt(pos.x);draw();return;}
   if(state.freehand){
     if(Math.hypot(pos.x-state.freehand.lastX,pos.y-state.freehand.lastY)>=3){
       state.freehand.pts.push(pointAt(pos));
@@ -1846,7 +1688,6 @@ const endPointer=e=>{pointers.delete(e.pointerId);
       saveDrawings();buildControls();}
     updateToolHint();draw();return;
   }
-  if(dragStratLine){dragStratLine=null;saveStratState();}
   if(dragDraw)finishDragDraw();
   if(drag&&!drag.moved&&(state.tool==='cursor'||state.tool==='hand')&&state.selDraw>=0){
     state.selDraw=-1;buildControls();}
@@ -2445,7 +2286,6 @@ function buildControls(){
     railBtn('erase','Apagar desenho',{on:state.tool==='erase',pressed:state.tool==='erase',attrs:'data-tool="erase"',danger:true})+
     '<div class="sep"></div>'+
     railBtn('ind','Indicadores',{on:state.panel==='ind',pressed:state.panel==='ind',attrs:'id="indBtn" aria-haspopup="true" aria-expanded="'+(state.panel==='ind')+'"',badge:activeIndCount()||''})+
-    railBtn('strat','Estratégias (coloração / automação paper)',{on:state.panel==='strat',pressed:state.panel==='strat',attrs:'id="stratBtn" aria-haspopup="true" aria-expanded="'+(state.panel==='strat')+'"',badge:state.strat.mode!=='off'?'●':''})+
     railBtn('list','Meus desenhos',{on:state.panel==='draw',pressed:state.panel==='draw',attrs:'id="drawBtn" aria-haspopup="true" aria-expanded="'+(state.panel==='draw')+'"',badge:nd||''})+
     railBtn('undo','Desfazer último (Ctrl+Z)',{attrs:'id="undoBtn"',disabled:!state.undoStack.length})+
     railBtn(state.hideDrawings?'eyeOff':'eye',state.hideDrawings?'Mostrar desenhos':'Ocultar desenhos',{on:state.hideDrawings,pressed:state.hideDrawings,attrs:'id="eyeRailBtn"'})+
@@ -2458,7 +2298,6 @@ function buildControls(){
   rail.querySelectorAll('[data-tool]:not([data-toolcat])').forEach(b=>b.onclick=()=>selectTool(b.dataset.tool));
   $('indBtn').onclick=e=>{e.stopPropagation();togglePanel('ind');};
   $('drawBtn').onclick=e=>{e.stopPropagation();togglePanel('draw');};
-  $('stratBtn').onclick=e=>{e.stopPropagation();togglePanel('strat');};
   $('undoBtn').onclick=()=>undoDraw();
   $('eyeRailBtn').onclick=e=>{e.stopPropagation();toggleHideDrawings();};
   $('clearDraw').onclick=e=>{e.stopPropagation();state.panel='draw';state.confirmClear=true;buildControls();};
@@ -2516,7 +2355,7 @@ function syncHead(){
 function togglePanel(name){state.panel=state.panel===name?null:name;if(state.panel!=='draw')state.confirmClear=false;buildControls();}
 function closePanel(){if(state.panel){state.panel=null;state.confirmClear=false;buildControls();}}
 
-/* ---------- painéis: indicadores, configuração, estratégias ---------- */
+/* ---------- painéis: indicadores e configuração ---------- */
 const escHtml=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function renderIndPanel(panel){
   const groups={};
@@ -2581,96 +2420,6 @@ function renderIndCfgPanel(panel){
     saveIndInstances();computeIndicators();buildControls();draw();};
   $('cfgRemove').onclick=()=>{state.indInstances=state.indInstances.filter(x=>x.uid!==inst.uid);
     saveIndInstances();computeIndicators();state.panel='ind';buildControls();draw();};
-}
-function stratParamRows(s,params){
-  return (s.params||[]).map(pr=>{
-    const k=pr.k||pr.key,v=params[k];
-    if(pr.type==='bool'||typeof pr.def==='boolean')
-      return '<div class="cfg-row"><label>'+pr.label+'</label><input type="checkbox" data-sp="'+k+'"'+(v?' checked':'')+'></div>';
-    if(pr.type==='select'||pr.opts){
-      const opts=pr.options||pr.opts;
-      return '<div class="cfg-row"><label>'+pr.label+'</label><select data-sp="'+k+'">'+
-        opts.map(o=>{const val=o.value??o[0],lab=o.label??o[1];
-          return '<option value="'+val+'"'+(String(v)===String(val)?' selected':'')+'>'+lab+'</option>';}).join('')+'</select></div>';}
-    return '<div class="cfg-row"><label>'+pr.label+'</label><input type="number" data-sp="'+k+'" value="'+v+'" step="'+(pr.step||1)+'"></div>';
-  }).join('');
-}
-function renderStratPanel(panel){
-  const cfg=state.strat,all=allStrategies();
-  const sel=all.find(x=>x.id===cfg.id);
-  const tfLabel=(TFS.find(x=>x[0]===state.tf)||[])[1];
-  let html='<button class="panel-close" id="panelClose" aria-label="Fechar estratégias">✕</button>'+
-    '<h2>Estratégias</h2><div class="sub">Pool do LabBacktest + clássicas do Profit, rodando nos candles reais de '+
-    state.ticker+' · '+tfLabel+' (delay ~15 min). <b>Sem ordem real.</b></div>'+
-    '<div class="seg" role="group" aria-label="Modo da estratégia">'+
-    [['off','Desligada'],['color','Coloração'],['paper','Automação paper']].map(([m,l])=>
-      '<button data-mode="'+m+'" class="'+(cfg.mode===m?'on':'')+'" aria-pressed="'+(cfg.mode===m)+'">'+l+'</button>').join('')+'</div>';
-  if(sel&&cfg.mode!=='off'){
-    const params={...stratDefaults(sel),...(cfg.paramsById[sel.id]||{})};
-    const tfOk=(sel.timeframes||[]).includes(state.tf);
-    html+='<div class="group">Selecionada</div>'+
-      '<div class="strat-item on"><div class="nm">'+escHtml(sel.name)+
-      '<span class="st-badge st-'+sel.status+'">'+sel.status.toUpperCase()+'</span></div>'+
-      '<div class="meta">'+escHtml(sel.description||'')+'</div>'+
-      '<div class="meta">TF indicado: '+((sel.timeframes||[]).map(t=>(TFS.find(x=>x[0]===t)||[t,t])[1]).join(', ')||'—')+
-      ' · atual: '+tfLabel+'</div></div>'+
-      (tfOk?'':'<div class="warn-box">⚠ Você está em '+tfLabel+', fora do TF indicado desta estratégia. O resultado abaixo é só exploração neste TF — não é o teste original.</div>')+
-      '<div class="group">Parâmetros</div>'+stratParamRows(sel,params)+
-      '<div class="cfg-row"><label>Custo ida+volta (%)</label><input type="number" id="stratCost" value="'+cfg.cost+'" step="0.01" min="0" max="2"></div>'+
-      '<div class="panel-actions"><button class="pbtn" id="stratReset">Restaurar padrão</button>'+
-      '<button class="pbtn confirm" id="stratApply" style="background:var(--acc);border-color:var(--acc);color:#03263D">Aplicar e rodar</button></div>';
-    if(STRAT_RESULT&&STRAT_RESULT.metrics){
-      const m=STRAT_RESULT.metrics,tr=STRAT_RESULT.trades;
-      html+='<div class="group">Resultado paper neste gráfico</div>'+
-        '<div class="metric-grid">'+
-        '<div class="mc"><div class="k">Operações</div><div class="v">'+m.ops+'</div></div>'+
-        '<div class="mc"><div class="k">R líquido</div><div class="v" style="color:'+(m.netR>=0?'#16C784':'#FF3B5C')+'">'+fmt(m.netR)+'R</div></div>'+
-        '<div class="mc"><div class="k">Acerto</div><div class="v">'+fmt(m.winRate*100,0)+'%</div></div>'+
-        '<div class="mc"><div class="k">Drawdown</div><div class="v">'+fmt(m.maxDrawdownR)+'R</div></div></div>'+
-        '<div class="sub">Sinal no fechamento, entrada na abertura seguinte, stop antes do alvo, gap sai na abertura, custo de '+fmt(cfg.cost)+'% ida+volta. Backtest não é prova; validação é paper daqui pra frente sem mudar a regra.</div>'+
-        (cfg.mode==='paper'
-          ?'<div class="group">Sinais / operações (últimas 20)</div>'+
-            (tr.length?tr.slice(-20).reverse().map(t=>
-              '<div class="trade-row"><b>'+(t.side===1?'COMPRA':'VENDA')+'</b> '+escHtml(t.note||'')+'<br>'+
-              'sinal '+fmtDate(state.bars[t.signalIdx].t,state.tf)+' · entrada R$ '+fmt(t.entry)+
-              '<br>stop '+(t.stop!=null?'R$ '+fmt(t.stop):'sem stop (risco ref.)')+
-              ' · alvo '+(t.target!=null?'R$ '+fmt(t.target):'por sinal/tempo')+
-              '<br>saída R$ '+fmt(t.exit)+' ('+t.reason+') · <b style="color:'+(t.netR>=0?'#16C784':'#FF3B5C')+'">'+fmt(t.netR)+'R</b></div>').join('')
-              :'<div class="empty">Nenhum sinal desta estratégia nos candles carregados de '+state.ticker+' · '+tfLabel+'.</div>')
-          :'<div class="sub">Coloração: candles dentro de operação ficam verdes (compra) ou vermelhos (venda); S = sinal, C/V = entrada, ✕ = saída. Linhas de stop/alvo da última operação são arrastáveis só visualmente — não alteram a regra nem o resultado.</div>');
-    }else if(STRAT_RESULT&&STRAT_RESULT.error){
-      html+='<div class="warn-box">Não foi possível rodar: '+escHtml(STRAT_RESULT.error)+'</div>';
-    }
-  }
-  html+='<div class="group">Pool LabBacktest (11)</div>'+
-    all.filter(x=>x.pool).map(x=>stratItemHtml(x,cfg)).join('')+
-    '<div class="group">Clássicas do Profit</div>'+
-    all.filter(x=>!x.pool).map(x=>stratItemHtml(x,cfg)).join('');
-  panel.innerHTML=html;
-  panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
-    cfg.mode=b.dataset.mode;if(cfg.mode!=='off'&&!cfg.id)cfg.id=all[0].id;
-    saveStratState();runStrategy(false);buildControls();draw();});
-  panel.querySelectorAll('[data-strat]').forEach(b=>b.onclick=()=>{
-    cfg.id=b.dataset.strat;if(cfg.mode==='off')cfg.mode='color';
-    saveStratState();runStrategy(false);buildControls();draw();});
-  const apply=$('stratApply');
-  if(apply)apply.onclick=()=>{
-    const params={...stratDefaults(sel)};
-    panel.querySelectorAll('[data-sp]').forEach(el=>{
-      const pr=(sel.params||[]).find(x=>(x.k||x.key)===el.dataset.sp);
-      params[el.dataset.sp]=el.type==='checkbox'?el.checked:
-        (pr&&(pr.type==='select'||pr.opts)?el.value:(parseFloat(el.value)||0));});
-    cfg.paramsById[sel.id]=params;
-    cfg.cost=Math.max(0,Math.min(2,parseFloat($('stratCost').value)||0));
-    cfg.lines=null;saveStratState();runStrategy(false);buildControls();draw();};
-  const reset=$('stratReset');
-  if(reset)reset.onclick=()=>{delete cfg.paramsById[sel.id];cfg.lines=null;
-    saveStratState();runStrategy(false);buildControls();draw();};
-}
-function stratItemHtml(x,cfg){
-  return '<button class="strat-item'+(cfg.id===x.id&&cfg.mode!=='off'?' on':'')+'" data-strat="'+x.id+'" aria-pressed="'+(cfg.id===x.id)+'">'+
-    '<span class="nm">'+escHtml(x.name)+'<span class="st-badge st-'+x.status+'">'+x.status.toUpperCase()+'</span></span>'+
-    '<span class="meta" style="display:block">TF indicado: '+((x.timeframes||[]).map(t=>(TFS.find(y=>y[0]===t)||[t,t])[1]).join(', ')||'—')+'</span></button>';
 }
 function makePanelDraggable(panel){
   const head=panel.querySelector('h2');if(!head)return;
@@ -2751,7 +2500,6 @@ function renderPanel(){
     $('resetView').onclick=()=>{state.view={end:state.bars.length,count:Math.min(120,state.bars.length)};draw();};
   }else if(state.panel==='ind'){renderIndPanel(panel);
   }else if(state.panel==='indcfg'){renderIndCfgPanel(panel);
-  }else if(state.panel==='strat'){renderStratPanel(panel);
   }else if(state.panel==='patterns'){renderPatternPanel(panel);
   }else{
     const nd=state.drawings.length,tfLabel=(TFS.find(x=>x[0]===state.tf)||[])[1];
@@ -2981,7 +2729,7 @@ function layoutSnapshot(){
     logScale:state.logScale,invertScale:state.invertScale,
     showGrid:state.showGrid,showWatermark:state.showWatermark,
     showCrosshair:state.showCrosshair,showLastPrice:state.showLastPrice,
-    strat:state.strat,tf:state.tf};
+    tf:state.tf};
 }
 function applyLayout(l){
   if(!l)return;
@@ -2990,8 +2738,7 @@ function applyLayout(l){
   state.logScale=!!l.logScale;state.invertScale=!!l.invertScale;
   state.showGrid=l.showGrid!==false;state.showWatermark=l.showWatermark!==false;
   state.showCrosshair=l.showCrosshair!==false;state.showLastPrice=l.showLastPrice!==false;
-  if(l.strat)state.strat={...state.strat,...l.strat};
-  saveIndInstances();saveStratState();computeIndicators();buildControls();draw();
+  saveIndInstances();computeIndicators();buildControls();draw();
 }
 function loadLayouts(){try{return JSON.parse(localStorage.getItem('grafico-pro:layouts')||'{}');}catch(e){return{};}}
 function saveLayouts(o){try{localStorage.setItem('grafico-pro:layouts',JSON.stringify(o));}catch(e){}}
@@ -3183,7 +2930,7 @@ function bindMesa(){
 }
 
 (async()=>{
-  loadIndInstances();loadStratState();
+  loadIndInstances();
   try{state.panelPos=JSON.parse(localStorage.getItem('grafico-pro:painel')||'null');}catch(e){}
   buildControls();bindMesa();bindInvestingUi();syncMobileTabs();
   try{const r=await fetch('data-pro/index.json');state.index=await r.json();}catch(e){}
