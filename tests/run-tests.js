@@ -875,4 +875,48 @@ test('gráfico pro: cor aplicada pinta a linha (config -> render, sem caminho ac
 });
 
 
+
+test('gráfico pro: atualização automática (parse Yahoo, proxies, mescla sem duplicar)', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  const core = html.match(/\/\*LIVE-CORE-START\*\/([\s\S]*?)\/\*LIVE-CORE-END\*\//)[1];
+  const vm = require('vm'); const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(core + ';this.parseYahooChart=parseYahooChart;this.mergeBars=mergeBars;' +
+    'this.liveProxyUrls=liveProxyUrls;this.yahooChartUrl=yahooChartUrl;', sandbox);
+  const yahoo = { chart: { result: [{ meta: { symbol: 'PETR4.SA', regularMarketPrice: 41 },
+    timestamp: [1000, 1900, 2800, 3700],
+    indicators: { quote: [{ open: [40, 40.5, null, 41], high: [40.4, 40.9, 41, 41.2],
+      low: [39.9, 40.4, 40.8, 40.9], close: [40.3, 40.8, 40.9, 41.1],
+      volume: [10, 20, 30, null] }] } }] } };
+  const parsed = sandbox.parseYahooChart(yahoo);
+  assert.strictEqual(parsed.symbol, 'PETR4.SA');
+  assert.strictEqual(parsed.bars.length, 3, 'candle com null descartado');
+  assert.strictEqual(parsed.bars[2].v, 0);
+  // embrulho do allorigins /get
+  assert.strictEqual(sandbox.parseYahooChart({ contents: JSON.stringify(yahoo) }).bars.length, 3);
+  assert.strictEqual(sandbox.parseYahooChart({ chart: { result: null } }), null);
+  // mescla: atualiza último parcial, adiciona novo, não duplica
+  const old = [{ t: 1000, o: 40, h: 40.4, l: 39.9, c: 40.3, v: 10 },
+               { t: 1900, o: 40.5, h: 40.8, l: 40.4, c: 40.6, v: 15 }];
+  const m = sandbox.mergeBars(old, parsed.bars, 2);
+  assert.strictEqual(m.bars.map(b => b.t).join(','), '1000,1900,3700');
+  assert.strictEqual(m.bars[1].c, 40.8, 'candle parcial atualizado');
+  assert.strictEqual(m.added, 1); assert.strictEqual(m.updated, 1);
+  assert.strictEqual(m.viewEnd, 3, 'vista no fim acompanha candle novo');
+  // vista no histórico não pula quando entra candle novo no fim
+  const m2 = sandbox.mergeBars(old.concat([{ t: 2800, o: 1, h: 1, l: 1, c: 1, v: 1 }]),
+    [{ t: 3700, o: 41, h: 41.2, l: 40.9, c: 41.1, v: 0 }], 1.5);
+  assert.strictEqual(m2.viewEnd, 1.5);
+  // rotas: worker próprio tem prioridade quando configurado
+  const inner = sandbox.yahooChartUrl('PETR4', '15m');
+  assert.ok(inner.includes('PETR4.SA') && inner.includes('interval=15m'));
+  const routes = sandbox.liveProxyUrls(inner, 'https://meu-worker.workers.dev/');
+  assert.strictEqual(routes[0].name, 'worker');
+  assert.ok(routes.some(r => r.name === 'allorigins'));
+  // estrutura: polling, pausa em aba oculta, uma requisição por vez, selo
+  ['refreshLive', 'scheduleLive', 'visibilitychange', 'liveInterval',
+   'AO VIVO · DELAY ~15 MIN', 'SNAPSHOT · DELAY ~15 MIN', 'LIVE_WORKER_URL']
+    .forEach(tok => assert.ok(html.includes(tok), 'faltou ' + tok));
+});
+
 console.log('\n' + passed + ' testes passaram.');

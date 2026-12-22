@@ -101,6 +101,12 @@ body.show-list #watchlist{display:flex}
 #stratTopBtn.armed{border-color:#16C784;color:#B7F4D8}
 .strat-badge{min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--acc);color:#03263D;font:800 10px/17px Inter,sans-serif;text-align:center}
 .strat-badge[hidden]{display:none}
+#liveInterval{flex:0 0 auto;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:700 12px Inter,sans-serif;padding:0 6px}
+#liveStatus{flex:0 0 auto;color:var(--mut);font:600 11px Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#liveStatus.live{color:#6EE7B7}#liveStatus.err{color:#FDA4AF}
+#liveRefreshBtn.spin svg{animation:liveSpin .8s linear infinite}
+@keyframes liveSpin{to{transform:rotate(360deg)}}
+.badge.live{background:#065F46}.badge.snap{background:#92400E}
 .armed-dot{width:8px;height:8px;border-radius:50%;background:#16C784;box-shadow:0 0 0 0 #16C78488;animation:armedPulse 1.6s infinite}
 @keyframes armedPulse{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .mode-chip{flex:0 0 auto;font:800 9px Inter,sans-serif;letter-spacing:.05em;padding:3px 6px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
@@ -377,12 +383,12 @@ footer#status b{color:var(--txt)}
       <div id="results" hidden></div>
     </div>
   </div>
-  <span class="badge" title="Snapshot real do Yahoo Finance com delay de ~15 minutos. Não é tempo real.">DELAY ~15 MIN</span>
+  <span class="badge snap" id="delayBadge" title="Dados reais do Yahoo Finance com delay de ~15 minutos. Não é tempo real.">SNAPSHOT · DELAY ~15 MIN</span>
   <button class="iconbtn" id="helpBtn" aria-haspopup="true" aria-expanded="false" title="Ajuda" aria-label="Ajuda">?</button>
   <div class="popover" id="workspaceMenu" hidden></div>
   <div class="popover" id="helpPop" hidden>
     <h3>Gráfico Pro — protótipo de estudo</h3>
-    <p>Candles <b>reais</b> do Yahoo Finance com <b>delay ~15 min</b>: é um snapshot, o preço não anda sozinho e <b>não há ordem real</b> nesta tela.</p>
+    <p>Candles <b>reais</b> do Yahoo Finance com <b>delay ~15 min</b>: o gráfico atualiza sozinho no intervalo escolhido (botão ↻ ao lado de Estratégias); se a busca falhar, mantém o snapshot gravado e o selo mostra SNAPSHOT. <b>Não há ordem real</b> nesta tela.</p>
     <p>Arraste o gráfico para navegar (tempo e preço), roda do mouse ou pinça para zoom. <b>Arraste a escala de preços</b> (direita) para zoom vertical, <b>o eixo de tempo</b> para espaçar os candles, duplo clique reseta. Painéis de indicadores embaixo: divisória redimensiona, título reordena, escala própria arrasta. Legenda, painéis, lista e boleta são movíveis/redimensionáveis. Desenhos e etiquetas arrastam pelo corpo e pelas alças.</p>
     <p>Atalhos: <b>Ctrl+K</b> busca, <b>Ctrl+Z</b> desfaz desenho, <b>Delete/Backspace</b> apaga o elemento selecionado (desenho, indicador, estratégia, padrão ou comparação), ou use a lixeira que aparece na tela, <b>Esc</b> fecha painéis.</p>
   </div>
@@ -421,6 +427,12 @@ footer#status b{color:var(--txt)}
         <button class="iconbtn" id="snapshotBtn" title="Baixar imagem do gráfico (PNG)" aria-label="Baixar imagem do gráfico"></button>
         <button id="indTopBtn" aria-haspopup="true" aria-expanded="false" title="Indicadores">ƒ+ Indicadores</button>
         <button id="stratTopBtn" aria-haspopup="true" aria-expanded="false" title="Estratégias — coloração ou execução paper armada">⚡ Estratégias<span class="strat-badge" id="stratBadge" hidden></span></button>
+        <button class="iconbtn" id="liveRefreshBtn" title="Atualizar agora (Yahoo, delay ~15 min)" aria-label="Atualizar dados agora"></button>
+        <select id="liveInterval" aria-label="Intervalo de atualização automática" title="Atualização automática">
+          <option value="30">30s</option><option value="60" selected>1min</option>
+          <option value="300">5min</option><option value="0">desligado</option>
+        </select>
+        <span id="liveStatus" role="status" aria-live="polite">snapshot</span>
         <button class="iconbtn" id="maxBtn" title="Maximizar gráfico" aria-label="Maximizar gráfico" aria-pressed="false"></button>
       </div>
     </div>
@@ -509,6 +521,7 @@ max:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 measure:'<path d="M4 20L20 4"/><path d="M7 17l2 2M10 14l2 2M13 11l2 2M16 8l2 2"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>',
 text:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',
+refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/>',
 camera:'<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7l1.5-2.5h5L16 7"/>',
 ray:'<circle cx="5" cy="19" r="2"/><path d="M6.5 17.5L20 4M14 4h6v6"/>',
 vline:'<path d="M12 3v18"/><circle cx="12" cy="12" r="2.2"/>',
@@ -620,7 +633,7 @@ const state={ticker:'PETR4',tf:'60m',index:null,data:null,bars:[],view:{end:0,co
   hideDrawings:false,showGrid:true,showWatermark:true,candleStyle:'solid',quoteLoading:{},
   chartType:'candles',logScale:false,invertScale:false,showCrosshair:true,showLastPrice:true,
   magnet:false,lockDrawings:false,compare:null,toolLast:{},freehand:null,replay:{on:false,idx:0,playing:false,timer:null},
-  priceScale:{zoom:1,center:null},crossY:-1,legendPos:null,panelSize:null,patternLabelOffset:{x:0,y:0},patternLabelOffsets:{}};
+  priceScale:{zoom:1,center:null},crossY:-1,liveCache:{},live:{mode:'snapshot',source:'snapshot',updatedAt:null,nextAt:null,intervalSec:60,inFlight:false,key:'',proxy:'',error:''},legendPos:null,panelSize:null,patternLabelOffset:{x:0,y:0},patternLabelOffsets:{}};
 const $=id=>document.getElementById(id);
 const cv=$('chart'),ctx=cv.getContext('2d');
 let W=0,H=0,geom=null;
@@ -1034,7 +1047,7 @@ async function selectTicker(ticker,keepTf){
   const cov=state.index&&state.index.coverage[ticker];
   if(cov&&!Object.values(cov.tfs).some(n=>n>0)){
     state.bars=[];state.patternScan=null;showMsg('<div><b style="color:var(--amber);font-size:18px">'+ticker+' — sem dados neste protótipo</b><br><br>A fonte (Yahoo Finance) não retornou candles para este ticker, provavelmente renomeado na B3.<br>Nenhum dado foi inventado. Busque outro papel.</div>');
-    updateStatus();buildControls();draw();return;
+    state.live.mode='snapshot';state.live.error='';scheduleLive();updateStatus();buildControls();draw();return;
   }
   try{
     state.data=await loadTicker(ticker);state.generatedAt=state.data.generatedAt;
@@ -1048,21 +1061,242 @@ function applyTf(tf){
   state.tf=tf;document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));
   if(!state.data)return;
   const rows=state.data.series[tf==='1wk'?'1d':tf]||[];
-  state.bars=tf==='1wk'?toWeekly(rows):rows.map(r=>({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]||0}));
+  const liveCached=state.liveCache[state.ticker+'|'+tf];
+  state.bars=liveCached?liveCached.slice():(tf==='1wk'?toWeekly(rows):rows.map(r=>({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]||0})));
   state.view={end:state.bars.length,count:Math.min(120,state.bars.length)};
   state.priceScale={zoom:1,center:null};
   state.cross=-1;state.pending=null;state.freehand=null;stopReplay();loadDrawings();computeIndicators();computeStrategies();refreshPatternScan();buildControls();
   if(state.compare)setCompare(state.compare.ticker,state.compare.mode);
   if(!state.bars.length)showMsg('<div>Sem candles reais de '+state.ticker+' neste tempo gráfico.</div>');else hideMsg();
-  updateStatus();renderRangeBar();draw();
+  updateStatus();renderRangeBar();draw();refreshLive('tf');
 }
+/*LIVE-CORE-START*/
+/* Atualização automática (delay ~15 min): núcleo puro e testável.
+   Para trocar os proxies públicos por um Worker próprio (Cloudflare),
+   basta preencher LIVE_WORKER_URL com a URL do Worker que recebe
+   ?url=<url do Yahoo codificada> e devolve o JSON com CORS liberado;
+   ele passa a ser a primeira (e preferida) rota da cascata. */
+const LIVE_WORKER_URL='';
+const LIVE_TF_PARAMS={'15m':{interval:'15m',range:'5d'},
+  '30m':{interval:'30m',range:'1mo'},'60m':{interval:'60m',range:'3mo'},
+  '1d':{interval:'1d',range:'2y'},'1wk':{interval:'1d',range:'2y'}};
+function yahooChartUrl(ticker,tf){
+  const p=LIVE_TF_PARAMS[tf]||LIVE_TF_PARAMS['60m'];
+  return 'https://query1.finance.yahoo.com/v8/finance/chart/'+
+    encodeURIComponent(ticker+'.SA')+'?interval='+p.interval+'&range='+p.range+
+    '&includePrePost=false';
+}
+function liveProxyUrls(inner,workerUrl){
+  const enc=encodeURIComponent(inner),out=[];
+  if(workerUrl)out.push({name:'worker',url:workerUrl+(workerUrl.includes('?')?'&':'?')+'url='+enc});
+  out.push({name:'allorigins',url:'https://api.allorigins.win/raw?url='+enc});
+  out.push({name:'codetabs',url:'https://api.codetabs.com/v1/proxy?quest='+enc});
+  out.push({name:'corsproxy',url:'https://corsproxy.io/?url='+enc});
+  out.push({name:'allorigins-get',url:'https://api.allorigins.win/get?url='+enc});
+  return out;
+}
+/* aceita o JSON do Yahoo direto ou embrulhado (allorigins /get) */
+function unwrapYahooJson(json){
+  if(json&&typeof json.contents==='string'){
+    try{return JSON.parse(json.contents);}catch(e){return null;}
+  }
+  if(json&&json.contents&&typeof json.contents==='object')return json.contents;
+  return json;
+}
+function parseYahooChart(json){
+  const root=unwrapYahooJson(json);
+  const res=root&&root.chart&&root.chart.result&&root.chart.result[0];
+  if(!res||!Array.isArray(res.timestamp))return null;
+  const q=(res.indicators&&res.indicators.quote&&res.indicators.quote[0])||{};
+  const bars=[],seen=new Set();
+  res.timestamp.forEach((t,i)=>{
+    const o=q.open&&q.open[i],h=q.high&&q.high[i],l=q.low&&q.low[i],
+      c=q.close&&q.close[i],v=(q.volume&&q.volume[i])||0;
+    if(![t,o,h,l,c].every(x=>x!=null&&isFinite(x)))return;
+    if(h<l||seen.has(t))return;
+    seen.add(t);
+    const r4=x=>Math.round(x*10000)/10000;
+    bars.push({t,o:r4(o),h:r4(Math.max(h,o,c)),l:r4(Math.min(l,o,c)),c:r4(c),v:isFinite(v)?v:0});
+  });
+  bars.sort((a,b)=>a.t-b.t);
+  if(!bars.length)return null;
+  return{bars,symbol:(res.meta&&res.meta.symbol)||'',
+    regularMarketPrice:res.meta?res.meta.regularMarketPrice:null,
+    regularMarketTime:res.meta?res.meta.regularMarketTime:null};
+}
+/* mescla sem duplicar: candle de mesmo t é atualizado (último candle
+   parcial), novos entram ordenados. viewEnd (fracionário) é deslocado
+   só pelos candles inseridos antes dele, para o zoom não pular;
+   se a vista estava no fim, acompanha os candles novos. */
+function mergeBars(oldBars,newBars,viewEnd){
+  const map=new Map();
+  (oldBars||[]).forEach(b=>map.set(b.t,b));
+  let added=0,updated=0,insertedBeforeView=0;
+  const oldLen=(oldBars||[]).length;
+  const atEnd=viewEnd==null||viewEnd>=oldLen-0.5;
+  (newBars||[]).forEach(b=>{
+    const prev=map.get(b.t);
+    if(prev){
+      if(prev.o!==b.o||prev.h!==b.h||prev.l!==b.l||prev.c!==b.c||prev.v!==b.v)updated++;
+      map.set(b.t,b);
+    }else{
+      added++;map.set(b.t,b);
+      const idx=(oldBars||[]).findIndex(x=>x.t>b.t);
+      if(!atEnd&&idx>=0&&idx<viewEnd)insertedBeforeView++;
+    }
+  });
+  const bars=[...map.values()].sort((a,b)=>a.t-b.t);
+  let end=viewEnd==null?bars.length:viewEnd+insertedBeforeView;
+  if(atEnd)end=bars.length;
+  return{bars,added,updated,viewEnd:Math.max(0,Math.min(bars.length,end))};
+}
+/*LIVE-CORE-END*/
+
+/* ---------- atualização automática (polling com delay) ---------- */
+let liveGen=0,liveAbort=null,liveTimer=null;
+const liveKey=()=>state.ticker+'|'+state.tf;
+function fmtClock(ms){const d=new Date(ms);
+  return String(d.getHours()).padStart(2,'0')+':'+
+    String(d.getMinutes()).padStart(2,'0')+':'+
+    String(d.getSeconds()).padStart(2,'0');}
+function syncLiveUi(){
+  const L=state.live,badge=$('delayBadge'),st=$('liveStatus'),btn=$('liveRefreshBtn');
+  if(btn){btn.innerHTML=icon('refresh');btn.classList.toggle('spin',L.inFlight);}
+  const sel=$('liveInterval');if(sel&&+sel.value!==L.intervalSec)sel.value=String(L.intervalSec);
+  if(badge){
+    if(L.inFlight){badge.textContent='ATUALIZANDO… · DELAY ~15 MIN';badge.className='badge';}
+    else if(L.mode==='live'){badge.textContent='AO VIVO · DELAY ~15 MIN';badge.className='badge live';}
+    else{badge.textContent='SNAPSHOT · DELAY ~15 MIN';badge.className='badge snap';}
+  }
+  if(st){
+    let txt;
+    if(L.inFlight)txt='atualizando…';
+    else if(L.mode==='live')txt='atualizado '+fmtClock(L.updatedAt)+' · via '+L.proxy;
+    else txt='snapshot'+(L.error?' · busca falhou, mantido':'');
+    if(!L.inFlight&&L.intervalSec>0&&L.nextAt)
+      txt+=' · próxima em '+Math.max(0,Math.ceil((L.nextAt-Date.now())/1000))+'s';
+    if(L.intervalSec===0)txt+=' · auto desligado';
+    st.textContent=txt;
+    st.className=L.mode==='live'?'live':(L.error?'err':'');
+    st.id='liveStatus';
+  }
+}
+function scheduleLive(){
+  clearTimeout(liveTimer);liveTimer=null;
+  const L=state.live;
+  if(L.intervalSec<=0||!state.bars.length){L.nextAt=null;syncLiveUi();return;}
+  L.nextAt=Date.now()+L.intervalSec*1000;
+  liveTimer=setTimeout(()=>{
+    if(document.hidden){scheduleLive();return;} /* aba oculta: pausa */
+    refreshLive('poll');
+  },L.intervalSec*1000);
+  syncLiveUi();
+}
+async function fetchYahooViaProxies(ticker,tf,gen){
+  const inner=yahooChartUrl(ticker,tf);
+  let routes=liveProxyUrls(inner,LIVE_WORKER_URL);
+  /* última rota que funcionou vai primeiro */
+  const last=state.live.proxy;
+  routes.sort((a,b)=>(b.name===last)-(a.name===last));
+  /* cascata + uma segunda passada nas duas primeiras rotas (backoff) */
+  const attempts=routes.concat(routes.slice(0,2));
+  let lastErr=null;
+  for(let i=0;i<attempts.length;i++){
+    if(gen!==liveGen)throw new Error('cancelado');
+    if(i===routes.length)await new Promise(r=>setTimeout(r,1500));
+    const route=attempts[i];
+    const ctrl=new AbortController();liveAbort=ctrl;
+    const killer=setTimeout(()=>ctrl.abort(),9000);
+    try{
+      const r=await fetch(route.url,{signal:ctrl.signal,cache:'no-store'});
+      if(!r.ok)throw new Error(route.name+' HTTP '+r.status);
+      const parsed=parseYahooChart(await r.json());
+      if(!parsed)throw new Error(route.name+' sem candles');
+      if(parsed.symbol&&!parsed.symbol.startsWith(ticker))
+        throw new Error(route.name+' símbolo divergente '+parsed.symbol);
+      return{parsed,proxy:route.name};
+    }catch(e){
+      lastErr=e;
+      if(gen!==liveGen)throw e;
+    }finally{clearTimeout(killer);}
+  }
+  throw lastErr||new Error('sem rota');
+}
+async function refreshLive(reason){
+  const L=state.live;
+  if(!state.data||!state.bars.length)return;
+  const key=liveKey();
+  if(L.inFlight&&L.key===key)return; /* uma requisição por vez */
+  const gen=++liveGen;
+  if(L.inFlight&&liveAbort)liveAbort.abort(); /* trocou papel/TF: cancela a anterior */
+  L.inFlight=true;L.key=key;syncLiveUi();
+  const ticker=state.ticker,tf=state.tf;
+  try{
+    const{parsed,proxy}=await fetchYahooViaProxies(ticker,tf,gen);
+    if(gen!==liveGen||liveKey()!==key)return;
+    const fresh=tf==='1wk'?toWeekly(parsed.bars.map(b=>[b.t,b.o,b.h,b.l,b.c,b.v])):parsed.bars;
+    const merged=mergeBars(state.bars,fresh,state.view.end);
+    state.bars=merged.bars;
+    state.view.end=merged.viewEnd;
+    if(state.cross>=state.bars.length)state.cross=state.bars.length-1;
+    state.liveCache[key]=state.bars;
+    if(tf!=='1wk'&&state.data&&state.data.series)
+      state.data.series[tf]=state.bars.map(b=>[b.t,b.o,b.h,b.l,b.c,b.v]);
+    L.mode='live';L.source='yahoo';L.proxy=proxy;L.error='';
+    L.updatedAt=Date.now();
+    /* recalcula sem resetar zoom/desenhos/painéis; estratégias armadas
+       registram evento uma única vez por sinal (stratSeen persistido) */
+    computeIndicators();computeStrategies();
+    if(state.panel==='patterns'){
+      const prev=selectedPattern(),prevKey=prev?patternKey(prev):null;
+      computePatternScan();
+      if(prevKey){
+        const idx=state.patternScan.patterns.findIndex(p=>patternKey(p)===prevKey);
+        if(idx>=0)state.patternSel=idx;
+      }
+    }
+    updateStatus();buildControls();draw();
+  }catch(e){
+    if(gen!==liveGen)return;
+    L.mode='snapshot';L.error=String(e&&e.message||e);
+    updateStatus();
+  }finally{
+    if(gen===liveGen){L.inFlight=false;scheduleLive();}
+  }
+}
+function bindLiveUi(){
+  try{const v=parseInt(localStorage.getItem('grafico-pro:live-interval'),10);
+    if([0,30,60,300].includes(v))state.live.intervalSec=v;}catch(e){}
+  const btn=$('liveRefreshBtn'),sel=$('liveInterval');
+  if(btn)btn.onclick=()=>refreshLive('manual');
+  if(sel){sel.value=String(state.live.intervalSec);
+    sel.onchange=()=>{state.live.intervalSec=+sel.value;
+      try{localStorage.setItem('grafico-pro:live-interval',String(sel.value));}catch(e){}
+      if(state.live.intervalSec>0)refreshLive('intervalo');else scheduleLive();};}
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){clearTimeout(liveTimer);liveTimer=null;state.live.nextAt=null;syncLiveUi();}
+    else if(state.live.intervalSec>0){
+      /* voltou para a aba: atualiza se já passou do intervalo */
+      if(!state.live.updatedAt||Date.now()-state.live.updatedAt>=state.live.intervalSec*1000)
+        refreshLive('visivel');
+      else scheduleLive();
+    }
+  });
+  setInterval(()=>{if(state.live.nextAt&&!state.live.inFlight)syncLiveUi();},1000);
+  syncLiveUi();
+}
+
 function updateStatus(){
   const b=state.bars,last=b[b.length-1];
   if(last){const chg=(last.c/last.o-1)*100;
     $('quote').innerHTML='<span class="qt">'+state.ticker+'</span><span class="qp">R$ '+fmt(last.c)+'</span><span class="qc" style="color:'+(chg>=0?'#16C784':'#FF3B5C')+'">'+(chg>=0?'+':'')+fmt(chg)+'%</span>';}
   else $('quote').innerHTML='<span class="qt">'+state.ticker+'</span>';
   const ok=state.index?state.index.withData.length:0,total=state.index?state.index.tickers.length:0;
-  $('status').innerHTML='<b>'+state.ticker+' · '+(TFS.find(x=>x[0]===state.tf)||[])[1]+'</b> · Fonte: Yahoo Finance, <b>delay ~15 min</b> (não é tempo real, não anda sozinho) · '+
+  const L=state.live;
+  $('status').innerHTML='<b>'+state.ticker+' · '+(TFS.find(x=>x[0]===state.tf)||[])[1]+'</b> · Fonte: Yahoo Finance, <b>delay ~15 min</b> (não é tempo real) · '+
+    (L.mode==='live'?'atualizado às <b>'+fmtClock(L.updatedAt)+'</b> via '+L.proxy+
+      (L.intervalSec>0?' · auto a cada '+(L.intervalSec>=60?(L.intervalSec/60)+'min':L.intervalSec+'s'):' · auto desligado')+' · '
+      :'snapshot gravado'+(L.error?' (busca ao vivo falhou: '+escHtml(L.error)+')':'')+' · ')+
     (last?'último candle: <b>'+fmtFull(last.t)+'</b> · '+b.length+' candles · ':'sem candles · ')+
     'snapshot gerado em '+(state.generatedAt?fmtFull(Date.parse(state.generatedAt)/1000):'—')+
     ' · cobertura do protótipo: '+ok+'/'+total+' papéis com dados reais'+
@@ -3447,7 +3681,7 @@ function checkArmedSignals(){
     if(!inst.armed||inst.mode!=='exec')return;
     const r=state.stratResults[inst.uid];if(!r||!r.trades.length)return;
     const t=r.trades[r.trades.length-1];
-    if(t.signalIdx<state.bars.length-3)return; /* só sinal recente do snapshot */
+    if(t.signalIdx<state.bars.length-3)return; /* só sinal recente dos dados atuais */
     const key=[state.ticker,state.tf,inst.uid,t.signalTime].join('|');
     if(state.stratSeen[key])return;
     state.stratSeen[key]=Date.now();
@@ -3459,7 +3693,7 @@ function checkArmedSignals(){
     showStratToast('<b>⚡ Sinal paper — '+(t.side===1?'COMPRA':'VENDA')+' '+state.ticker+' '+tfLabelOf(state.tf)+'</b><br>'+
       escHtml(ev.strat)+(t.note?' · '+escHtml(t.note):'')+'<br>Entrada ref. R$ '+fmt(t.entry)+
       ' · stop '+(t.stop==null?'—':'R$ '+fmt(t.stop))+' · alvo '+(t.target==null?'—':'R$ '+fmt(t.target))+
-      '<br><span style="color:#B7F4D8">Execução paper armada, snapshot delay ~15 min. Sem ordem real.</span>');
+      '<br><span style="color:#B7F4D8">Execução paper armada, dados com delay ~15 min. Sem ordem real.</span>');
     if(inst.sound)beepStrat();
   });
 }
@@ -3481,8 +3715,8 @@ function renderStratPanel(panel){
     '<h2>Estratégias</h2><div class="sub">Como os indicadores: adicione do pool, ⚙ configura modo e parâmetros. '+
     '<b>Coloração</b> só colore os candles. <b>Execução</b> fica armada e registra o sinal em paper.</div>'+
     (armed.length?'<div class="warn-box" style="border-color:#14532D;background:#052E16;color:#B7F4D8">● <b>'+armed.length+
-      ' estratégia(s) ARMADA(S)</b> em execução paper. Snapshot com delay ~15 min: avalia ao carregar/atualizar os dados, não é streaming e <b>não envia ordem real</b>.</div>'
-      :'<div class="warn-box">Snapshot estático com delay ~15 min: a execução paper avalia ao carregar/atualizar os dados, não é streaming e <b>não envia ordem real</b>.</div>')+
+      ' estratégia(s) ARMADA(S)</b> em execução paper. Dados com delay ~15 min, atualizados automaticamente: não é streaming e <b>não envia ordem real</b>.</div>'
+      :'<div class="warn-box">Dados com delay ~15 min, atualizados automaticamente: a execução paper avalia a cada atualização, não é streaming e <b>não envia ordem real</b>.</div>')+
     '<div class="group">Ativas no gráfico</div>'+
     (state.stratInstances.length?state.stratInstances.map(inst=>{
       const def=stratDef(inst.stratId),r=state.stratResults[inst.uid];
@@ -3576,7 +3810,7 @@ function renderStratCfgPanel(panel){
     '<div class="cfg-row"><label>Custo ida+volta (%)</label><input type="number" id="stratCost" value="'+draft.costPct+'" step="0.01" min="0" max="2"></div>'+
     '<div class="cfg-row"><label>Visível</label><input type="checkbox" id="stratVisible"'+(draft.visible?' checked':'')+'></div>'+
     '<div class="cfg-row"><label>Alerta sonoro ao sinal</label><input type="checkbox" id="stratSound"'+(draft.sound?' checked':'')+'></div>'+
-    '<div class="warn-box">Execução = paper armada sobre snapshot delay ~15 min, avaliada ao carregar/atualizar os dados. <b>Sem ordem real.</b></div>'+
+    '<div class="warn-box">Execução = paper armada sobre dados com delay ~15 min, avaliada a cada atualização automática. <b>Sem ordem real.</b></div>'+
     '<div class="panel-actions"><button class="pbtn" id="stratCfgCancel">Cancelar</button>'+
     '<button class="pbtn" id="stratCfgReset">Padrão</button>'+
     '<button class="pbtn confirm" id="stratCfgApply" style="background:var(--acc);border-color:var(--acc);color:#03263D">Aplicar</button></div>'+
@@ -4558,7 +4792,7 @@ function bindMesa(){
     if(pls&&typeof pls==='object')Object.keys(pls).forEach(k=>{
       const o=pls[k];
       if(o&&isFinite(o.x)&&isFinite(o.y))setPatternLabelOff(k,o);});}catch(e){}
-  buildControls();bindMesa();bindInvestingUi();syncMobileTabs();
+  buildControls();bindMesa();bindInvestingUi();syncMobileTabs();bindLiveUi();
   const trash=$('selTrash');
   if(trash)trash.onclick=e=>{e.stopPropagation();deleteSelectedElement();};
   syncSelTrash();
