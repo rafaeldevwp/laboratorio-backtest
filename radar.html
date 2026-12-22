@@ -150,7 +150,7 @@ document.querySelectorAll('[data-w]').forEach(inp=>inp.oninput=()=>{
     $('meta').textContent=`Universo: ${DATA.total} papéis (${Object.entries(DATA.byType).map(([k,v])=>v+' '+k).join(' · ')}) · ${DATA.withData} com dados · snapshot ${gen.toLocaleString('pt-BR')} · catálogo brapi + candles diários Yahoo (delay ~15 min)`;
     const sectors=[...new Set(DATA.rows.map(r=>r.sector).filter(Boolean))].sort();
     $('sector').innerHTML='<option value="">Todos os setores</option>'+sectors.map(s=>`<option>${esc(s)}</option>`).join('');
-    $('foot').textContent=DATA.universeNote+' Atualização: rodar scripts/build_radar.py e republicar; o gráfico do papel atualiza sozinho com delay. Sem P/L na fonte gratuita — preço baixo não significa ação barata por valuation.';
+    $('foot').textContent=DATA.universeNote+' Os 245 mais líquidos por setor (vol. financeiro 20d ≥ R$ 1 mi/dia, top 15/setor) têm snapshot próprio no Gráfico Pro (scripts/build_liquidos.py). Atualização: rodar scripts/build_radar.py e republicar; o gráfico do papel atualiza sozinho com delay. Sem P/L na fonte gratuita — preço baixo não significa ação barata por valuation.';
     render();
   }catch(e){
     $('content').innerHTML='<p class="mut">Não foi possível carregar data-radar/radar.json ('+esc(e.message)+'). Gere com scripts/build_radar.py.</p>';

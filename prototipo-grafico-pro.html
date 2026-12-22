@@ -447,8 +447,8 @@ footer#status b{color:var(--txt)}
 <div id="main">
   <aside id="watchlist" aria-label="Lista de papéis">
     <div class="wl-head">
-      <div class="wl-title"><span id="wlTitle">Destaques</span><span style="display:flex;align-items:center;gap:4px"><span id="wlCount" style="color:var(--mut);font-size:11px;font-weight:600"></span><button id="wlClose" aria-label="Fechar lista">✕</button></span></div>
-      <div class="wl-sub">Preço e variação do dia do snapshot real (delay ~15 min), carregados ao abrir a lista.</div>
+      <div class="wl-title"><span id="wlTitle">Mais líquidos</span><span style="display:flex;align-items:center;gap:4px"><span id="wlCount" style="color:var(--mut);font-size:11px;font-weight:600"></span><button id="wlClose" aria-label="Fechar lista">✕</button></span></div>
+      <div class="wl-sub">Mais líquidos da B3 por setor: volume financeiro médio 20d ≥ R$ 1 mi/dia, top 15 por setor (Radar). Preço/variação do snapshot real (delay ~15 min).</div>
       <select id="wlSelect" aria-label="Trocar lista de papéis"></select>
     </div>
     <div id="wlCards"></div><div id="wlResize" title="Arraste para redimensionar a lista"></div>
@@ -700,7 +700,7 @@ const toolCatOf=id=>(TOOL_CATS.find(c=>c[2].includes(id))||[])[0];
 const state={ticker:'PETR4',tf:'60m',index:null,data:null,bars:[],view:{end:0,count:120},
   cross:-1,tool:'cursor',indInstances:[],configUid:null,stratInstances:[],stratConfigUid:null,stratResults:{},stratLog:[],stratSeen:{},panelPos:null,drawings:[],pending:null,
   cache:{},generatedAt:null,patternScan:null,patternManual:false,patternSel:-1,patternDismissed:{},panel:null,selDraw:-1,selEl:null,undoStack:[],confirmClear:false,
-  recents:['PETR4','VALE3','ITUB4','WEGE3'],listName:'Destaques',qty:100,rpTab:'posicao',rpModule:'ordens',
+  recents:['PETR4','VALE3','ITUB4','WEGE3'],listName:'Mais líquidos',qty:100,rpTab:'posicao',rpModule:'ordens',
   radar:{data:null,loading:false,error:'',tab:'radar',q:'',liq:500000,maxPrice:20},
   hideDrawings:false,showGrid:true,showWatermark:true,candleStyle:'solid',quoteLoading:{},
   chartType:'candles',logScale:false,invertScale:false,showCrosshair:true,showLastPrice:true,
@@ -4820,12 +4820,13 @@ function hideResults(){$('results').hidden=true;}
 function search(q){
   q=q.trim().toUpperCase();const box=$('results');
   if(!state.index){box.hidden=true;return;}
-  const all=state.index.tickers.map(t=>({t,sec:state.index.coverage[t].sector,
-    ok:Object.values(state.index.coverage[t].tfs).some(n=>n>0)}));
-  curResults=all.filter(x=>!q||x.t.includes(q))
-    .sort((a,b)=>(b.t.startsWith(q)-a.t.startsWith(q))||a.t.localeCompare(b.t)).slice(0,14);
+  const all=state.index.tickers.map(t=>{const c=state.index.coverage[t];
+    return{t,sec:c.sector,name:c.name||'',fin:c.finVol20||0,
+    ok:Object.values(c.tfs).some(n=>n>0)};});
+  curResults=all.filter(x=>!q||x.t.includes(q)||x.name.toUpperCase().includes(q))
+    .sort((a,b)=>(b.t.startsWith(q)-a.t.startsWith(q))||(b.fin-a.fin)||a.t.localeCompare(b.t)).slice(0,14);
   selIdx=0;
-  box.innerHTML=curResults.length?curResults.map((x,i)=>'<button data-t="'+x.t+'" class="'+(i===selIdx?'sel':'')+'"><span><b>'+x.t+'</b> <span class="sec">'+x.sec+'</span></span>'+(x.ok?'':'<span class="nodata">sem dados</span>')+'</button>').join('')
+  box.innerHTML=curResults.length?curResults.map((x,i)=>'<button data-t="'+x.t+'" class="'+(i===selIdx?'sel':'')+'"><span><b>'+x.t+'</b> <span class="sec">'+x.sec+(x.fin?' · R$ '+fmt(x.fin/1e6)+' mi/dia':'')+'</span></span>'+(x.ok?'':'<span class="nodata">sem dados</span>')+'</button>').join('')
     :'<button disabled>Nenhum papel encontrado no catálogo</button>';
   box.hidden=false;
   box.querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>selectTicker(b.dataset.t));
@@ -4862,16 +4863,20 @@ if('serviceWorker' in navigator){
 
 /* ---------- mesa de componentes (lista, abas, boleta sem ordem) ---------- */
 const DESTAQUES=['PETR4','VALE3','ITUB4','BBDC4','B3SA3','WEGE3','ASAI3','LREN3','RAIL3','VBBR3','BOVA11','MGLU3'];
-function listNames(){return state.index?['Destaques',...Object.keys(state.index.sectors)]:['Destaques'];}
+function listNames(){return state.index?['Mais líquidos',...Object.keys(state.index.sectors)]:['Mais líquidos'];}
 function listTickers(name){
   if(!state.index)return[];
-  if(name==='Destaques')return DESTAQUES.filter(t=>state.index.coverage[t]);
+  if(name==='Mais líquidos'){
+    const w=state.index.liquidos&&state.index.liquidos.watchlist;
+    return (w&&w.length?w:DESTAQUES).filter(t=>state.index.coverage[t]);}
   return state.index.sectors[name]||[];
 }
 function hasData(t){const c=state.index&&state.index.coverage[t];return!!c&&Object.values(c.tfs).some(n=>n>0);}
 /* preço/variação reais do snapshot diário já carregado; sem carregar = null (não inventa) */
 function quoteOf(t){
-  const d=state.cache[t];if(!d)return null;
+  const d=state.cache[t];
+  if(!d){const c=state.index&&state.index.coverage[t];
+    return c&&c.price!=null?{price:c.price,chg:c.changePct}:null;}
   const rows=d.series['1d']||[];if(!rows.length)return null;
   const last=rows[rows.length-1],prev=rows[rows.length-2];
   return{price:last[4],chg:prev&&prev[4]?(last[4]/prev[4]-1)*100:null};
@@ -4879,7 +4884,7 @@ function quoteOf(t){
 let quoteRenderTimer=null;
 function ensureQuotes(tickers){
   tickers.forEach(t=>{
-    if(state.cache[t]||state.quoteLoading[t]||!hasData(t))return;
+    if(state.cache[t]||state.quoteLoading[t]||!hasData(t)||quoteOf(t))return;
     state.quoteLoading[t]=1;
     loadTicker(t).then(()=>{delete state.quoteLoading[t];
       clearTimeout(quoteRenderTimer);
@@ -4894,7 +4899,7 @@ function chgHtml(chg){
 function renderWatchlist(){
   const box=$('wlCards');if(!box||!state.index)return;
   $('wlTitle').textContent=state.listName;
-  $('workspaceLabel').textContent=state.listName==='Destaques'?'Mercado':state.listName;
+  $('workspaceLabel').textContent=state.listName==='Mais líquidos'?'Mercado':state.listName;
   const sel=$('wlSelect');
   if(sel.options.length!==listNames().length)
     sel.innerHTML=listNames().map(n=>'<option value="'+n+'">'+n+'</option>').join('');
@@ -4903,10 +4908,11 @@ function renderWatchlist(){
   $('wlCount').textContent=tickers.length+' papéis';
   const st=box.scrollTop;
   box.innerHTML=tickers.map(t=>{
-    const sec=state.index.coverage[t].sector,q=quoteOf(t),ok=hasData(t);
+    const cov=state.index.coverage[t],sec=cov.sector,q=quoteOf(t),ok=hasData(t);
+    const liq=cov.finVol20?' · R$ '+fmt(cov.finVol20/1e6)+' mi/dia':'';
     return'<button class="wl-card'+(t===state.ticker?' on':'')+'" data-wl="'+t+'" aria-pressed="'+(t===state.ticker)+'">'+
       '<span class="r1"><span class="tk">'+t+'</span><span class="pr">'+(q?'R$ '+fmt(q.price):ok?'…':'—')+'</span></span>'+
-      '<span class="r2"><span class="sec">'+sec+'</span>'+(ok?chgHtml(q?q.chg:null):'<span class="nodata">sem dados</span>')+'</span></button>';
+      '<span class="r2"><span class="sec">'+sec+liq+'</span>'+(ok?chgHtml(q?q.chg:null):'<span class="nodata">sem dados</span>')+'</span></button>';
   }).join('');
   box.scrollTop=st;
   box.querySelectorAll('[data-wl]').forEach(b=>b.onclick=()=>{
@@ -5110,7 +5116,7 @@ function bindMesa(){
   $('workspaceBtn').onclick=e=>{e.stopPropagation();
     const m=$('workspaceMenu'),open=m.hidden;
     if(open){m.innerHTML='<h3>Lista de papéis</h3>'+listNames().map(n=>
-      '<button class="menu-item" data-list="'+n+'"><span>'+(n==='Destaques'?'Mercado · Destaques':n)+'</span><span class="cnt">'+listTickers(n).length+' papéis</span></button>').join('');
+      '<button class="menu-item" data-list="'+n+'"><span>'+(n==='Mais líquidos'?'Mercado · Mais líquidos':n)+'</span><span class="cnt">'+listTickers(n).length+' papéis</span></button>').join('');
       m.querySelectorAll('[data-list]').forEach(b=>b.onclick=()=>{m.hidden=true;
         $('workspaceBtn').setAttribute('aria-expanded','false');setList(b.dataset.list,true);});}
     m.hidden=!open;$('workspaceBtn').setAttribute('aria-expanded',String(open));};

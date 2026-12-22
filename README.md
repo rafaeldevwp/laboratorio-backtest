@@ -209,14 +209,23 @@ segundo sem redesenhar o gráfico, o tempo para fechar o candle do TF atual
 24 e 31/12 sem pregão; pregões especiais podem variar). Fora do pregão
 mostra "mercado fechado · abre em …". É a contagem do relógio — o dado
 continua com delay de ~15 min. TFs: 15m, 30m, 60m, 1D e 1S (semanal derivado do diário).
-Busca de papel com autocomplete sobre o catálogo de 64 papéis da matriz;
-59 têm dados reais em `data-pro/<PAPEL>.json` (snapshot gerado por
-`scripts/build_prototipo_grafico.py`) e 5 renomeados na B3 (AURO3, ELET3,
-ELET6, EMBR3, CCRO3) aparecem como "sem dados neste protótipo", sem número
-inventado. Organização de mesa de componentes estilo terminal profissional
+Busca de papel com autocomplete (ticker ou nome, ordenada por liquidez)
+sobre os **papéis mais líquidos da B3 por setor**: critério declarado —
+volume financeiro médio de 20 dias ≥ R$ 1 milhão/dia e top 15 por setor
+a partir do universo/métricas do Radar, sem fracionários — gerado por
+`scripts/build_liquidos.py`. Snapshot de 22/12/2026: **245 líquidos em
+25 setores/segmentos** (ações, BDRs, ETFs, FIIs, FI-Agro, FI-Infra e FIP),
+todos com dados reais 15m/30m/60m/1D em `data-pro/<PAPEL>.json`; o índice
+mantém ainda 8 papéis do catálogo anterior de 64 (253 no total, 248 com
+dados) e os 5 renomeados na B3 (AURO3, ELET3, ELET6, EMBR3, CCRO3) seguem
+como "sem dados neste protótipo", sem número inventado. A lista inicial
+"Mais líquidos" é uma watchlist diversificada com os 2 mais líquidos de
+cada setor (50 papéis); as demais listas agrupam por setor com a liquidez
+(R$ mi/dia) em cada card. Radar reconhece o universo inteiro; Matriz e
+Laboratório mantêm seus catálogos próprios (64 e 30 papéis). Organização de mesa de componentes estilo terminal profissional
 (inspirada na organização da RocketTrader, sem copiar marca/assets), com o
 **gráfico dominante**: topbar fina azul-marinho com voltar, seletor de lista
-("Mercado ▾": Destaques/setores), "+ Adicionar", botão Componentes, busca com
+("Mercado ▾": Mais líquidos/setores), "+ Adicionar", botão Componentes, busca com
 autocomplete, selo laranja permanente **DELAY ~15 MIN** e ajuda. A lista de
 papéis é uma **gaveta sobreposta** (não rouba coluna do gráfico): cards com
 ticker, setor, último preço e variação do dia reais do snapshot, carregados

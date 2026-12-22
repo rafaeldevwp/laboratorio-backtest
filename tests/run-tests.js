@@ -1032,4 +1032,30 @@ test('radar como módulo do bloco direito do gráfico pro', () => {
   assert.ok(sw.includes('js/radar-core.js'), 'núcleo no shell do PWA');
 });
 
+
+test('mais líquidos da B3 por setor no gráfico pro', () => {
+  const idx = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data-pro/index.json'), 'utf8'));
+  assert.ok(idx.liquidos && idx.liquidos.total >= 200, 'universo líquido amplo');
+  assert.strictEqual(idx.liquidos.corteFinVol20, 1000000);
+  const secs = Object.entries(idx.liquidos.porSetor).filter(([, n]) => n > 0);
+  assert.ok(secs.length >= 20, 'cobertura de setores: ' + secs.length);
+  assert.strictEqual(secs.reduce((a, [, n]) => a + n, 0), idx.liquidos.total);
+  for (const [sec, ts] of Object.entries(idx.sectors)) {
+    const nSel = idx.liquidos.porSetor[sec] || 0;
+    assert.ok(nSel <= 15, sec + ' acima do top 15');
+    const liq = ts.slice(0, nSel);
+    assert.ok(liq.every(t => idx.coverage[t].finVol20 >= 1000000), sec + ' selecionado abaixo do corte');
+    for (const t of liq) {
+      assert.ok(Object.values(idx.coverage[t].tfs).every(n => n > 0), t + ' com snapshot nos 4 TFs');
+      assert.ok(fs.existsSync(path.join(__dirname, '..', 'data-pro', t + '.json')), t + '.json existe');
+    }
+  }
+  const w = idx.liquidos.watchlist;
+  assert.ok(w.length >= 40 && new Set(w).size === w.length, 'watchlist diversificada sem duplicar');
+  assert.ok(new Set(w.map(t => idx.coverage[t].sector)).size >= 20, 'watchlist cobre os setores');
+  const chart = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  for (const tok of ['Mais líquidos', 'liquidos.watchlist', 'mi/dia', 'top 15 por setor'])
+    assert.ok(chart.includes(tok), 'faltou ' + tok);
+});
+
 console.log('\n' + passed + ' testes passaram.');
