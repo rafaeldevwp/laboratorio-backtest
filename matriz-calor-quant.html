@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Laboratório Quant v2 — Matriz Estratégia × Papel</title>
+<meta name="description" content="Matriz setorial da B3: 11 estratégias × papéis, inspetor quantitativo e terminal Profit Pro simulado.">
+<meta name="theme-color" content="#070b14">
+<link rel="manifest" href="manifest-matriz.json">
+<link rel="icon" href="icons/icon-matriz.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-matriz.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Matriz Quant">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
@@ -140,6 +149,9 @@
   #entryToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   #entryToast small{display:block;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:13.5px;margin-top:3px;color:#d1fae5}
   footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:6px}
+  .install-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:340px}
+  .install-hint{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted);text-align:right}
+  @media (max-width:640px){.install-wrap{align-items:flex-start}.install-hint{text-align:left}}
 </style>
 </head>
 <body>
@@ -149,6 +161,10 @@
       <a class="back" href="index.html">← Voltar ao Laboratório</a>
       <h1>Laboratório Quant <span class="v2">v2</span> — Matriz Estratégia × Papel</h1>
       <p class="subtitle">Backtests reais por estratégia e papel, recalculados com o custo que você escolher.</p>
+    </div>
+    <div class="install-wrap">
+      <button id="installMatrizBtn" class="btn primary" type="button">⬇ Instalar app</button>
+      <p id="installMatrizHint" class="install-hint" hidden></p>
     </div>
   </header>
 
@@ -1240,6 +1256,52 @@ function init(){
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init);
 else init();
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){ /* opcional */ });
+    });
+  }
+  var btn=document.getElementById('installMatrizBtn');
+  var hint=document.getElementById('installMatrizHint');
+  if(!btn||!hint) return;
+  var deferred=null;
+  var standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  if(standalone){ btn.hidden=true; return; }
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();
+    deferred=e;
+    btn.hidden=false;
+    hint.hidden=true;
+  });
+  window.addEventListener('appinstalled',function(){
+    deferred=null;
+    btn.hidden=true;
+    hint.hidden=true;
+  });
+  btn.addEventListener('click',function(){
+    if(deferred){
+      var promptEvent=deferred;
+      deferred=null;
+      promptEvent.prompt();
+      if(promptEvent.userChoice){
+        promptEvent.userChoice.then(function(choice){
+          if(choice&&choice.outcome==='accepted'){ btn.hidden=true; hint.hidden=true; }
+        }).catch(function(){});
+      }
+      return;
+    }
+    var ua=window.navigator.userAgent||'';
+    var ios=/iPad|iPhone|iPod/.test(ua)||(window.navigator.platform==='MacIntel'&&window.navigator.maxTouchPoints>1);
+    hint.textContent=ios
+      ? 'No iPhone/iPad: toque em Compartilhar e depois em “Adicionar à Tela de Início”.'
+      : 'Se o botão de instalação não abrir: abra o menu do navegador (⋮) e toque em “Instalar app” ou “Adicionar à tela inicial”.';
+    hint.hidden=false;
+  });
 })();
 </script>
 </body>

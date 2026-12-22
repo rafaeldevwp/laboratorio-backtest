@@ -96,6 +96,15 @@ sonoro de entrada.
 - **Terminal é simulação local** a partir do último fechamento real:
   candles, preços, boleta e ordens são simulados — não é cotação ao vivo
   nem envia ordem real. Isso está rotulado na própria tela.
+- **PWA instalável própria**: `manifest-matriz.json` (nome “Matriz de
+  Calor Quant — B3”, `start_url` na própria página, `display: standalone`,
+  tema `#070b14`, ícone SVG `icons/icon-matriz.svg`) e botão **Instalar
+  app** no topo (usa `beforeinstallprompt` quando o navegador oferece;
+  senão mostra a instrução curta do menu/Compartilhar, sem `alert()`).
+  Compartilha o `sw.js` com o laboratório (cache versionado
+  `lab-backtest-v5`, stale-while-revalidate): após a primeira visita a
+  matriz abre **offline**, e as fontes Inter/JetBrains Mono ficam em cache
+  próprio com fallback para fontes do sistema.
 - Regenerar as métricas: `python3 scripts/build_matriz_calor.py`
   (cache em `/tmp/matriz-calor-cache/`, `--refresh` rebaixa) e reinjetar a
   saída no HTML.
@@ -146,7 +155,7 @@ uma rodada do pool inteiro sobre o snapshot real.
 ## Estrutura
 
 ```
-index.html  matriz-calor-quant.html  manifest.json  sw.js
+index.html  matriz-calor-quant.html  manifest.json  manifest-matriz.json  sw.js
 css/style.css
 js/indicators.js   indicadores puros
 js/strategies.js   pool + montador por blocos

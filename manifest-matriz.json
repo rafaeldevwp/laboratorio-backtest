@@ -1,0 +1,27 @@
+{
+  "background_color": "#070b14",
+  "description": "Matriz setorial da B3: 11 estratégias × papéis, inspetor quantitativo e terminal Profit Pro simulado.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icons/icon-matriz.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "icons/icon-matriz.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "matriz-calor-quant.html",
+  "lang": "pt-BR",
+  "name": "Matriz de Calor Quant — B3",
+  "orientation": "any",
+  "scope": ".",
+  "short_name": "Matriz Quant",
+  "start_url": "matriz-calor-quant.html",
+  "theme_color": "#070b14"
+}

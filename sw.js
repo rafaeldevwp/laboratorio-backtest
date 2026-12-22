@@ -1,10 +1,14 @@
-/* Service worker: app shell em cache; dados com stale-while-revalidate. */
-var CACHE = 'lab-backtest-v4';
+/* Service worker compartilhado: Laboratório + Matriz de Calor Quant.
+   App shell em cache versionado (stale-while-revalidate: serve o cache e
+   atualiza em segundo plano, então a versão nova entra na visita seguinte);
+   fontes do Google em cache próprio, para a matriz abrir offline. */
+var CACHE = 'lab-backtest-v5';
+var FONT_CACHE = 'lab-fonts-v1';
 var SHELL = [
   '.', 'index.html', 'css/style.css', 'manifest.json',
   'js/indicators.js', 'js/strategies.js', 'js/engine.js',
   'js/profit.js', 'js/visuals.js', 'js/app.js', 'icons/icon.svg',
-  'matriz-calor-quant.html'
+  'matriz-calor-quant.html', 'manifest-matriz.json', 'icons/icon-matriz.svg'
 ];
 
 self.addEventListener('install', function (e) {
@@ -14,13 +18,34 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; })
-      .map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) {
+      return k !== CACHE && k !== FONT_CACHE;
+    }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
 self.addEventListener('fetch', function (e) {
+  if (e.request.method !== 'GET') return;
   var url = new URL(e.request.url);
+
+  /* Fontes (Inter/JetBrains Mono): cache-first; sem rede e sem cache,
+     a página cai para as fontes do sistema definidas no CSS. */
+  if (url.hostname === 'fonts.googleapis.com' ||
+      url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(caches.open(FONT_CACHE).then(function (cache) {
+      return cache.match(e.request).then(function (cached) {
+        if (cached) return cached;
+        return fetch(e.request).then(function (resp) {
+          if (resp.ok || resp.type === 'opaque') {
+            cache.put(e.request, resp.clone());
+          }
+          return resp;
+        });
+      });
+    }));
+    return;
+  }
+
   if (url.origin === self.location.origin) {
     e.respondWith(caches.open(CACHE).then(function (cache) {
       return cache.match(e.request).then(function (cached) {
@@ -31,6 +56,5 @@ self.addEventListener('fetch', function (e) {
         return cached || network;
       });
     }));
-    return;
   }
 });
