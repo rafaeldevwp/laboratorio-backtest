@@ -46,6 +46,10 @@ a.back:hover{background:var(--panel2)}
 .popover .menu-item:hover{background:#14304F}
 .popover .menu-item .cnt{color:var(--mut);font-size:11px;font-weight:600}
 #workspaceMenu{left:56px}
+#addMenu{left:150px;min-width:250px}
+#addMenu .menu-item .mod-desc{display:block;color:var(--mut);font-size:11px;font-weight:600;margin-top:1px}
+#addMenu .menu-item .mod-check{color:var(--acc);font-weight:800;flex:0 0 auto}
+#radarTopBtn.on{color:var(--acc);border-color:var(--acc)}
 #helpPop{right:10px}
 /* ---------- abas mobile ---------- */
 #mobileTabs{display:none;flex:0 0 auto;background:var(--panel);border-bottom:1px solid var(--line)}
@@ -236,6 +240,37 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #orderWarn{border:1px solid #7A4A00;background:#2A1D05;color:#FFD9A8;border-radius:9px;padding:9px 10px;font-size:12px;line-height:1.5;margin-top:8px}
 #orderWarn[hidden]{display:none}
 .rp-note{color:var(--mut);font-size:11px;line-height:1.55;padding:2px 2px 8px}
+/* módulo Radar embutido no bloco direito */
+#rpRadar[hidden],#rpOrdens[hidden]{display:none}
+.radar-head{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.radar-head .ttl{font:800 14px Inter,sans-serif}
+.radar-head .sp{flex:1}
+#radarFull{flex:0 0 auto;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:700 12px Inter,sans-serif;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+#radarFull:hover{border-color:var(--acc)}
+.radar-meta{color:var(--mut);font-size:11px;line-height:1.45;margin-bottom:8px}
+.radar-tabs{display:flex;gap:4px;margin-bottom:8px}
+.radar-tabs button{flex:1;min-height:40px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--mut);font:700 11px Inter,sans-serif;cursor:pointer;padding:0 2px}
+.radar-tabs button.on{color:#04121F;background:var(--acc);border-color:var(--acc)}
+#radarSearch{width:100%;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:0 10px;font-size:14px;font-family:inherit;margin-bottom:6px}
+.radar-ctl{display:flex;gap:6px;margin-bottom:8px}
+.radar-ctl label{flex:1;color:var(--mut);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.radar-ctl select,.radar-ctl input{width:100%;height:38px;margin-top:3px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:700 12px Inter,sans-serif;padding:0 6px}
+.radar-sec{font:800 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:12px 0 6px}
+.radar-sec:first-child{margin-top:2px}
+.radar-row{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--txt);margin-bottom:6px;min-height:52px}
+.radar-row:hover{border-color:#2C4470}
+.radar-row.on{border-color:var(--acc);background:#10263F}
+.radar-row .r1{display:flex;align-items:baseline;gap:7px}
+.radar-row .rank{color:var(--mut);font:700 11px 'JetBrains Mono',monospace;flex:0 0 auto}
+.radar-row .tk{font:800 14px Inter,sans-serif}
+.radar-row .pr{margin-left:auto;font:700 12px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.radar-row .pr .chg{display:block;font-size:11px}
+.radar-row .score{flex:0 0 auto;min-width:34px;text-align:center;font:800 12px Inter,sans-serif;border-radius:999px;padding:2px 6px;background:#052E22;color:#6EE7B7;border:1px solid #065F46}
+.radar-row .score.mid{background:#33270A;color:#FCD34D;border-color:#92600A}
+.radar-row .score.low{background:#2A1218;color:#FDA4AF;border-color:#881337}
+.radar-row .why{color:var(--mut);font-size:11px;line-height:1.45;margin-top:3px}
+.radar-row .why b{color:#FCD34D}
+.radar-empty{border:1px dashed #2A3B57;border-radius:9px;padding:14px 12px;color:var(--mut);font-size:12px;line-height:1.55;text-align:center}
 body.no-panels #rightPanel{display:none}
 body.maximized #watchlist,body.maximized #rightPanel,body.maximized #mobileTabs{display:none}
 body.maximized #main{padding:0;gap:0}
@@ -250,12 +285,15 @@ footer#status b{color:var(--txt)}
   #rightPanel{display:none;flex:1}
   #watchlist{left:4px;top:4px;bottom:4px}
   body[data-mobile="lista"] #watchlist{display:flex;position:static;width:auto;flex:1;box-shadow:none}
-  body[data-mobile="boleta"] #rightPanel{display:flex}
-  body[data-mobile="lista"] #chartcol,body[data-mobile="boleta"] #chartcol{display:none}
+  body[data-mobile="boleta"] #rightPanel,body[data-mobile="radar"] #rightPanel{display:flex}
+  body[data-mobile="lista"] #chartcol,body[data-mobile="boleta"] #chartcol,body[data-mobile="radar"] #chartcol{display:none}
   body.maximized #watchlist,body.maximized #rightPanel{display:none}
   #rightPanel.collapsed{flex:1}
   #rightPanel.collapsed .rp-body{display:block}
   #rightPanel.collapsed .rp-tabs{display:flex}
+  .radar-tabs button{min-height:46px}
+  #radarSearch{height:46px;font-size:16px}
+  .radar-ctl select,.radar-ctl input{height:44px}
   #rpToggle{display:none}
   .rp-tabs{padding-left:4px}
   .rp-tabs button{min-height:46px;font-size:12px}
@@ -285,6 +323,7 @@ footer#status b{color:var(--txt)}
   #legend{max-width:calc(100% - 20px)}
   #sidePanel{max-width:calc(100vw - 64px)}
   #workspaceMenu{left:6px}
+  #addMenu{left:6px;right:6px}
 }
 
 /* painéis arrastáveis e configuração */
@@ -377,7 +416,7 @@ footer#status b{color:var(--txt)}
 <header id="topbar">
   <a class="back" href="matriz-calor-quant.html" title="Voltar para a Matriz" aria-label="Voltar para a Matriz">←</a>
   <button class="pill" id="workspaceBtn" aria-haspopup="true" aria-expanded="false" title="Trocar a lista de papéis"><span id="workspaceLabel">Mercado</span> ▾</button>
-  <button class="pill add" id="addBtn" title="Adicionar papel (abre a busca)">+ Adicionar</button>
+  <button class="pill add" id="addBtn" aria-haspopup="true" aria-expanded="false" title="Adicionar módulo ao bloco direito">+ Adicionar</button>
   <div class="top-center">
     <button id="componentsBtn" aria-pressed="true" title="Mostrar ou ocultar lista e boleta">Componentes</button>
     <div class="search">
@@ -390,6 +429,7 @@ footer#status b{color:var(--txt)}
   <span class="badge snap" id="delayBadge" title="Dados reais do Yahoo Finance com delay de ~15 minutos. Não é tempo real.">SNAPSHOT · DELAY ~15 MIN</span>
   <button class="iconbtn" id="helpBtn" aria-haspopup="true" aria-expanded="false" title="Ajuda" aria-label="Ajuda">?</button>
   <div class="popover" id="workspaceMenu" hidden></div>
+  <div class="popover" id="addMenu" hidden role="menu" aria-label="Adicionar módulo"></div>
   <div class="popover" id="helpPop" hidden>
     <h3>Gráfico Pro — protótipo de estudo</h3>
     <p>Candles <b>reais</b> do Yahoo Finance com <b>delay ~15 min</b>: o gráfico atualiza sozinho no intervalo escolhido (botão ↻ ao lado de Estratégias); se a busca falhar, mantém o snapshot gravado e o selo mostra SNAPSHOT. <b>Não há ordem real</b> nesta tela.</p>
@@ -402,6 +442,7 @@ footer#status b{color:var(--txt)}
   <button data-mobile-tab="grafico" class="on">Gráfico</button>
   <button data-mobile-tab="lista">Lista</button>
   <button data-mobile-tab="boleta">Boleta</button>
+  <button data-mobile-tab="radar">Radar</button>
 </nav>
 <div id="main">
   <aside id="watchlist" aria-label="Lista de papéis">
@@ -431,7 +472,7 @@ footer#status b{color:var(--txt)}
         <button class="iconbtn" id="chartTypeBtn" title="Tipo de gráfico" aria-label="Tipo de gráfico" aria-haspopup="true"></button>
         <button class="iconbtn" id="snapshotBtn" title="Baixar imagem do gráfico (PNG)" aria-label="Baixar imagem do gráfico"></button>
         <button id="indTopBtn" aria-haspopup="true" aria-expanded="false" title="Indicadores">ƒ+ Indicadores</button>
-        <a id="radarTopBtn" href="radar.html" title="Radar B3 — melhores para compra no dia" style="text-decoration:none">📡 Radar</a>
+        <button id="radarTopBtn" aria-pressed="false" title="Radar B3 no bloco direito — melhores para compra no dia">📡 Radar</button>
         <button id="stratTopBtn" aria-haspopup="true" aria-expanded="false" title="Estratégias — coloração ou execução paper armada">⚡ Estratégias<span class="strat-badge" id="stratBadge" hidden></span></button>
         <button class="iconbtn" id="liveRefreshBtn" title="Atualizar agora (Yahoo, delay ~15 min)" aria-label="Atualizar dados agora"></button>
         <select id="liveInterval" aria-label="Intervalo de atualização automática" title="Atualização automática">
@@ -455,15 +496,35 @@ footer#status b{color:var(--txt)}
     </div>
     <div id="rangeBar" aria-label="Período e replay"></div>
   </section>
-  <aside id="rightPanel" aria-label="Posição e boleta (sem ordem real)"><div id="rpResize" title="Arraste para redimensionar a boleta · duplo clique restaura"></div>
+  <aside id="rightPanel" aria-label="Posição e boleta (sem ordem real)"><div id="rpResize" title="Arraste para redimensionar o bloco · duplo clique restaura"></div>
     <button id="rpToggle" title="Recolher painel" aria-label="Recolher ou expandir painel" aria-expanded="true">›</button>
-    <div class="rp-tabs" role="tablist" aria-label="Painel direito">
+    <div class="rp-tabs" id="rpTabs" role="tablist" aria-label="Painel direito">
       <button data-rp-tab="posicao" class="on">Posição</button>
       <button data-rp-tab="book">Book</button>
       <button data-rp-tab="negocios">Negócios</button>
       <button data-rp-tab="ordens">Ordens</button>
     </div>
     <div class="rp-body">
+     <div id="rpRadar" hidden>
+      <div class="radar-head"><span class="ttl">📡 Radar B3</span><span class="sp"></span><a id="radarFull" href="radar.html" title="Abrir o Radar em tela cheia">⛶ Tela cheia</a></div>
+      <div class="radar-meta" id="radarMeta">Carregando universo da B3…</div>
+      <div class="radar-tabs" role="tablist" aria-label="Radar">
+        <button data-radar-tab="radar" class="on">Radar do dia</button>
+        <button data-radar-tab="sub">Segmentadas baratas</button>
+        <button data-radar-tab="all">Universo</button>
+      </div>
+      <input id="radarSearch" type="search" placeholder="Buscar papel no Radar…" autocomplete="off" aria-label="Buscar papel no Radar">
+      <div class="radar-ctl">
+        <label>Liquidez mín./dia<select id="radarLiq" aria-label="Liquidez mínima por dia">
+          <option value="0">Sem mínimo</option><option value="100000">R$ 100 mil</option>
+          <option value="500000" selected>R$ 500 mil</option><option value="2000000">R$ 2 milhões</option>
+          <option value="10000000">R$ 10 milhões</option></select></label>
+        <label id="radarPriceBox" hidden>Preço máx. (R$)<input id="radarMaxPrice" type="number" min="0.1" step="0.5" value="20" aria-label="Preço máximo das baratas"></label>
+      </div>
+      <div id="radarList"><div class="radar-empty">Carregando dados reais…</div></div>
+      <div class="rp-note">Triagem, não recomendação: score por tendência, momentum, volume, rompimento, Flow.IA e liquidez. “Barata” é preço nominal baixo, não valuation. Toque num papel para abrir no gráfico sem sair da tela.</div>
+     </div>
+     <div id="rpOrdens">
       <div id="rpTabContent"></div>
       <div class="rp-card">
         <div class="ttl">Resumo do último candle</div>
@@ -497,6 +558,7 @@ footer#status b{color:var(--txt)}
         <p>Zerado e declarado: sem posição e sem ordem, não há resultado para mostrar.</p>
       </div>
       <div class="rp-note">Estudo gráfico com dados reais atrasados (~15 min). Book, negócios e ordens exigiriam cotação ao vivo e corretora — fora deste protótipo.</div>
+     </div>
     </div>
   </aside>
 </div>
@@ -505,6 +567,7 @@ footer#status b{color:var(--txt)}
 <script src="js/indicators.js"></script>
 <script src="js/strategies.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/radar-core.js"></script>
 <script>
 'use strict';
 const TFS=[['15m','15m'],['30m','30m'],['60m','60m'],['1d','1D'],['1wk','1S']];
@@ -637,7 +700,8 @@ const toolCatOf=id=>(TOOL_CATS.find(c=>c[2].includes(id))||[])[0];
 const state={ticker:'PETR4',tf:'60m',index:null,data:null,bars:[],view:{end:0,count:120},
   cross:-1,tool:'cursor',indInstances:[],configUid:null,stratInstances:[],stratConfigUid:null,stratResults:{},stratLog:[],stratSeen:{},panelPos:null,drawings:[],pending:null,
   cache:{},generatedAt:null,patternScan:null,patternManual:false,patternSel:-1,patternDismissed:{},panel:null,selDraw:-1,selEl:null,undoStack:[],confirmClear:false,
-  recents:['PETR4','VALE3','ITUB4','WEGE3'],listName:'Destaques',qty:100,rpTab:'posicao',
+  recents:['PETR4','VALE3','ITUB4','WEGE3'],listName:'Destaques',qty:100,rpTab:'posicao',rpModule:'ordens',
+  radar:{data:null,loading:false,error:'',tab:'radar',q:'',liq:500000,maxPrice:20},
   hideDrawings:false,showGrid:true,showWatermark:true,candleStyle:'solid',quoteLoading:{},
   chartType:'candles',logScale:false,invertScale:false,showCrosshair:true,showLastPrice:true,
   magnet:false,lockDrawings:false,compare:null,toolLast:{},freehand:null,replay:{on:false,idx:0,playing:false,timer:null},
@@ -4381,7 +4445,7 @@ function bindDeskPanels(){
       rpR.removeEventListener('pointermove',move);
       rpR.removeEventListener('pointerup',up);
       rpR.removeEventListener('pointercancel',up);
-      try{localStorage.setItem('grafico-pro:boleta-largura',
+      try{localStorage.setItem(rpWidthKey(),
         String(Math.round(rp.getBoundingClientRect().width)));}catch(err){}
       resize();
     };
@@ -4390,8 +4454,8 @@ function bindDeskPanels(){
     rpR.addEventListener('pointercancel',up);
   });
   if(rpR)rpR.addEventListener('dblclick',()=>{
-    rp.style.flexBasis='';resize();
-    try{localStorage.removeItem('grafico-pro:boleta-largura');}catch(err){}
+    try{localStorage.removeItem(rpWidthKey());}catch(err){}
+    applyRpWidth();resize();
   });
   /* restaura posições salvas */
   try{
@@ -4402,8 +4466,7 @@ function bindDeskPanels(){
       if(lp.height)wl.style.height=lp.height;
       if(lp.width)wl.style.width=lp.width;
     }
-    const bw=parseFloat(localStorage.getItem('grafico-pro:boleta-largura')||'');
-    if(isFinite(bw)&&bw>=150&&bw<=460)rp.style.flexBasis=bw+'px';
+    applyRpWidth();
   }catch(err){}
 }
 
@@ -4779,7 +4842,8 @@ $('clearSearch').onclick=()=>{$('search').value='';$('search').focus();search(''
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))hideResults();
   /* painel flutuante não fecha ao clicar no gráfico (desktop): só ✕/Esc/botão */
   if(!e.target.closest('#workspaceBtn')&&!e.target.closest('#workspaceMenu')){$('workspaceMenu').hidden=true;$('workspaceBtn').setAttribute('aria-expanded','false');}
-  if(!e.target.closest('#helpBtn')&&!e.target.closest('#helpPop')){$('helpPop').hidden=true;$('helpBtn').setAttribute('aria-expanded','false');}});
+  if(!e.target.closest('#helpBtn')&&!e.target.closest('#helpPop')){$('helpPop').hidden=true;$('helpBtn').setAttribute('aria-expanded','false');}
+  if(!e.target.closest('#addBtn')&&!e.target.closest('#addMenu'))closeAddMenu();});
 new ResizeObserver(resize).observe($('wrap'));
 if('serviceWorker' in navigator){
   let swReloaded=false;
@@ -4894,6 +4958,149 @@ function syncMobileTabs(){
   document.querySelectorAll('[data-mobile-tab]').forEach(b=>
     b.classList.toggle('on',b.dataset.mobileTab===document.body.dataset.mobile));
 }
+
+/* ---------- módulo Radar no bloco direito ----------
+   O bloco direito alterna entre Posição/Ordens (boleta) e Radar.
+   Ranking e filtros vêm de js/radar-core.js — a mesma regra da
+   tela cheia radar.html, sem duplicação divergente. */
+const RP_MODULES=[
+  {id:'radar',label:'📡 Radar',desc:'Melhores para compra no dia, no bloco direito'},
+  {id:'ordens',label:'Posição / Ordens',desc:'Boleta e posição (sem ordem real)'},
+  {id:'book',label:'Book',desc:'Book de ofertas (indisponível sem cotação ao vivo)'},
+  {id:'negocios',label:'Negócios',desc:'Negócios ao vivo (indisponível neste protótipo)'},
+  {id:'papel',label:'Adicionar papel',desc:'Buscar e abrir outro papel no gráfico'}];
+function rpWidthKey(){return state.rpModule==='radar'?'grafico-pro:radar-largura':'grafico-pro:boleta-largura';}
+function applyRpWidth(){
+  const rp=$('rightPanel');if(!rp||rp.classList.contains('collapsed'))return;
+  let bw=NaN;try{bw=parseFloat(localStorage.getItem(rpWidthKey())||'');}catch(e){}
+  if(isFinite(bw)&&bw>=150&&bw<=460)rp.style.flexBasis=bw+'px';
+  else rp.style.flexBasis=state.rpModule==='radar'?'320px':'';
+}
+function setRightModule(mod,opts){
+  opts=opts||{};
+  state.rpModule=mod==='radar'?'radar':'ordens';
+  try{localStorage.setItem('grafico-pro:modulo-direito',state.rpModule);}catch(e){}
+  const isRadar=state.rpModule==='radar';
+  $('rpRadar').hidden=!isRadar;
+  $('rpOrdens').hidden=isRadar;
+  $('rpTabs').style.display=isRadar?'none':'';
+  $('rightPanel').setAttribute('aria-label',isRadar?'Radar B3 — triagem de compra do dia':'Posição e boleta (sem ordem real)');
+  const rb=$('radarTopBtn');
+  if(rb){rb.classList.toggle('on',isRadar);rb.setAttribute('aria-pressed',String(isRadar));}
+  if(opts.show!==false){
+    document.body.classList.remove('no-panels');
+    const cb=$('componentsBtn');if(cb)cb.setAttribute('aria-pressed','true');
+    const rp=$('rightPanel');
+    if(rp.classList.contains('collapsed')){
+      rp.classList.remove('collapsed');
+      $('rpToggle').textContent='›';
+      $('rpToggle').setAttribute('aria-expanded','true');
+    }
+    if(innerWidth<=900){
+      document.body.dataset.mobile=isRadar?'radar':'boleta';syncMobileTabs();
+    }
+  }
+  applyRpWidth();
+  if(isRadar)ensureRadarData();
+  resize();
+}
+function closeAddMenu(){
+  const m=$('addMenu');if(m)m.hidden=true;
+  const b=$('addBtn');if(b)b.setAttribute('aria-expanded','false');
+}
+function openAddMenu(){
+  const m=$('addMenu');
+  const cur=state.rpModule==='radar'?'radar':state.rpTab==='posicao'?'ordens':state.rpTab;
+  m.innerHTML='<h3>Adicionar módulo ao bloco direito</h3>'+RP_MODULES.map(mod=>
+    '<button class="menu-item" role="menuitem" data-module="'+mod.id+'"><span>'+mod.label+
+    '<span class="mod-desc">'+mod.desc+'</span></span>'+
+    (mod.id===cur?'<span class="mod-check" aria-label="módulo atual">✓</span>':'')+'</button>').join('');
+  m.querySelectorAll('[data-module]').forEach(b=>b.onclick=()=>{
+    closeAddMenu();
+    const id=b.dataset.module;
+    if(id==='papel'){$('search').focus();search($('search').value);return;}
+    if(id==='radar'){setRightModule('radar');return;}
+    state.rpTab=id==='ordens'?'posicao':id;
+    setRightModule('ordens');renderRightPanel();
+  });
+  m.hidden=false;$('addBtn').setAttribute('aria-expanded','true');
+}
+async function ensureRadarData(){
+  const R=state.radar;
+  if(R.data){renderRadarModule();return;}
+  if(R.loading)return;
+  R.loading=true;renderRadarModule();
+  try{
+    const r=await fetch('data-radar/radar.json');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    R.data=await r.json();R.error='';
+  }catch(e){R.error=e.message||'falha ao carregar';}
+  R.loading=false;renderRadarModule();
+}
+function radarRowHtml(r,i){
+  const m=r.metrics,esc2=escHtml;
+  if(!m)return '<button class="radar-row'+(r.ticker===state.ticker?' on':'')+'" data-radar-t="'+esc2(r.ticker)+'">'+
+    '<span class="r1"><span class="rank">'+(i+1)+'</span><span class="tk">'+esc2(r.ticker)+'</span>'+
+    '<span class="pr">—</span></span><span class="why">'+esc2(r.name||'')+' · sem dados na fonte — nenhum número inventado</span></button>';
+  const sc=r._score,cls=sc>=70?'':sc>=55?'mid':'low',ch=m.changePct;
+  const why=(m.pattern?'<b>'+esc2(m.pattern)+'</b> · ':'')+esc2((m.reasons||[]).slice(0,3).join(' · '));
+  return '<button class="radar-row'+(r.ticker===state.ticker?' on':'')+'" data-radar-t="'+esc2(r.ticker)+
+    '" title="Abrir '+esc2(r.ticker)+' no gráfico">'+
+    '<span class="r1"><span class="rank">'+(i+1)+'</span><span class="tk">'+esc2(r.ticker)+'</span>'+
+    '<span class="score '+cls+'" title="Score do Radar">'+sc.toFixed(0)+'</span>'+
+    '<span class="pr">'+RadarCore.fmtPrice(m.price)+
+    '<span class="chg" style="color:'+(ch>=0?'#16C784':'#FF3B5C')+'">'+(ch>=0?'+':'')+ch.toFixed(2)+'%</span></span></span>'+
+    '<span class="why">'+why+'<br>Gatilho '+RadarCore.fmtPrice(m.trigger)+' · Stop '+RadarCore.fmtPrice(m.stop)+' · Alvo '+RadarCore.fmtPrice(m.target)+'</span></button>';
+}
+function renderRadarModule(){
+  const R=state.radar,list=$('radarList'),meta=$('radarMeta');
+  if(!list)return;
+  document.querySelectorAll('[data-radar-tab]').forEach(b=>
+    b.classList.toggle('on',b.dataset.radarTab===R.tab));
+  $('radarPriceBox').hidden=R.tab!=='sub';
+  if(R.loading&&!R.data){list.innerHTML='<div class="radar-empty">Carregando universo da B3…</div>';return;}
+  if(!R.data){
+    meta.textContent='Radar indisponível agora.';
+    list.innerHTML='<div class="radar-empty">Não foi possível carregar data-radar/radar.json ('+
+      escHtml(R.error||'sem rede')+').<br><button class="pbtn" id="radarRetry" style="margin-top:8px">Tentar de novo</button></div>';
+    const rt=$('radarRetry');if(rt)rt.onclick=()=>ensureRadarData();
+    return;
+  }
+  const gen=new Date(R.data.generatedAt);
+  meta.textContent=R.data.total+' papéis · '+R.data.withData+' com dados · snapshot '+
+    gen.toLocaleString('pt-BR')+' · delay ~15 min';
+  const rows=RadarCore.filterRows(R.data,{tab:R.tab,q:R.q,liq:R.tab==='all'?0:R.liq,
+    maxPrice:R.maxPrice,weights:RadarCore.defaultWeights()});
+  let html='';
+  if(R.tab==='sub'){
+    const groups=RadarCore.groupBySector(rows);
+    html=groups.map(g=>'<div class="radar-sec">'+escHtml(g.sector)+' · '+g.rows.length+'</div>'+
+      g.rows.slice(0,5).map(radarRowHtml).join('')).join('');
+  }else{
+    html=rows.slice(0,R.tab==='all'?50:30).map(radarRowHtml).join('');
+    if(rows.length>(R.tab==='all'?50:30))
+      html+='<div class="rp-note">Mostrando os primeiros '+(R.tab==='all'?50:30)+' de '+rows.length+
+        '. Busque para filtrar ou abra a tela cheia.</div>';
+  }
+  list.innerHTML=html||'<div class="radar-empty">Nenhum papel passa nos filtros atuais.</div>';
+  list.querySelectorAll('[data-radar-t]').forEach(b=>b.onclick=()=>{
+    selectTicker(b.dataset.radarT);
+    renderRadarModule();
+  });
+}
+function bindRadarModule(){
+  document.querySelectorAll('[data-radar-tab]').forEach(b=>b.onclick=()=>{
+    state.radar.tab=b.dataset.radarTab;
+    if(state.radar.tab==='all')state.radar.liq=0,$('radarLiq').value='0';
+    renderRadarModule();});
+  $('radarSearch').addEventListener('input',e=>{state.radar.q=e.target.value;renderRadarModule();});
+  $('radarLiq').addEventListener('change',e=>{state.radar.liq=+e.target.value;renderRadarModule();});
+  $('radarMaxPrice').addEventListener('input',e=>{
+    state.radar.maxPrice=+e.target.value||20;renderRadarModule();});
+  const rb=$('radarTopBtn');
+  if(rb)rb.onclick=()=>setRightModule(state.rpModule==='radar'?'ordens':'radar');
+}
+
 function bindMesa(){
   $('wlSelect').onchange=e=>setList(e.target.value,false);
   $('wlClose').onclick=()=>{document.body.classList.remove('show-list');syncListBtn();
@@ -4909,16 +5116,18 @@ function bindMesa(){
     m.hidden=!open;$('workspaceBtn').setAttribute('aria-expanded',String(open));};
   $('helpBtn').onclick=e=>{e.stopPropagation();const h=$('helpPop');h.hidden=!h.hidden;
     $('helpBtn').setAttribute('aria-expanded',String(!h.hidden));};
-  $('addBtn').onclick=()=>{$('search').focus();search($('search').value);};
+  $('addBtn').onclick=e=>{e.stopPropagation();const m=$('addMenu');if(m.hidden)openAddMenu();else closeAddMenu();};
   $('tabAdd').onclick=()=>{$('search').focus();$('search').select();search($('search').value);};
   $('componentsBtn').onclick=()=>{
     if(innerWidth<=900){document.body.dataset.mobile='lista';syncMobileTabs();renderWatchlist();return;}
     const off=document.body.classList.toggle('no-panels');
     $('componentsBtn').setAttribute('aria-pressed',String(!off));resize();};
   document.querySelectorAll('[data-mobile-tab]').forEach(b=>b.onclick=()=>{
-    document.body.dataset.mobile=b.dataset.mobileTab;syncMobileTabs();
-    if(b.dataset.mobileTab==='lista')renderWatchlist();
-    if(b.dataset.mobileTab==='grafico')resize();});
+    const t=b.dataset.mobileTab;
+    if(t==='radar'||t==='boleta'){setRightModule(t==='radar'?'radar':'ordens');return;}
+    document.body.dataset.mobile=t;syncMobileTabs();
+    if(t==='lista')renderWatchlist();
+    if(t==='grafico')resize();});
   $('eyeBtn').onclick=()=>toggleHideDrawings();
   $('indTopBtn').onclick=e=>{e.stopPropagation();togglePanel('ind');};
   $('stratTopBtn').onclick=e=>{e.stopPropagation();togglePanel('strat');};
@@ -4940,8 +5149,7 @@ function bindMesa(){
   $('rpToggle').onclick=()=>{
     const rp=$('rightPanel'),collapsed=rp.classList.toggle('collapsed');
     if(collapsed)rp.style.flexBasis='34px';
-    else{const bw=parseFloat(localStorage.getItem('grafico-pro:boleta-largura')||'');
-      rp.style.flexBasis=isFinite(bw)&&bw>=150&&bw<=460?bw+'px':'';}
+    else applyRpWidth();
     $('rpToggle').textContent=collapsed?'‹':'›';
     $('rpToggle').setAttribute('aria-expanded',String(!collapsed));resize();};
   document.querySelectorAll('[data-rp-tab]').forEach(b=>b.onclick=()=>{state.rpTab=b.dataset.rpTab;renderRightPanel();});
@@ -4965,7 +5173,9 @@ function bindMesa(){
     if(pls&&typeof pls==='object')Object.keys(pls).forEach(k=>{
       const o=pls[k];
       if(o&&isFinite(o.x)&&isFinite(o.y))setPatternLabelOff(k,o);});}catch(e){}
-  buildControls();bindMesa();bindInvestingUi();syncMobileTabs();bindLiveUi();
+  buildControls();bindMesa();bindInvestingUi();syncMobileTabs();bindLiveUi();bindRadarModule();
+  try{const savedMod=localStorage.getItem('grafico-pro:modulo-direito');
+    if(savedMod==='radar'||savedMod==='ordens')setRightModule(savedMod,{show:false});}catch(e){}
   const trash=$('selTrash');
   if(trash)trash.onclick=e=>{e.stopPropagation();deleteSelectedElement();};
   syncSelTrash();

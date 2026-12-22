@@ -68,40 +68,21 @@ footer{color:var(--mut);font-size:12px;padding:18px 14px;max-width:1240px;margin
   <div id="content"><p class="mut">Carregando dados reais…</p></div>
 </main>
 <footer id="foot"></footer>
+<script src="js/radar-core.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const WEIGHT_DEFS=[['trend','Tendência',25],['momentum','Momentum',20],['volume','Volume',15],['breakout','Rompimento',15],['flow','Flow.IA',15],['liquidity','Liquidez',10]];
+const WEIGHT_DEFS=RadarCore.WEIGHT_DEFS;
 let DATA=null,tab='radar',sortKey='score',sortDir=-1;
-const weights={};WEIGHT_DEFS.forEach(([k,,v])=>weights[k]=v);
-function scoreOf(r){const c=r.metrics&&r.metrics.components;if(!c)return null;
-  let s=0,w=0;for(const[k]of WEIGHT_DEFS){s+=c[k]*weights[k];w+=weights[k];}
-  return w?s/w:0;}
-function fmtMoney(v){if(v==null)return'—';if(v>=1e9)return'R$ '+(v/1e9).toFixed(1)+' bi';if(v>=1e6)return'R$ '+(v/1e6).toFixed(1)+' mi';if(v>=1e3)return'R$ '+(v/1e3).toFixed(0)+' mil';return'R$ '+v.toFixed(0);}
-function fmtPrice(v){return v==null?'—':'R$ '+Number(v).toFixed(2).replace('.',',');}
+const weights=RadarCore.defaultWeights();
+const scoreOf=r=>RadarCore.scoreOf(r,weights);
+const fmtMoney=RadarCore.fmtMoney,fmtPrice=RadarCore.fmtPrice;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function typeLabel(r){return {'stock':'Ação','unit':'Unit','fii':'FII','etf':'ETF','bdr':'BDR','fi-agro':'FI-Agro','fi-infra':'FI-Infra','fip':'FIP','fidc':'FIDC'}[r.subType||r.type]||r.type||'—';}
+const typeLabel=RadarCore.typeLabel;
 function filtered(){
-  const q=$('q').value.trim().toLowerCase(),type=$('type').value,sec=$('sector').value,
-    liq=+$('liq').value,maxP=+$('maxPrice').value||Infinity;
-  let rows=DATA.rows.filter(r=>{
-    if(q&&!(r.ticker.toLowerCase().includes(q)||(r.name||'').toLowerCase().includes(q)))return false;
-    if(type&&(r.subType||r.type)!==type)return false;
-    if(sec&&r.sector!==sec)return false;
-    if(tab!=='all'){
-      if(!r.metrics||r.metrics.anomaly)return false;
-      if((r.metrics.finVol20||0)<liq)return false;
-      if(tab==='sub'&&r.metrics.price>maxP)return false;
-    }
-    return true;});
-  rows.forEach(r=>r._score=scoreOf(r));
-  const key=sortKey;
-  rows.sort((a,b)=>{
-    const va=key==='score'?a._score:key==='price'?(a.metrics?a.metrics.price:a.brapiClose):key==='change'?(a.metrics?a.metrics.changePct:a.brapiChange):key==='ticker'?a.ticker:(a.metrics?a.metrics[key]:null);
-    const vb=key==='score'?b._score:key==='price'?(b.metrics?b.metrics.price:b.brapiClose):key==='change'?(b.metrics?b.metrics.changePct:b.brapiChange):key==='ticker'?b.ticker:(b.metrics?b.metrics[key]:null);
-    if(va==null)return 1;if(vb==null)return-1;
-    return (typeof va==='string'?va.localeCompare(vb):va-vb)*sortDir;});
-  return rows;
+  return RadarCore.filterRows(DATA,{tab,q:$('q').value,type:$('type').value,
+    sector:$('sector').value,liq:+$('liq').value,maxPrice:+$('maxPrice').value,
+    weights,sortKey,sortDir});
 }
 function rowHtml(r,i){
   const m=r.metrics;
@@ -134,11 +115,9 @@ function render(){
      <div class="kpi"><b>${rows.length}</b><span>passam nos filtros</span></div>
      <div class="kpi"><b>${rows[0]&&rows[0]._score!=null?rows[0].ticker+' · '+rows[0]._score.toFixed(0):'—'}</b><span>líder do ranking atual</span></div>`;
   if(tab==='sub'){
-    const bySec={};
-    rows.forEach(r=>{const k=r.sector||'Sem setor na fonte';(bySec[k]=bySec[k]||[]).push(r);});
-    const secs=Object.keys(bySec).sort((a,b)=>(bySec[b][0]._score||0)-(bySec[a][0]._score||0));
+    const groups=RadarCore.groupBySector(rows);
     $('content').innerHTML='<div class="note">“Barata” aqui é <b>preço nominal baixo</b> (até '+fmtPrice(+$('maxPrice').value)+'), não valuation: a fonte gratuita não traz P/L confiável para todo o universo. Ranking dentro de cada segmento.</div>'+
-      secs.map(sec=>`<h2 class="sectorTitle">${esc(sec)} <span>${bySec[sec].length} papéis</span></h2>`+tableHtml(bySec[sec].slice(0,10))).join('');
+      groups.map(g=>`<h2 class="sectorTitle">${esc(g.sector)} <span>${g.rows.length} papéis</span></h2>`+tableHtml(g.rows.slice(0,10))).join('');
   }else{
     $('content').innerHTML=tableHtml(rows.slice(0,limit));
   }

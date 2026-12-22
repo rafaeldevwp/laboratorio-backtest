@@ -378,3 +378,12 @@ opcoes, futuros, debentures e indices), metricas diarias reais do Yahoo
 gatilho/stop/alvo geometricos; subradar filtra por segmento e preco
 nominal baixo (nao e valuation — sem P/L na fonte gratuita). Triagem,
 nao recomendacao. Clicar num papel abre o Grafico Pro (?ticker=).
+Tambem vive como modulo no bloco direito do Grafico Pro: o botao
+"+ Adicionar" abre o menu de modulos (Radar, Posicao/Ordens, Book,
+Negocios, Adicionar papel) e o bloco alterna entre Radar embutido
+(abas Radar do dia / Segmentadas baratas / Universo, busca, liquidez,
+preco maximo; clicar carrega o papel no grafico sem sair da tela) e o
+bloco de ordens, com estado e largura salvos por modulo e aba Radar no
+celular. Ranking e filtros sao compartilhados via `js/radar-core.js`
+(tela cheia e modulo usam a mesma regra); o botao "Tela cheia" do
+modulo abre o radar.html.

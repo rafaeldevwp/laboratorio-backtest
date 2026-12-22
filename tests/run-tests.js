@@ -1004,4 +1004,32 @@ test('radar B3: universo completo, ranking e subradar', () => {
   assert.ok(chart.includes('href="radar.html"') && chart.includes("get('ticker')"));
 });
 
+test('radar como módulo do bloco direito do gráfico pro', () => {
+  const RadarCore = require('../js/radar-core.js');
+  const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data-radar/radar.json'), 'utf8'));
+  // mesma regra da tela cheia: líderes do ranking com liquidez padrão
+  const rows = RadarCore.filterRows(data, { tab: 'radar', liq: 500000 });
+  assert.ok(rows.length > 100 && rows[0]._score >= rows[1]._score);
+  assert.ok(rows.every(r => r.metrics && r.metrics.finVol20 >= 500000 && !r.metrics.anomaly));
+  const sub = RadarCore.filterRows(data, { tab: 'sub', liq: 500000, maxPrice: 20 });
+  assert.ok(sub.length > 0 && sub.every(r => r.metrics.price <= 20));
+  const groups = RadarCore.groupBySector(sub);
+  assert.ok(groups.length > 1 && groups[0].rows[0]._score >= groups[1].rows[0]._score);
+  const all = RadarCore.filterRows(data, { tab: 'all', q: 'petr4' });
+  assert.ok(all.some(r => r.ticker === 'PETR4'));
+  assert.strictEqual(RadarCore.scoreOf({ metrics: null }), null);
+  // estrutura do módulo embutido + menu de módulos + aba mobile
+  const chart = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  for (const tok of ['js/radar-core.js', 'id="addMenu"', 'Adicionar módulo ao bloco direito',
+      'id="rpRadar"', 'id="rpOrdens"', 'data-radar-tab="sub"', 'id="radarSearch"',
+      'id="radarFull" href="radar.html"', 'data-mobile-tab="radar"',
+      'grafico-pro:modulo-direito', 'setRightModule', 'RadarCore.filterRows'])
+    assert.ok(chart.includes(tok), 'faltou ' + tok);
+  const radar = fs.readFileSync(path.join(__dirname, '..', 'radar.html'), 'utf8');
+  assert.ok(radar.includes('js/radar-core.js') && radar.includes('RadarCore.filterRows'),
+    'tela cheia e módulo usam o mesmo núcleo');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(sw.includes('js/radar-core.js'), 'núcleo no shell do PWA');
+});
+
 console.log('\n' + passed + ' testes passaram.');
