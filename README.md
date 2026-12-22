@@ -204,7 +204,8 @@ papéis recentes (+ busca), TFs 15m/30m/60m/1D/1S, tipo de candle
 sólido/vazado, sino informativo (alerta exigiria cotação ao vivo), olho que
 oculta/mostra desenhos, **ƒ+ Indicadores** e maximizar (tela cheia). Barra de
 ferramentas vertical bem estreita (~38px) só com ícones: cursor, mãozinha,
-tendência, horizontal, retângulo, Fibonacci, borracha, indicadores, meus
+tendência, horizontal, retângulo, Fibonacci, **medida/régua** (preço, %, candles
+e tempo), **texto/rótulo**, borracha, indicadores, **estratégias**, meus
 desenhos, desfazer, olho, limpar e engrenagem de ajustes no pé (grade, marca
 d'água, volume, candle vazado, reset de escala). Gráfico azul-marinho
 `#0A1628`, candles claros/azuis, volume translúcido no rodapé, escala
@@ -223,4 +224,19 @@ OHLC/variação/volume do último candle real, quantidade com stepper e chips
 protótipo" (rotulado SIMULAÇÃO · SEM ORDEM, resultado zerado e declarado).
 Barra inferior fina com status/horários do snapshot. No celular: abas
 Gráfico/Lista/Boleta, alvos ≥44px, TFs roláveis, busca em linha própria,
-`100dvh` e safe-area. Atalho Ctrl+K abre a busca.
+`100dvh` e safe-area. Atalho Ctrl+K abre a busca. **Tudo é arrastável**:
+medida, texto e demais desenhos com alças/desfazer/persistência, e os painéis
+flutuantes pela barra de título. **Indicadores configuráveis** estilo
+RocketTrader: biblioteca com EMA, SMA, WMA, HMA, VWAP, Bollinger, Keltner,
+Donchian, Ichimoku, Parabolic SAR, Supertrend, Volume, ATR, RSI, Estocástico,
+MACD, ADX/DI, OBV, MFI, CCI e Williams %R — várias instâncias de médias,
+engrenagem por indicador (períodos, desvios, fonte de preço, cor, espessura,
+visibilidade, remover, restaurar padrão), painéis inferiores empilháveis e
+configuração persistida no aparelho. **Painel Estratégias**: as 11 do pool do
+LabBacktest + clássicas do Profit (cruzamento de médias, IFR2, MACD, Bollinger,
+Donchian, estocástico, RSI) em modo **Coloração** (pinta candles e marca
+sinal/entrada/saída) ou **Automação paper** (lista entrada/stop/alvo/saída e
+resultado em R com custo declarado, motor sem look-ahead, **sem enviar
+ordem**), com parâmetros configuráveis, status e aviso quando o TF atual foge
+do indicado; stop/alvo da última operação são linhas arrastáveis só
+visualmente, sem alterar regra nem resultado.
