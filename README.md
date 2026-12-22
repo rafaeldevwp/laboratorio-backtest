@@ -243,7 +243,7 @@ aparelho. Legenda OHLC/indicadores/estratégias arrastável (duplo clique volta
 ao canto), painéis flutuantes movíveis e redimensionáveis pelas bordas/canto,
 menus movíveis pelo título, lista de papéis movível/redimensionável e boleta
 redimensionável/recolhível — posições e tamanhos persistem. Cache do PWA em
-`lab-backtest-v24`. **Seleção e exclusão unificadas**: clicar num desenho
+`lab-backtest-v25`. **Seleção e exclusão unificadas**: clicar num desenho
 (incluindo Fibonacci, medida, texto e padrão manual), linha/painel de
 indicador, marcador/candle colorido de estratégia, formação/projeção do
 padrão identificado ou linha de comparação seleciona o elemento (destaque
@@ -262,7 +262,10 @@ violeta, EMA200 azul; SMA/WMA/HMA deslocam a paleta), adicionar indicador
 com a cor canônica já em uso entra com a próxima cor livre, instâncias
 salvas com cor repetida/padrão antigo são migradas sem apagar cor
 personalizada detectável, e a legenda mostra amostra da cor + nome/período
-de todos os indicadores visíveis. **Estratégias no cabeçalho do gráfico**, no botão **⚡ Estratégias** ao lado de
+de todos os indicadores visíveis. A cor escolhida na engrenagem tem
+prévia ao vivo e pinta a linha exatamente na cor selecionada (cada linha
+abre caminho próprio no canvas e os indicadores desenham por cima dos
+candles; cor personalizada nunca é migrada/sobrescrita). **Estratégias no cabeçalho do gráfico**, no botão **⚡ Estratégias** ao lado de
 **ƒ+ Indicadores**, comportando-se como os indicadores: painel arrastável com
 o pool (12 do Laboratório + 7 clássicas do Profit: cruzamento de médias, IFR2,
 MACD, Bollinger, Donchian, estocástico e RSI), status e TF indicado, adicionar/

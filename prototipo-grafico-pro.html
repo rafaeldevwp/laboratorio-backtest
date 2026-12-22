@@ -906,6 +906,31 @@ function normalizeIndColors(instances){
   });
   return changed;
 }
+/* Cor efetiva da linha: cor escolhida na engrenagem (colorCustom) manda
+   em TODAS as linhas do indicador; sem personalização, linhas secundárias
+   (ex.: %D, DI+, R1/S1) mantêm a cor própria de distinção. */
+function indLineColor(inst,ln){
+  if(inst&&inst.colorCustom&&inst.color)return inst.color;
+  return (ln&&ln.color)||(inst&&inst.color)||IND_PALETTE[0];
+}
+/* Desenha UMA linha de indicador. Cada trecho abre caminho novo
+   (beginPath): sem isso o canvas acumula os caminhos anteriores e cada
+   indicador redesenha os de trás com a cor dele — a última cor (muitas
+   vezes neutra, ex.: Bollinger) cobria todas as médias. */
+function strokeIndLine(c2,arr,X,Y,start,end,color,width,dir){
+  let pen=false,lastDir=null;
+  c2.save();c2.globalAlpha=1;c2.setLineDash([]);
+  c2.lineWidth=width||1.4;c2.strokeStyle=color;
+  for(let i=start;i<end;i++){const v=arr?arr[i]:null;
+    if(v==null||!isFinite(v)){if(pen){c2.stroke();pen=false;}continue;}
+    const d=dir?dir[i]:null;
+    if(dir&&pen&&d!==lastDir){c2.stroke();pen=false;}
+    if(!pen){c2.beginPath();c2.moveTo(X(i),Y(v));pen=true;lastDir=d;
+      c2.strokeStyle=dir?(d===1?'#16C784':'#FF3B5C'):color;}
+    else c2.lineTo(X(i),Y(v));}
+  if(pen)c2.stroke();
+  c2.restore();
+}
 /*IND-COLOR-END*/
 let indUid=1;
 function defaultIndParams(type){const o={};(IND_TYPES[type].params||[]).forEach(p=>o[p.k]=p.def);return o;}
@@ -1201,16 +1226,9 @@ function draw(){
   /* volume */
   if(volInst&&vmax>0)for(let i=start;i<end;i++){const b=bars[i],h=b.v/vmax*volH;
     ctx.fillStyle=b.c>=b.o?'#7DD3FC55':'#2E7CD655';ctx.fillRect(X(i)-bw/2,mainH-h,bw,h);}
-  /* indicadores de preço (instâncias configuráveis) */
-  const line=(arr,color,width=1.4,dir=null)=>{let pen=false,lastDir=null;
-    for(let i=start;i<end;i++){const v=arr[i];if(v==null){pen=false;continue;}
-      const d=dir?dir[i]:null;
-      if(dir&&d!==lastDir){ctx.stroke();ctx.beginPath();pen=false;lastDir=d;
-        ctx.strokeStyle=d===1?'#16C784':'#FF3B5C';}
-      else if(!dir)ctx.strokeStyle=color;
-      ctx.lineWidth=width;const x=X(i),y=Y(v);
-      if(!pen){ctx.moveTo(x,y);pen=true;}else ctx.lineTo(x,y);}
-    ctx.stroke();ctx.lineWidth=1;};
+  /* indicadores de preço: desenhados DEPOIS dos candles, por cima,
+     cada linha com caminho próprio e a cor exata da instância */
+  const drawOverlayIndicators=()=>{
   state.indInstances.filter(x=>x.visible&&IND_TYPES[x.type].overlay).forEach(inst=>{
     const calc=IND_CALC[inst.uid];if(!calc)return;
     const indSel=isSel('indicator',inst.uid);
@@ -1220,8 +1238,9 @@ function draw(){
         if(!pen){ctx.moveTo(X(i),Y(v));pen=true;}else ctx.lineTo(X(i),Y(v));}
       for(let i=end-1;i>=start;i--){const v=calc.band.lo[i];if(v!=null)ctx.lineTo(X(i),Y(v));}
       ctx.closePath();ctx.fill();}
-    (calc.lines||[]).forEach(ln=>line(ln.arr,ln.color||inst.color,
-      inst.width+(indSel?2.2:0),ln.dir||null));
+    (calc.lines||[]).forEach(ln=>strokeIndLine(ctx,ln.arr,X,Y,start,end,
+      indLineColor(inst,ln),inst.width+(indSel?2.2:0),
+      inst.colorCustom?null:(ln.dir||null)));
     if(calc.dots){ctx.fillStyle=inst.color;
       for(let i=start;i<end;i++){const v=calc.dots.arr[i];if(v==null)continue;
         ctx.beginPath();ctx.arc(X(i),Y(v),indSel?3.6:2,0,Math.PI*2);ctx.fill();}}
@@ -1236,6 +1255,7 @@ function draw(){
       for(let i=start;i<end;i++){const v=ln.arr[i];if(v==null)continue;
         const x=X(i),y=mainH-(v/vm)*volH;
         if(!pen){ctx.moveTo(x,y);pen=true;}else ctx.lineTo(x,y);}ctx.stroke();});}
+  };
   if(state.showWatermark){ctx.save();ctx.font='800 '+Math.min(64,Math.max(30,plotW/9))+'px Inter,sans-serif';
   ctx.fillStyle='#ffffff0A';ctx.textAlign='center';
   ctx.fillText(state.ticker+' · '+(TFS.find(x=>x[0]===state.tf)||[])[1],plotW/2,priceH*0.55);ctx.restore();}
@@ -1272,6 +1292,7 @@ function draw(){
         ctx.strokeRect(x-bw/2-1.5,Math.min(y1,y2)-1.5,bw+3,Math.max(3,Math.abs(y2-y1)+3));
         ctx.lineWidth=1;}}}}
   drawCompare(start,end,X,priceH,plotW);drawStrategyMarks(start,end,X,Y,bw);
+  drawOverlayIndicators();
   /* último preço */
   const last=bars[bars.length-1],ly=Y(last.c);
   if(state.showLastPrice&&ly>0&&ly<priceH){ctx.strokeStyle=last.c>=last.o?'#7DD3FC88':'#2E7CD688';ctx.setLineDash([5,4]);
@@ -1402,13 +1423,9 @@ function drawSubpanels(plotW,top,start,end,X){
       for(let i=start;i<end;i++){const v=calc.hist[i];if(v==null)continue;
         ctx.fillStyle=v>=0?'#7DD3FC66':'#2E7CD666';
         ctx.fillRect(X(i)-step*0.3,Math.min(mid,Yv(v)),step*0.6,Math.abs(Yv(v)-mid));}}
-    (calc.lines||[]).forEach(ln=>{
-      ctx.strokeStyle=ln.color||inst.color;
-      ctx.lineWidth=inst.width+(isSel('indicator',inst.uid)?1.8:0);
-      ctx.beginPath();let pen=false;
-      for(let i=start;i<end;i++){const v=ln.arr[i];if(v==null){pen=false;continue;}
-        if(!pen){ctx.moveTo(X(i),Yv(v));pen=true;}else ctx.lineTo(X(i),Yv(v));}
-      ctx.stroke();ctx.lineWidth=1;});
+    (calc.lines||[]).forEach(ln=>strokeIndLine(ctx,ln.arr,X,Yv,start,end,
+      indLineColor(inst,ln),
+      inst.width+(isSel('indicator',inst.uid)?1.8:0),null));
     /* crosshair horizontal sincronizado neste painel */
     if(state.crossY>=t&&state.crossY<t+h&&state.showCrosshair){
       ctx.strokeStyle='#0EA5FF66';ctx.setLineDash([4,4]);ctx.beginPath();
@@ -3668,15 +3685,21 @@ function renderIndCfgPanel(panel){
     draft.color=$('cfgColor').value;
     draft.width=Math.max(0.6,Math.min(4,parseFloat($('cfgWidth').value)||1.4));
     draft.visible=$('cfgVisible').checked;};
+  const origColor=inst.color,origCustom=!!inst.colorCustom;
+  let colorTouched=false;
+  /* prévia ao vivo: escolher a cor já pinta a linha no gráfico */
+  $('cfgColor').oninput=e=>{colorTouched=true;
+    inst.color=e.target.value;inst.colorCustom=true;draw();};
   $('cfgApply').onclick=()=>{readDraft();
     const colorChanged=normColor(draft.color)!==normColor(inst.color);
     const paramsChanged=JSON.stringify(draft.params)!==JSON.stringify(inst.params);
     Object.assign(inst,draft);
-    if(colorChanged)inst.colorCustom=true;
+    if(colorChanged||colorTouched)inst.colorCustom=true;
     else if(paramsChanged&&!inst.colorCustom)
       inst.color=nextIndColor(inst.type,inst.params,state.indInstances,inst.uid);
     saveIndInstances();computeIndicators();state.panel='ind';buildControls();draw();};
-  $('cfgCancel').onclick=()=>{state.panel='ind';buildControls();};
+  $('cfgCancel').onclick=()=>{inst.color=origColor;inst.colorCustom=origCustom;
+    state.panel='ind';buildControls();draw();};
   $('cfgReset').onclick=()=>{inst.params=defaultIndParams(inst.type);
     inst.color=nextIndColor(inst.type,inst.params,state.indInstances,inst.uid);
     inst.colorCustom=false;inst.width=1.4;inst.visible=true;

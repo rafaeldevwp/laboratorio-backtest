@@ -789,4 +789,55 @@ test('gráfico pro: médias com cores distintas por período e tipo + migração
 });
 
 
+
+test('gráfico pro: cor aplicada pinta a linha (config -> render, sem caminho acumulado)', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  const core = html.match(/\/\*IND-COLOR-START\*\/([\s\S]*?)\/\*IND-COLOR-END\*\//)[1];
+  const vm = require('vm');
+  const sandbox = { IND_TYPES: {
+    ema: { overlay: true, color: '#FFD166' }, bb: { overlay: true, color: '#94A3B8' },
+    stoch: { overlay: false, color: '#38BDF8' } } };
+  vm.createContext(sandbox);
+  vm.runInContext(core + ';this.indLineColor=indLineColor;' +
+    'this.strokeIndLine=strokeIndLine;this.normalizeIndColors=normalizeIndColors;', sandbox);
+  // cor personalizada manda em todas as linhas, inclusive secundária com cor própria
+  const inst = { type: 'stoch', params: {}, color: '#FF00AA', colorCustom: true };
+  assert.strictEqual(sandbox.indLineColor(inst, { color: '#FF7A00' }), '#FF00AA');
+  assert.strictEqual(sandbox.indLineColor(inst, {}), '#FF00AA');
+  // sem personalização, secundária mantém distinção e principal usa a da instância
+  const plain = { type: 'stoch', params: {}, color: '#38BDF8', colorCustom: false };
+  assert.strictEqual(sandbox.indLineColor(plain, { color: '#FF7A00' }), '#FF7A00');
+  assert.strictEqual(sandbox.indLineColor(plain, {}), '#38BDF8');
+  // canvas falso: cada stroke carrega SÓ os pontos da própria linha, na cor exata.
+  // (bug antigo: sem beginPath, a última cor redesenhava todas as médias)
+  const strokes = [];
+  let curPath = [];
+  const ctx = { strokeStyle: null, lineWidth: 1, globalAlpha: 0.3,
+    save() {}, restore() {}, setLineDash() {},
+    beginPath() { curPath = []; },
+    moveTo(x, y) { curPath.push([x, y]); }, lineTo(x, y) { curPath.push([x, y]); },
+    stroke() { strokes.push({ color: this.strokeStyle, alpha: this.globalAlpha, pts: curPath.slice() }); } };
+  const X = i => i * 10, Y = v => 100 - v;
+  sandbox.strokeIndLine(ctx, [1, 2, 3], X, Y, 0, 3, '#FF00AA', 2, null);   // média customizada
+  sandbox.strokeIndLine(ctx, [5, 6, 7], X, Y, 0, 3, '#FF7A00', 1.4, null); // outra média
+  sandbox.strokeIndLine(ctx, [9, 9, 9], X, Y, 0, 3, '#94A3B8', 1.4, null); // Bollinger neutro por último
+  assert.deepStrictEqual(strokes.map(x => x.color), ['#FF00AA', '#FF7A00', '#94A3B8']);
+  assert.deepStrictEqual(strokes.map(x => x.pts.length), [3, 3, 3],
+    'nenhum stroke redesenha caminho anterior');
+  assert.ok(strokes.every(x => x.alpha === 1), 'alpha resetado na linha');
+  // migração nunca sobrescreve cor personalizada, mesmo sendo cor padrão antiga
+  const saved = [
+    { uid: 'a', type: 'ema', params: { period: 21 }, color: '#94A3B8', colorCustom: true },
+    { uid: 'b', type: 'bb', params: { period: 20 }, color: '#94A3B8' }];
+  sandbox.normalizeIndColors(saved);
+  assert.strictEqual(saved[0].color, '#94A3B8', 'custom preservada na migração');
+  // estrutura: overlay depois dos candles, prévia ao vivo, painel inferior no mesmo caminho
+  assert.ok(html.indexOf('drawOverlayIndicators();') >
+    html.indexOf('drawStrategyMarks(start,end,X,Y,bw);'), 'indicadores por cima dos candles');
+  ["$('cfgColor').oninput", 'colorTouched', 'indLineColor(inst,ln)',
+   'strokeIndLine(ctx,ln.arr,X,Yv,start,end'].forEach(tok =>
+    assert.ok(html.includes(tok), 'faltou ' + tok));
+});
+
+
 console.log('\n' + passed + ' testes passaram.');
