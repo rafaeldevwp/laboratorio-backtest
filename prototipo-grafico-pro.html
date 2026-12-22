@@ -95,9 +95,22 @@ body.show-list #watchlist{display:flex}
 .tfs button:hover{color:var(--txt);background:var(--panel2)}
 .tfs button.on{color:var(--acc);background:#10263F}
 .row2 .spacer{flex:1;min-width:8px}
-#indTopBtn{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap}
-#indTopBtn:hover{border-color:var(--acc)}
-#indTopBtn.on{color:var(--acc);border-color:var(--acc)}
+#indTopBtn,#stratTopBtn{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+#indTopBtn:hover,#stratTopBtn:hover{border-color:var(--acc)}
+#indTopBtn.on,#stratTopBtn.on{color:var(--acc);border-color:var(--acc)}
+#stratTopBtn.armed{border-color:#16C784;color:#B7F4D8}
+.strat-badge{min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--acc);color:#03263D;font:800 10px/17px Inter,sans-serif;text-align:center}
+.strat-badge[hidden]{display:none}
+.armed-dot{width:8px;height:8px;border-radius:50%;background:#16C784;box-shadow:0 0 0 0 #16C78488;animation:armedPulse 1.6s infinite}
+@keyframes armedPulse{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.mode-chip{flex:0 0 auto;font:800 9px Inter,sans-serif;letter-spacing:.05em;padding:3px 6px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.mode-chip.exec{color:#FFD9A8;border-color:#7A4A00;background:#2A1D05}
+.mode-chip.armed{color:#B7F4D8;border-color:#14532D;background:#052E16}
+.strat-meta{display:block;color:var(--mut);font-size:11px;font-weight:600;margin-top:2px;line-height:1.35}
+#stratToast{position:fixed;right:14px;bottom:44px;z-index:90;max-width:min(360px,calc(100vw - 28px));background:#052E16;border:1px solid #16C784;color:#E7FFF2;border-radius:12px;padding:12px 14px;box-shadow:0 18px 48px #000c;font-size:13px;line-height:1.5}
+#stratToast[hidden]{display:none}
+.log-row{border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:8px 10px;margin-bottom:6px;font-size:12px;line-height:1.5}
+.log-row .meta{color:var(--mut);font:11px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
 #chartBody{flex:1;min-height:0;min-width:0;display:flex;position:relative}
 /* toolbar de desenho */
 #toolrail{position:relative;flex:0 0 38px;min-height:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 3px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;z-index:20}
@@ -212,7 +225,7 @@ footer#status b{color:var(--txt)}
   .atab{min-height:40px}
   #tabAdd{width:40px;height:40px}
   .iconbtn{width:44px;height:44px}
-  #indTopBtn{min-height:42px}
+  #indTopBtn,#stratTopBtn{min-height:42px}
   .qty-chips button{min-height:42px}
   .order-btns button{min-height:50px}
 }
@@ -361,6 +374,7 @@ footer#status b{color:var(--txt)}
         <button class="iconbtn" id="chartTypeBtn" title="Tipo de gráfico" aria-label="Tipo de gráfico" aria-haspopup="true"></button>
         <button class="iconbtn" id="snapshotBtn" title="Baixar imagem do gráfico (PNG)" aria-label="Baixar imagem do gráfico"></button>
         <button id="indTopBtn" aria-haspopup="true" aria-expanded="false" title="Indicadores">ƒ+ Indicadores</button>
+        <button id="stratTopBtn" aria-haspopup="true" aria-expanded="false" title="Estratégias — coloração ou execução paper armada">⚡ Estratégias<span class="strat-badge" id="stratBadge" hidden></span></button>
         <button class="iconbtn" id="maxBtn" title="Maximizar gráfico" aria-label="Maximizar gráfico" aria-pressed="false"></button>
       </div>
     </div>
@@ -420,6 +434,10 @@ footer#status b{color:var(--txt)}
   </aside>
 </div>
 <footer id="status">Carregando dados reais…</footer>
+<div id="stratToast" role="status" aria-live="polite" hidden></div>
+<script src="js/indicators.js"></script>
+<script src="js/strategies.js"></script>
+<script src="js/engine.js"></script>
 <script>
 'use strict';
 const TFS=[['15m','15m'],['30m','30m'],['60m','60m'],['1d','1D'],['1wk','1S']];
@@ -549,7 +567,7 @@ const toolDef=id=>TOOL_DEFS[id]||{label:id,icon:'cursor',points:2};
 const toolCatOf=id=>(TOOL_CATS.find(c=>c[2].includes(id))||[])[0];
 /*DRAW-TOOLS-END*/
 const state={ticker:'PETR4',tf:'60m',index:null,data:null,bars:[],view:{end:0,count:120},
-  cross:-1,tool:'cursor',indInstances:[],configUid:null,panelPos:null,drawings:[],pending:null,
+  cross:-1,tool:'cursor',indInstances:[],configUid:null,stratInstances:[],stratConfigUid:null,stratResults:{},stratLog:[],stratSeen:{},panelPos:null,drawings:[],pending:null,
   cache:{},generatedAt:null,patternScan:null,patternManual:false,patternSel:-1,panel:null,selDraw:-1,undoStack:[],confirmClear:false,
   recents:['PETR4','VALE3','ITUB4','WEGE3'],listName:'Destaques',qty:100,rpTab:'posicao',
   hideDrawings:false,showGrid:true,showWatermark:true,candleStyle:'solid',quoteLoading:{},
@@ -804,7 +822,7 @@ function applyTf(tf){
   const rows=state.data.series[tf==='1wk'?'1d':tf]||[];
   state.bars=tf==='1wk'?toWeekly(rows):rows.map(r=>({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]||0}));
   state.view={end:state.bars.length,count:Math.min(120,state.bars.length)};
-  state.cross=-1;state.pending=null;state.freehand=null;stopReplay();loadDrawings();computeIndicators();refreshPatternScan();buildControls();
+  state.cross=-1;state.pending=null;state.freehand=null;stopReplay();loadDrawings();computeIndicators();computeStrategies();refreshPatternScan();buildControls();
   if(state.compare)setCompare(state.compare.ticker,state.compare.mode);
   if(!state.bars.length)showMsg('<div>Sem candles reais de '+state.ticker+' neste tempo gráfico.</div>');else hideMsg();
   updateStatus();renderRangeBar();draw();
@@ -929,7 +947,8 @@ function draw(){
         ctx.beginPath();ctx.moveTo(0,Y(baseLine));ctx.lineTo(plotW,Y(baseLine));ctx.stroke();ctx.setLineDash([]);}}
   }else{
   for(let i=start;i<end;i++){const b=dispBars[i],up=b.c>=b.o;
-    const col=up?'#7DD3FC':'#2E7CD6',x=X(i);
+    const stratCol=stratColorAt(i);
+    const col=stratCol||(up?'#7DD3FC':'#2E7CD6'),x=X(i);
     ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(x,Y(b.h));ctx.lineTo(x,Y(b.l));ctx.stroke();
     if(state.chartType==='bars'){
       ctx.beginPath();ctx.moveTo(x-bw/2,Y(b.o));ctx.lineTo(x,Y(b.o));
@@ -939,7 +958,7 @@ function draw(){
       if((state.chartType==='hollow'||state.candleStyle==='hollow')&&up){
         ctx.strokeRect(x-bw/2,Math.min(y1,y2),bw,Math.max(1,Math.abs(y2-y1)));}
       else{ctx.fillStyle=col;ctx.fillRect(x-bw/2,Math.min(y1,y2),bw,Math.max(1,Math.abs(y2-y1)));}}}}
-  drawCompare(start,end,X,priceH,plotW);
+  drawCompare(start,end,X,priceH,plotW);drawStrategyMarks(start,end,X,Y,bw);
   /* último preço */
   const last=bars[bars.length-1],ly=Y(last.c);
   if(state.showLastPrice&&ly>0&&ly<priceH){ctx.strokeStyle=last.c>=last.o?'#7DD3FC88':'#2E7CD688';ctx.setLineDash([5,4]);
@@ -2265,6 +2284,335 @@ function renderPatternPanel(panel){
   panel.querySelectorAll('[data-manual-pat]').forEach(b=>b.onclick=()=>selectTool(b.dataset.manualPat));
 }
 
+/* ---------- estratégias: pool, coloração e execução paper armada ---------- */
+/*STRAT-START*/
+const STRAT_COLORS=['#FFD166','#FF7A00','#16C784','#F472B6','#38BDF8','#A78BFA','#F43F5E','#A3E635'];
+const CLASSIC_STRATS=[
+ {id:'classic_ema_cross',name:'Cruzamento de médias (EMA rápida/lenta)',author:'Clássica Profit',status:'experimental',mode:'swing',timeframes:['60m','1d','15m'],
+  description:'Compra quando a EMA rápida cruza a lenta para cima; venda no cruzamento contrário (se permitido). Stop em ATR, alvo em R.',
+  params:[{key:'rapida',label:'EMA rápida',type:'number',def:9,step:1},{key:'lenta',label:'EMA lenta',type:'number',def:21,step:1},
+   {key:'permitirVenda',label:'Permitir venda',type:'bool',def:true},{key:'stopAtr',label:'Stop (× ATR)',type:'number',def:1.5,step:0.1},
+   {key:'targetR',label:'Alvo (R)',type:'number',def:2,step:0.1},{key:'maxBars',label:'Saída por tempo (candles)',type:'number',def:30,step:1}],
+  signal:(ctx,i,p)=>{const a=ctx.ema(Math.max(2,Math.round(p.rapida))),b=ctx.ema(Math.max(3,Math.round(p.lenta)));
+    if(i<1||a[i]==null||b[i]==null||a[i-1]==null||b[i-1]==null)return null;
+    if(a[i]>b[i]&&a[i-1]<=b[i-1])return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'EMA ↑'};
+    if(p.permitirVenda&&a[i]<b[i]&&a[i-1]>=b[i-1])return{side:-1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'EMA ↓'};
+    return null;}},
+ {id:'classic_ifr2',name:'IFR2 clássico (sobrevenda)',author:'Clássica Profit',status:'experimental',mode:'swing',timeframes:['1d','60m'],
+  description:'Compra com IFR(2) abaixo do limiar em tendência (acima da MMA200, opcional). Saída por alvo/tempo.',
+  params:[{key:'limiar',label:'Limiar IFR2',type:'number',def:5,step:1},{key:'tendencia',label:'Exigir acima da MMA200',type:'bool',def:true},
+   {key:'stopAtr',label:'Stop (× ATR)',type:'number',def:1.5,step:0.1},{key:'targetR',label:'Alvo (R)',type:'number',def:1.5,step:0.1},
+   {key:'maxBars',label:'Saída por tempo (candles)',type:'number',def:10,step:1}],
+  signal:(ctx,i,p)=>{const r=ctx.rsi(2)[i];if(r==null||r>=p.limiar)return null;
+    if(p.tendencia){const m=ctx.sma(200)[i];if(m==null||ctx.bars[i].c<=m)return null;}
+    return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'IFR2'};}},
+ {id:'classic_macd',name:'MACD — cruzamento da linha de sinal',author:'Clássica Profit',status:'experimental',mode:'swing',timeframes:['60m','1d'],
+  description:'Compra no cruzamento do MACD acima do sinal; venda no cruzamento contrário (se permitido).',
+  params:[{key:'permitirVenda',label:'Permitir venda',type:'bool',def:true},{key:'stopAtr',label:'Stop (× ATR)',type:'number',def:1.5,step:0.1},
+   {key:'targetR',label:'Alvo (R)',type:'number',def:2,step:0.1},{key:'maxBars',label:'Saída por tempo (candles)',type:'number',def:30,step:1}],
+  signal:(ctx,i,p)=>{const m=ctx.macd(12,26,9);
+    if(i<1||m.line[i]==null||m.signal[i]==null||m.line[i-1]==null||m.signal[i-1]==null)return null;
+    if(m.line[i]>m.signal[i]&&m.line[i-1]<=m.signal[i-1])return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'MACD ↑'};
+    if(p.permitirVenda&&m.line[i]<m.signal[i]&&m.line[i-1]>=m.signal[i-1])return{side:-1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'MACD ↓'};
+    return null;}},
+ {id:'classic_bollinger',name:'Bollinger — reversão à média',author:'Clássica Profit',status:'experimental',mode:'swing',timeframes:['60m','1d'],
+  description:'Compra fechando de volta acima da banda inferior; venda de volta abaixo da superior (se permitido).',
+  params:[{key:'periodo',label:'Período',type:'number',def:20,step:1},{key:'desvios',label:'Desvios',type:'number',def:2,step:0.1},
+   {key:'permitirVenda',label:'Permitir venda',type:'bool',def:true},{key:'stopAtr',label:'Stop (× ATR)',type:'number',def:1.5,step:0.1},
+   {key:'targetR',label:'Alvo (R)',type:'number',def:1.5,step:0.1},{key:'maxBars',label:'Saída por tempo (candles)',type:'number',def:20,step:1}],
+  signal:(ctx,i,p)=>{const bb=ctx.bollinger(Math.max(5,Math.round(p.periodo)),p.desvios),b=ctx.bars[i],b1=ctx.bars[i-1];
+    if(!b1||bb.lower[i]==null||bb.upper[i]==null||bb.lower[i-1]==null||bb.upper[i-1]==null)return null;
+    if(b1.c<=bb.lower[i-1]&&b.c>bb.lower[i])return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'BB reversão ↑'};
+    if(p.permitirVenda&&b1.c>=bb.upper[i-1]&&b.c<bb.upper[i])return{side:-1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'BB reversão ↓'};
+    return null;}},
+ {id:'classic_donchian',name:'Donchian — rompimento de canal',author:'Clássica Profit',status:'experimental',mode:'swing',timeframes:['60m','1d'],
+  description:'Compra no fechamento acima da máxima de N candles anteriores; venda abaixo da mínima (se permitido).',
+  params:[{key:'periodo',label:'Período do canal',type:'number',def:20,step:1},{key:'permitirVenda',label:'Permitir venda',type:'bool',def:true},
+   {key:'stopAtr',label:'Stop (× ATR)',type:'number',def:2,step:0.1},{key:'targetR',label:'Alvo (R)',type:'number',def:2,step:0.1},
+   {key:'maxBars',label:'Saída por tempo (candles)',type:'number',def:30,step:1}],
+  signal:(ctx,i,p)=>{const n=Math.max(5,Math.round(p.periodo)),hi=ctx.highestPrev(n)[i],lo=ctx.lowestPrev(n)[i],b=ctx.bars[i];
+    if(hi==null||lo==null)return null;
+    if(b.c>hi)return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'Donchian ↑'};
+    if(p.permitirVenda&&b.c<lo)return{side:-1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'Donchian ↓'};
+    return null;}},
+ {id:'classic_stoch',name:'Estocástico — cruzamento em sobrevenda/sobrecompra',author:'Clássica Profit',status:'experimental',mode:'ambos',timeframes:['60m','15m','1d'],
+  description:'Compra no cruzamento %K>%D vindo de sobrevenda; venda no cruzamento contrário vindo de sobrecompra (se permitido).',
+  params:[{key:'sobrevenda',label:'Sobrevenda',type:'number',def:20,step:1},{key:'sobrecompra',label:'Sobrecompra',type:'number',def:80,step:1},
+   {key:'permitirVenda',label:'Permitir venda',type:'bool',def:true},{key:'stopAtr',label:'Stop (× ATR)',type:'number',def:1.5,step:0.1},
+   {key:'targetR',label:'Alvo (R)',type:'number',def:2,step:0.1},{key:'maxBars',label:'Saída por tempo (candles)',type:'number',def:30,step:1}],
+  signal:(ctx,i,p)=>{const st=ctx.stoch();
+    if(i<1||st.k[i]==null||st.d[i]==null||st.k[i-1]==null||st.d[i-1]==null)return null;
+    if(st.k[i]>st.d[i]&&st.k[i-1]<=st.d[i-1]&&st.k[i-1]<=p.sobrevenda)return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'Estoc. ↑'};
+    if(p.permitirVenda&&st.k[i]<st.d[i]&&st.k[i-1]>=st.d[i-1]&&st.k[i-1]>=p.sobrecompra)return{side:-1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'Estoc. ↓'};
+    return null;}},
+ {id:'classic_rsi',name:'RSI — saída de sobrevenda/sobrecompra',author:'Clássica Profit',status:'experimental',mode:'swing',timeframes:['60m','1d'],
+  description:'Compra quando o RSI cruza para cima saindo da sobrevenda; venda ao sair da sobrecompra (se permitido).',
+  params:[{key:'periodo',label:'Período RSI',type:'number',def:14,step:1},{key:'sobrevenda',label:'Sobrevenda',type:'number',def:30,step:1},
+   {key:'sobrecompra',label:'Sobrecompra',type:'number',def:70,step:1},{key:'permitirVenda',label:'Permitir venda',type:'bool',def:true},
+   {key:'stopAtr',label:'Stop (× ATR)',type:'number',def:1.5,step:0.1},{key:'targetR',label:'Alvo (R)',type:'number',def:2,step:0.1},
+   {key:'maxBars',label:'Saída por tempo (candles)',type:'number',def:30,step:1}],
+  signal:(ctx,i,p)=>{const r=ctx.rsi(Math.max(2,Math.round(p.periodo)));
+    if(i<1||r[i]==null||r[i-1]==null)return null;
+    if(r[i-1]<=p.sobrevenda&&r[i]>p.sobrevenda)return{side:1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'RSI ↑'};
+    if(p.permitirVenda&&r[i-1]>=p.sobrecompra&&r[i]<p.sobrecompra)return{side:-1,stopAtr:p.stopAtr,targetR:p.targetR,maxBars:p.maxBars,note:'RSI ↓'};
+    return null;}}
+];
+function allStrategies(){
+  const pool=(typeof LabStrategies!=='undefined'&&LabStrategies.STRATEGIES)?LabStrategies.STRATEGIES:[];
+  return pool.map(s=>({...s,group:'Pool do Laboratório'})).concat(
+    CLASSIC_STRATS.map(s=>({...s,group:'Clássicas do Profit'})));
+}
+const stratDef=id=>allStrategies().find(s=>s.id===id)||null;
+function defaultStratParams(def){const o={};(def.params||[]).forEach(p=>o[p.key]=p.def);return o;}
+let stratUid=1;
+function makeStrat(stratId){
+  const def=stratDef(stratId);
+  return{uid:'s'+(stratUid++),stratId,params:defaultStratParams(def),mode:'color',
+    color:STRAT_COLORS[state.stratInstances.length%STRAT_COLORS.length],
+    visible:true,armed:false,sound:true,costPct:0.10};
+}
+function loadStratInstances(){
+  try{const raw=JSON.parse(localStorage.getItem('grafico-pro:estrategias')||'null');
+    if(Array.isArray(raw))state.stratInstances=raw.filter(x=>stratDef(x.stratId)).map(x=>{
+      const def=stratDef(x.stratId);
+      return{...makeStrat(x.stratId),...x,params:{...defaultStratParams(def),...(x.params||{})}};});
+    state.stratInstances.forEach(x=>{const n=parseInt(String(x.uid).slice(1));if(n>=stratUid)stratUid=n+1;});
+  }catch(e){state.stratInstances=[];}
+  try{state.stratLog=JSON.parse(localStorage.getItem('grafico-pro:estrategias-log')||'[]');}catch(e){state.stratLog=[];}
+  try{state.stratSeen=JSON.parse(localStorage.getItem('grafico-pro:estrategias-vistos')||'{}');}catch(e){state.stratSeen={};}
+}
+function saveStratInstances(){try{localStorage.setItem('grafico-pro:estrategias',JSON.stringify(state.stratInstances));}catch(e){}}
+function saveStratLog(){try{localStorage.setItem('grafico-pro:estrategias-log',JSON.stringify(state.stratLog.slice(0,100)));
+  localStorage.setItem('grafico-pro:estrategias-vistos',JSON.stringify(state.stratSeen));}catch(e){}}
+const activeStratCount=()=>state.stratInstances.filter(x=>x.visible).length;
+function tfLabelOf(tf){return (TFS.find(x=>x[0]===tf)||[tf,tf])[1];}
+function stratTfOk(def){return !def.timeframes||def.timeframes.includes(state.tf);}
+function computeStrategies(){
+  state.stratResults={};
+  if(!state.bars.length||typeof LabEngine==='undefined')return;
+  let context=null;
+  try{context=LabEngine.buildContext(state.bars);}catch(e){}
+  state.stratInstances.forEach(inst=>{
+    const def=stratDef(inst.stratId);if(!def)return;
+    try{
+      const r=LabEngine.runBacktest(state.bars,def,{params:inst.params,
+        costPct:inst.costPct==null?0.10:inst.costPct,context});
+      r.trades.forEach(t=>{t.open=(t.reason==='fim'&&t.exitIdx===state.bars.length-1);});
+      state.stratResults[inst.uid]=r;
+    }catch(e){state.stratResults[inst.uid]={trades:[],metrics:{ops:0,netR:0,winRate:0}};}
+  });
+  checkArmedSignals();
+}
+function stratColorAt(i){
+  let col=null;
+  state.stratInstances.forEach(inst=>{
+    if(!inst.visible)return;
+    const r=state.stratResults[inst.uid];if(!r)return;
+    r.trades.forEach(t=>{if(i>=t.entryIdx&&i<=t.exitIdx)col=inst.color;});
+  });
+  return col;
+}
+function drawStrategyMarks(start,end,X,Y,bw){
+  state.stratInstances.forEach(inst=>{
+    if(!inst.visible)return;
+    const r=state.stratResults[inst.uid];if(!r)return;
+    r.trades.forEach(t=>{
+      const tri=(idx,price,up,label)=>{
+        if(idx<start||idx>=end)return;
+        const x=X(idx),y=Y(price)+(up?12:-12);
+        ctx.fillStyle=inst.color;ctx.beginPath();
+        if(up){ctx.moveTo(x,y-6);ctx.lineTo(x-5,y+3);ctx.lineTo(x+5,y+3);}
+        else{ctx.moveTo(x,y+6);ctx.lineTo(x-5,y-3);ctx.lineTo(x+5,y-3);}
+        ctx.closePath();ctx.fill();
+        ctx.font='700 9px Inter,sans-serif';ctx.textAlign='center';
+        ctx.fillText(label,x,y+(up?13:-8));};
+      tri(t.entryIdx,t.side===1?state.bars[t.entryIdx].l:state.bars[t.entryIdx].h,t.side===1,t.side===1?'C':'V');
+      if(!t.open)tri(t.exitIdx,t.side===1?state.bars[t.exitIdx].h:state.bars[t.exitIdx].l,t.side!==1,'×');
+      if(inst.mode==='exec'&&inst.armed&&t.open){
+        ctx.save();ctx.setLineDash([5,4]);ctx.lineWidth=1.2;
+        [[t.stop,'#FF3B5C','stop'],[t.target,'#16C784','alvo']].forEach(([v,c,lb])=>{
+          if(v==null)return;const y=Y(v);
+          ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(X(t.entryIdx),y);
+          ctx.lineTo(geom.plotW,y);ctx.stroke();
+          ctx.fillStyle=c;ctx.font='700 10px JetBrains Mono,monospace';ctx.textAlign='right';
+          ctx.fillText(lb+' '+fmt(v),geom.plotW-4,y-4);});
+        ctx.restore();ctx.lineWidth=1;
+      }
+    });
+  });
+}
+function beepStrat(){
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    const ac=new AC(),o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=880;o.type='sine';g.gain.value=0.12;
+    o.connect(g);g.connect(ac.destination);o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+0.35);
+    o.stop(ac.currentTime+0.4);}catch(e){}
+}
+let stratToastTimer=null;
+function showStratToast(html){
+  const t=$('stratToast');if(!t)return;
+  t.innerHTML=html;t.hidden=false;
+  clearTimeout(stratToastTimer);
+  stratToastTimer=setTimeout(()=>{t.hidden=true;},9000);
+  t.onclick=()=>{t.hidden=true;};
+}
+function checkArmedSignals(){
+  if(!state.bars.length)return;
+  state.stratInstances.forEach(inst=>{
+    if(!inst.armed||inst.mode!=='exec')return;
+    const r=state.stratResults[inst.uid];if(!r||!r.trades.length)return;
+    const t=r.trades[r.trades.length-1];
+    if(t.signalIdx<state.bars.length-3)return; /* só sinal recente do snapshot */
+    const key=[state.ticker,state.tf,inst.uid,t.signalTime].join('|');
+    if(state.stratSeen[key])return;
+    state.stratSeen[key]=Date.now();
+    const def=stratDef(inst.stratId);
+    const ev={at:Date.now(),ticker:state.ticker,tf:state.tf,strat:def?def.name:inst.stratId,
+      side:t.side,signalTime:t.signalTime,entry:t.entry,stop:t.stop,target:t.target,note:t.note||''};
+    state.stratLog.unshift(ev);state.stratLog=state.stratLog.slice(0,100);
+    saveStratLog();
+    showStratToast('<b>⚡ Sinal paper — '+(t.side===1?'COMPRA':'VENDA')+' '+state.ticker+' '+tfLabelOf(state.tf)+'</b><br>'+
+      escHtml(ev.strat)+(t.note?' · '+escHtml(t.note):'')+'<br>Entrada ref. R$ '+fmt(t.entry)+
+      ' · stop '+(t.stop==null?'—':'R$ '+fmt(t.stop))+' · alvo '+(t.target==null?'—':'R$ '+fmt(t.target))+
+      '<br><span style="color:#B7F4D8">Execução paper armada, snapshot delay ~15 min. Sem ordem real.</span>');
+    if(inst.sound)beepStrat();
+  });
+}
+function stratStatusChip(def){
+  const map={aprovada:'APROVADA',promissora:'PROMISSORA',experimental:'EXPERIMENTAL',reprovada:'REPROVADA'};
+  return map[def.status]||String(def.status||'').toUpperCase();
+}
+function renderStratPanel(panel){
+  const groups={};
+  allStrategies().forEach(def=>{(groups[def.group]=groups[def.group]||[]).push(def);});
+  const armed=state.stratInstances.filter(x=>x.armed);
+  const paperRows=[];
+  state.stratInstances.filter(x=>x.mode==='exec').forEach(inst=>{
+    const def=stratDef(inst.stratId),r=state.stratResults[inst.uid];
+    (r?r.trades.slice(-4):[]).forEach(t=>paperRows.push({inst,def,t}));
+  });
+  paperRows.sort((a,b)=>b.t.entryTime-a.t.entryTime);
+  panel.innerHTML='<button class="panel-close" id="panelClose" aria-label="Fechar estratégias">✕</button>'+
+    '<h2>Estratégias</h2><div class="sub">Como os indicadores: adicione do pool, ⚙ configura modo e parâmetros. '+
+    '<b>Coloração</b> só colore os candles. <b>Execução</b> fica armada e registra o sinal em paper.</div>'+
+    (armed.length?'<div class="warn-box" style="border-color:#14532D;background:#052E16;color:#B7F4D8">● <b>'+armed.length+
+      ' estratégia(s) ARMADA(S)</b> em execução paper. Snapshot com delay ~15 min: avalia ao carregar/atualizar os dados, não é streaming e <b>não envia ordem real</b>.</div>'
+      :'<div class="warn-box">Snapshot estático com delay ~15 min: a execução paper avalia ao carregar/atualizar os dados, não é streaming e <b>não envia ordem real</b>.</div>')+
+    '<div class="group">Ativas no gráfico</div>'+
+    (state.stratInstances.length?state.stratInstances.map(inst=>{
+      const def=stratDef(inst.stratId),r=state.stratResults[inst.uid];
+      const m=r?r.metrics:null;
+      return '<div class="ind-active'+(inst.visible?'':' off')+'">'+
+      '<span class="dot" style="width:10px;height:10px;border-radius:3px;background:'+inst.color+';flex:0 0 auto"></span>'+
+      '<span class="nm">'+escHtml(def?def.name:inst.stratId)+
+      '<span class="strat-meta">'+(m?m.ops+' ops · '+fmt(m.netR)+'R líq. · custo '+fmt(inst.costPct,2)+'%':'—')+
+      (def&&!stratTfOk(def)?' · ⚠ TF indicado '+(def.timeframes||[]).map(tfLabelOf).join('/'):'')+'</span></span>'+
+      '<span class="mode-chip '+(inst.armed?'armed':inst.mode==='exec'?'exec':'')+'">'+
+        (inst.armed?'● ARMADA':inst.mode==='exec'?'EXECUÇÃO':'COLORAÇÃO')+'</span>'+
+      '<button class="mini" data-strat-arm="'+inst.uid+'" title="'+(inst.armed?'Desarmar':'Armar execução paper')+'" aria-label="'+(inst.armed?'Desarmar':'Armar')+'">'+(inst.armed?'⏸':'▶')+'</button>'+
+      '<button class="mini" data-strat-cfg="'+inst.uid+'" title="Configurar" aria-label="Configurar estratégia">⚙</button>'+
+      '<button class="mini" data-strat-eye="'+inst.uid+'" title="'+(inst.visible?'Ocultar':'Mostrar')+'" aria-label="Alternar visibilidade">'+(inst.visible?'👁':'—')+'</button>'+
+      '<button class="mini" data-strat-del="'+inst.uid+'" title="Remover" aria-label="Remover estratégia">✕</button></div>';}).join('')
+      :'<div class="empty">Nenhuma estratégia ativa. Adicione do pool abaixo.</div>')+
+    (armed.length?'<div class="panel-actions"><button class="pbtn danger" id="stratDisarmAll">Desarmar todas</button></div>':'')+
+    Object.entries(groups).map(([g,items])=>'<div class="group">Adicionar · '+g+'</div>'+
+      items.map(def=>'<button class="ind-item" data-strat-add="'+def.id+'">'+
+        '<span class="dot"></span><span>'+escHtml(def.name)+
+        '<span class="strat-meta">'+stratStatusChip(def)+' · TF '+(def.timeframes||[]).map(tfLabelOf).join('/')+
+        (stratTfOk(def)?'':' · ⚠ fora do TF atual')+'</span></span>'+
+        '<span class="st">+ Adicionar</span></button>').join('')).join('')+
+    '<div class="group">Operações paper (execução) · '+state.ticker+' '+tfLabelOf(state.tf)+'</div>'+
+    (paperRows.length?paperRows.slice(0,8).map(({inst,def,t})=>
+      '<div class="log-row"><b style="color:'+inst.color+'">'+(t.side===1?'COMPRA':'VENDA')+'</b> '+
+      escHtml(def?def.name:inst.stratId)+(t.note?' · '+escHtml(t.note):'')+
+      ' — '+(t.open?'<b style="color:#FFD9A8">ABERTA</b>':'fechada ('+escHtml(t.reason)+')')+
+      ' · <b>'+(t.netR>=0?'+':'')+fmt(t.netR)+'R</b>'+(t.open?' (parcial no último candle)':'')+
+      '<div class="meta">sinal '+fmtDate(t.signalTime,state.tf)+' · entrada R$ '+fmt(t.entry)+
+      ' · stop '+(t.stop==null?'—':'R$ '+fmt(t.stop))+' · alvo '+(t.target==null?'—':'R$ '+fmt(t.target))+
+      ' · saída R$ '+fmt(t.exit)+' · custo '+fmt(t.costR)+'R</div></div>').join('')
+      :'<div class="empty">Nenhuma operação paper aqui. Adicione uma estratégia, configure como Execução e arme com ▶.</div>')+
+    (state.stratLog.length?'<div class="group">Eventos registrados (armadas)</div>'+
+      state.stratLog.slice(0,6).map(ev=>'<div class="log-row"><b>'+(ev.side===1?'COMPRA':'VENDA')+' '+escHtml(ev.ticker)+' '+
+        tfLabelOf(ev.tf)+'</b> · '+escHtml(ev.strat)+(ev.note?' · '+escHtml(ev.note):'')+
+        '<div class="meta">sinal '+fmtFull(ev.signalTime)+' · entrada R$ '+fmt(ev.entry)+
+        ' · stop '+(ev.stop==null?'—':'R$ '+fmt(ev.stop))+' · alvo '+(ev.target==null?'—':'R$ '+fmt(ev.target))+'</div></div>').join(''):'');
+  panel.querySelectorAll('[data-strat-add]').forEach(b=>b.onclick=()=>{
+    state.stratInstances.push(makeStrat(b.dataset.stratAdd));
+    saveStratInstances();computeStrategies();buildControls();draw();});
+  panel.querySelectorAll('[data-strat-cfg]').forEach(b=>b.onclick=()=>{
+    state.stratConfigUid=b.dataset.stratCfg;state.panel='stratcfg';buildControls();});
+  panel.querySelectorAll('[data-strat-eye]').forEach(b=>b.onclick=()=>{
+    const inst=state.stratInstances.find(x=>x.uid===b.dataset.stratEye);
+    if(inst){inst.visible=!inst.visible;saveStratInstances();buildControls();draw();}});
+  panel.querySelectorAll('[data-strat-del]').forEach(b=>b.onclick=()=>{
+    state.stratInstances=state.stratInstances.filter(x=>x.uid!==b.dataset.stratDel);
+    saveStratInstances();computeStrategies();buildControls();draw();});
+  panel.querySelectorAll('[data-strat-arm]').forEach(b=>b.onclick=()=>{
+    const inst=state.stratInstances.find(x=>x.uid===b.dataset.stratArm);
+    if(!inst)return;
+    if(inst.armed){inst.armed=false;}
+    else{inst.mode='exec';inst.armed=true;inst.visible=true;}
+    saveStratInstances();computeStrategies();buildControls();draw();});
+  const da=$('stratDisarmAll');if(da)da.onclick=()=>{
+    state.stratInstances.forEach(x=>x.armed=false);
+    saveStratInstances();buildControls();draw();};
+}
+function renderStratCfgPanel(panel){
+  const inst=state.stratInstances.find(x=>x.uid===state.stratConfigUid);
+  if(!inst){state.panel='strat';renderPanel();return;}
+  const def=stratDef(inst.stratId);
+  const draft=JSON.parse(JSON.stringify(inst));
+  const rows=(def.params||[]).map(pr=>{
+    if(pr.type==='select')return '<div class="cfg-row"><label>'+escHtml(pr.label)+'</label><select data-sp="'+pr.key+'">'+
+      pr.options.map(o=>'<option value="'+escHtml(o.value)+'"'+(draft.params[pr.key]===o.value?' selected':'')+'>'+escHtml(o.label)+'</option>').join('')+'</select></div>';
+    if(pr.type==='bool')return '<div class="cfg-row"><label>'+escHtml(pr.label)+'</label><input type="checkbox" data-sp="'+pr.key+'"'+(draft.params[pr.key]?' checked':'')+'></div>';
+    return '<div class="cfg-row"><label>'+escHtml(pr.label)+'</label><input type="number" data-sp="'+pr.key+
+      '" value="'+draft.params[pr.key]+'" step="'+(pr.step||0.1)+'"></div>';
+  }).join('');
+  panel.innerHTML='<button class="panel-close" id="panelClose" aria-label="Fechar configuração">✕</button>'+
+    '<h2>Configurar estratégia</h2><div class="sub">'+escHtml(def.name)+' · '+stratStatusChip(def)+
+    ' · TF indicado '+(def.timeframes||[]).map(tfLabelOf).join('/')+'</div>'+
+    (stratTfOk(def)?'':'<div class="warn-box">⚠ Você está em '+tfLabelOf(state.tf)+', fora do TF indicado desta estratégia. Ela roda mesmo assim, mas o resultado não é o do teste original.</div>')+
+    '<div class="sub">'+escHtml(def.description||'')+'</div>'+
+    '<div class="cfg-row"><label>Modo</label><select id="stratMode">'+
+      '<option value="color"'+(draft.mode==='color'?' selected':'')+'>Coloração (só colore)</option>'+
+      '<option value="exec"'+(draft.mode==='exec'?' selected':'')+'>Execução paper (armar)</option></select></div>'+
+    rows+
+    '<div class="cfg-row"><label>Cor</label><input type="color" id="stratColor" value="'+draft.color+'"></div>'+
+    '<div class="cfg-row"><label>Custo ida+volta (%)</label><input type="number" id="stratCost" value="'+draft.costPct+'" step="0.01" min="0" max="2"></div>'+
+    '<div class="cfg-row"><label>Visível</label><input type="checkbox" id="stratVisible"'+(draft.visible?' checked':'')+'></div>'+
+    '<div class="cfg-row"><label>Alerta sonoro ao sinal</label><input type="checkbox" id="stratSound"'+(draft.sound?' checked':'')+'></div>'+
+    '<div class="warn-box">Execução = paper armada sobre snapshot delay ~15 min, avaliada ao carregar/atualizar os dados. <b>Sem ordem real.</b></div>'+
+    '<div class="panel-actions"><button class="pbtn" id="stratCfgCancel">Cancelar</button>'+
+    '<button class="pbtn" id="stratCfgReset">Padrão</button>'+
+    '<button class="pbtn confirm" id="stratCfgApply" style="background:var(--acc);border-color:var(--acc);color:#03263D">Aplicar</button></div>'+
+    '<div class="panel-actions"><button class="pbtn" id="stratCfgArm">'+(inst.armed?'⏸ Desarmar':'▶ Armar execução paper')+'</button>'+
+    '<button class="pbtn danger" id="stratCfgRemove">Remover</button></div>';
+  const readDraft=()=>{
+    panel.querySelectorAll('[data-sp]').forEach(el=>{
+      const pr=(def.params||[]).find(x=>x.key===el.dataset.sp);
+      draft.params[el.dataset.sp]=pr.type==='bool'?el.checked:
+        pr.type==='select'?el.value:(parseFloat(el.value)!=null&&isFinite(parseFloat(el.value))?parseFloat(el.value):pr.def);});
+    draft.mode=$('stratMode').value;
+    draft.color=$('stratColor').value;
+    draft.costPct=Math.max(0,Math.min(2,parseFloat($('stratCost').value)||0));
+    draft.visible=$('stratVisible').checked;
+    draft.sound=$('stratSound').checked;
+    if(draft.mode!=='exec')draft.armed=false;};
+  $('stratCfgApply').onclick=()=>{readDraft();Object.assign(inst,draft);
+    saveStratInstances();computeStrategies();state.panel='strat';buildControls();draw();};
+  $('stratCfgCancel').onclick=()=>{state.panel='strat';buildControls();};
+  $('stratCfgReset').onclick=()=>{inst.params=defaultStratParams(def);inst.mode='color';inst.armed=false;
+    inst.costPct=0.10;inst.visible=true;saveStratInstances();computeStrategies();buildControls();draw();};
+  $('stratCfgArm').onclick=()=>{readDraft();Object.assign(inst,draft);
+    if(inst.armed)inst.armed=false;else{inst.mode='exec';inst.armed=true;inst.visible=true;}
+    saveStratInstances();computeStrategies();state.panel='strat';buildControls();draw();};
+  $('stratCfgRemove').onclick=()=>{state.stratInstances=state.stratInstances.filter(x=>x.uid!==inst.uid);
+    saveStratInstances();computeStrategies();state.panel='strat';buildControls();draw();};
+}
+/*STRAT-END*/
+
 function buildControls(){
   $('tfs').innerHTML=TFS.map(([tf,label])=>'<button data-tf="'+tf+'" class="'+(tf===state.tf?'on':'')+'" aria-pressed="'+(tf===state.tf)+'">'+label+'</button>').join('');
   $('tfs').querySelectorAll('button').forEach(b=>b.onclick=()=>applyTf(b.dataset.tf));
@@ -2348,6 +2696,16 @@ function syncHead(){
     eye.classList.toggle('on',state.hideDrawings);eye.setAttribute('aria-pressed',String(state.hideDrawings));}
   const ind=$('indTopBtn');if(ind){ind.classList.toggle('on',state.panel==='ind');
     ind.setAttribute('aria-expanded',String(state.panel==='ind'));}
+  const sb=$('stratTopBtn');if(sb){const armed=state.stratInstances.some(x=>x.armed);
+    sb.classList.toggle('on',state.panel==='strat'||state.panel==='stratcfg');
+    sb.classList.toggle('armed',armed);
+    sb.setAttribute('aria-expanded',String(state.panel==='strat'||state.panel==='stratcfg'));
+    sb.title=armed?'Estratégias — execução paper ARMADA (sem ordem real)':'Estratégias — coloração ou execução paper armada';
+    const badge=$('stratBadge'),n=activeStratCount();
+    if(badge){badge.hidden=!n;badge.textContent=n;}
+    let dot=sb.querySelector('.armed-dot');
+    if(armed&&!dot){dot=document.createElement('span');dot.className='armed-dot';sb.prepend(dot);}
+    if(!armed&&dot)dot.remove();}
   const cb=$('candleBtn');if(cb){cb.innerHTML=icon('candle');cb.classList.toggle('on',state.candleStyle==='hollow');}
   const ab=$('alertBtn');if(ab&&!ab.innerHTML)ab.innerHTML=icon('bell');
   const mb=$('maxBtn');if(mb&&!mb.innerHTML)mb.innerHTML=icon('max');
@@ -2498,6 +2856,8 @@ function renderPanel(){
     panel.querySelectorAll('[data-dellayout]').forEach(b=>b.onclick=()=>{
       const all=loadLayouts();delete all[b.dataset.dellayout];saveLayouts(all);buildControls();});
     $('resetView').onclick=()=>{state.view={end:state.bars.length,count:Math.min(120,state.bars.length)};draw();};
+  }else if(state.panel==='strat'){renderStratPanel(panel);
+  }else if(state.panel==='stratcfg'){renderStratCfgPanel(panel);
   }else if(state.panel==='ind'){renderIndPanel(panel);
   }else if(state.panel==='indcfg'){renderIndCfgPanel(panel);
   }else if(state.panel==='patterns'){renderPatternPanel(panel);
@@ -2725,7 +3085,7 @@ function bindInvestingUi(){
   renderRangeBar();renderCompareTag();
 }
 function layoutSnapshot(){
-  return{indInstances:state.indInstances,chartType:state.chartType,
+  return{indInstances:state.indInstances,stratInstances:state.stratInstances,chartType:state.chartType,
     logScale:state.logScale,invertScale:state.invertScale,
     showGrid:state.showGrid,showWatermark:state.showWatermark,
     showCrosshair:state.showCrosshair,showLastPrice:state.showLastPrice,
@@ -2734,6 +3094,8 @@ function layoutSnapshot(){
 function applyLayout(l){
   if(!l)return;
   state.indInstances=(l.indInstances||[]).filter(x=>IND_TYPES[x.type]);
+  if(Array.isArray(l.stratInstances)){state.stratInstances=l.stratInstances.filter(x=>stratDef(x.stratId));
+    saveStratInstances();computeStrategies();}
   state.chartType=l.chartType||'candles';
   state.logScale=!!l.logScale;state.invertScale=!!l.invertScale;
   state.showGrid=l.showGrid!==false;state.showWatermark=l.showWatermark!==false;
@@ -2900,6 +3262,7 @@ function bindMesa(){
     if(b.dataset.mobileTab==='grafico')resize();});
   $('eyeBtn').onclick=()=>toggleHideDrawings();
   $('indTopBtn').onclick=e=>{e.stopPropagation();togglePanel('ind');};
+  $('stratTopBtn').onclick=e=>{e.stopPropagation();togglePanel('strat');};
   $('candleBtn').onclick=()=>{state.candleStyle=state.candleStyle==='hollow'?'solid':'hollow';syncHead();draw();};
   $('alertBtn').onclick=()=>{state.panel='settings';buildControls();
     const p=$('sidePanel');if(p){const sub=p.querySelector('.sub');
@@ -2930,7 +3293,7 @@ function bindMesa(){
 }
 
 (async()=>{
-  loadIndInstances();
+  loadIndInstances();loadStratInstances();
   try{state.panelPos=JSON.parse(localStorage.getItem('grafico-pro:painel')||'null');}catch(e){}
   buildControls();bindMesa();bindInvestingUi();syncMobileTabs();
   try{const r=await fetch('data-pro/index.json');state.index=await r.json();}catch(e){}

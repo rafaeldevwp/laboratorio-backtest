@@ -435,4 +435,65 @@ test('gráfico pro: identificação automática de padrões (Investing)', () => 
   assert.ok(html.includes('pat_cup_inv'), 'xícara com alça invertida');
 });
 
+test('gráfico pro: menu Estratégias ao lado de Indicadores, coloração e execução armada', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  const indPos = html.indexOf('id="indTopBtn"'), stratPos = html.indexOf('id="stratTopBtn"');
+  assert.ok(indPos > 0 && stratPos > indPos && stratPos - indPos < 400, 'Estratégias ao lado de Indicadores');
+  assert.ok(html.includes('js/strategies.js') && html.includes('js/engine.js'), 'reutiliza pool e motor');
+  assert.ok(html.includes('Coloração (só colore)') && html.includes('Execução paper (armar)'), 'modos na configuração');
+  assert.ok(html.includes('ARMADA') && html.includes('Desarmar todas'), 'estado armado e desarmar');
+  assert.ok(html.includes('não envia ordem real') && html.includes('não é streaming'), 'paper/snapshot declarados');
+  const mod = html.match(/\/\*STRAT-START\*\/([\s\S]*?)\/\*STRAT-END\*\//)[1];
+  const petr = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data-pro', 'PETR4.json'), 'utf8'));
+  const bars = petr.series['60m'].map(a => ({ t: a[0], o: a[1], h: a[2], l: a[3], c: a[4], v: a[5] }));
+  const store = {};
+  const sandbox = {
+    console, LabStrategies: Str, LabEngine: Eng,
+    TFS: [['15m','15m'],['30m','30m'],['60m','60m'],['1d','1D'],['1wk','1S']],
+    state: { ticker: 'PETR4', tf: '60m', bars, stratInstances: [], stratResults: {}, stratLog: [], stratSeen: {} },
+    localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } },
+    escHtml: x => String(x), fmt: (v, d = 2) => Number(v).toFixed(d),
+    fmtDate: t => new Date(t * 1000).toISOString(), fmtFull: t => new Date(t * 1000).toISOString(),
+    $: () => null, geom: { plotW: 800 }, ctx: { save(){}, restore(){}, beginPath(){}, moveTo(){}, lineTo(){}, stroke(){}, fill(){}, closePath(){}, fillText(){}, setLineDash(){} }
+  };
+  const vm = require('vm');
+  vm.createContext(sandbox);
+  vm.runInContext(mod, sandbox);
+  const all = sandbox.allStrategies();
+  assert.strictEqual(all.length, 18, '11 do pool + 7 clássicas');
+  assert.ok(all.some(x => x.id === 'padroes60' && x.status === 'aprovada'));
+  assert.ok(all.some(x => x.id === 'crisp123' && x.status === 'reprovada'));
+  // todas rodam no snapshot real sem NaN
+  all.forEach(def => {
+    const inst = sandbox.makeStrat(def.id);
+    sandbox.state.stratInstances = [inst];
+    sandbox.computeStrategies();
+    const r = sandbox.state.stratResults[inst.uid];
+    assert.ok(r && isFinite(r.metrics.netR), def.id + ' netR finito');
+    r.trades.forEach(t => assert.ok(isFinite(t.netR) && t.entryIdx > t.signalIdx, def.id));
+  });
+  // coloração: candle dentro de operação ganha a cor da instância
+  const inst = sandbox.makeStrat('padroes60'); inst.color = '#FFD166';
+  sandbox.state.stratInstances = [inst];
+  sandbox.computeStrategies();
+  const trades = sandbox.state.stratResults[inst.uid].trades;
+  if (trades.length) assert.strictEqual(sandbox.stratColorAt(trades[0].entryIdx), '#FFD166');
+  // execução armada: sinal recente gera evento no log uma única vez
+  const exec = sandbox.makeStrat('classic_ema_cross');
+  exec.mode = 'exec'; exec.armed = true; exec.sound = false;
+  sandbox.state.stratInstances = [exec];
+  const last = bars.length - 1;
+  sandbox.state.stratResults = { [exec.uid]: { trades: [{
+    signalIdx: last - 1, entryIdx: last, exitIdx: last, signalTime: bars[last - 1].t,
+    side: 1, entry: bars[last].o, stop: bars[last].o * 0.98, target: bars[last].o * 1.04,
+    exit: bars[last].c, reason: 'fim', note: 'teste', netR: 0, costR: 0.01, open: true }] } };
+  sandbox.checkArmedSignals();
+  assert.strictEqual(sandbox.state.stratLog.length, 1, 'evento paper registrado');
+  sandbox.checkArmedSignals();
+  assert.strictEqual(sandbox.state.stratLog.length, 1, 'sem duplicar evento');
+  console.log('    estratégias no gráfico:', all.length, '| padroes60 PETR4 60m:',
+    trades.length, 'ops');
+});
+
+
 console.log('\n' + passed + ' testes passaram.');
