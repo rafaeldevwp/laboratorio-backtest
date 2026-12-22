@@ -308,6 +308,16 @@ footer#status b{color:var(--txt)}
 .st-formando{background:#3B2F0B;color:#FCD34D}.st-rompido{background:#064E3B;color:#6EE7B7}.st-invalidado{background:#4C0519;color:#FDA4AF}
 .pat-ico{display:flex;flex:0 0 auto;color:var(--mut)}
 .pat-ico svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pat-hero{border:1px solid #7A4A00;background:linear-gradient(180deg,#2A1D0A,#1B1408);border-radius:11px;padding:11px 12px;margin-bottom:9px}
+.pat-hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pat-hero-tag{background:#FF6B00;color:#fff;font:800 10px Inter,sans-serif;letter-spacing:.06em;border-radius:5px;padding:3px 7px}
+.pat-hero-name{font:800 16px Inter,sans-serif;margin:7px 0 2px}
+.pat-hero-tf{color:var(--mut);font-size:12px;font-weight:700}
+.pat-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0}
+.pat-grid>div{border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:7px 9px}
+.pat-grid span{display:block;color:var(--mut);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.pat-grid b{display:block;font:800 14px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;margin:2px 0}
+.pat-grid small{color:var(--mut);font-size:11px}
 </style>
 </head>
 <body data-mobile="grafico">
@@ -530,6 +540,7 @@ const TOOL_DEFS={
  pat_rect:{label:'Padrão — Retângulo de consolidação',icon:'rect',points:2,pattern:true,hint:'Consolidação: clique em 2 cantos opostos'},
  pat_channel:{label:'Padrão — Canal',icon:'channel',points:3,pattern:true,hint:'Canal: clique em 3 pontos'},
  pat_cup:{label:'Padrão — Xícara com alça',icon:'patCup',points:5,pattern:true,hint:'Xícara: borda esquerda, fundo, borda direita, fundo da alça e fim da alça'},
+ pat_cup_inv:{label:'Padrão — Xícara com alça invertida',icon:'patCup',points:5,pattern:true,hint:'Xícara invertida: borda esquerda, topo, borda direita, topo da alça e fim da alça'},
  rect:{label:'Retângulo',icon:'rect',points:2,hint:'Clique em 2 cantos opostos'},
  ellipse:{label:'Elipse / círculo',icon:'ellipse',points:2,hint:'Clique em 2 cantos da elipse'},
  triangle:{label:'Triângulo',icon:'triangle',points:3,hint:'Clique nos 3 vértices'},
@@ -548,7 +559,7 @@ const TOOL_CATS=[
  ['cursorCat','Cursor e mão',['cursor','hand']],
  ['lines','Linhas e canais',['trend','ray','extended','hline','vline','cross','channel','angle']],
  ['fib','Fibonacci',['fib','fib_ext','fib_expansion','fib_trend','fib_fan','fib_arcs','fib_circles','fib_time','fib_channel']],
- ['patterns','Padrões',['pat_hs','pat_ihs','pat_double_top','pat_double_bottom','pat_tri_asc','pat_tri_desc','pat_tri_sym','pat_wedge_up','pat_wedge_down','pat_flag','pat_pennant','pat_rect','pat_channel','pat_cup']],
+ ['patterns','Padrões',['pat_hs','pat_ihs','pat_double_top','pat_double_bottom','pat_tri_asc','pat_tri_desc','pat_tri_sym','pat_wedge_up','pat_wedge_down','pat_flag','pat_pennant','pat_rect','pat_channel','pat_cup','pat_cup_inv']],
  ['shapes','Formas e pincel',['rect','ellipse','triangle','path','curve','brush','highlighter']],
  ['annotate','Anotações e medida',['measure','text','arrow','arrow_up','arrow_down']]
 ];
@@ -964,15 +975,20 @@ function draw(){
   const mainH=H-subH-dateH,volInst=state.indInstances.find(x=>x.type==='vol'&&x.visible),volH=volInst?mainH*0.14:0,priceH=mainH-volH;
   let lo=Infinity,hi=-Infinity,vmax=0;
   for(let i=start;i<end;i++){lo=Math.min(lo,bars[i].l);hi=Math.max(hi,bars[i].h);vmax=Math.max(vmax,bars[i].v);}
+  const projPat=selectedPattern();
+  const futureSlots=projPat?Math.max(12,Math.min(projPat.projection.horizon+4,Math.round(n*0.38))):0;
+  if(projPat){const pr=projPat.projection;
+    [pr.trigger,pr.target,pr.invalidation,pr.failEnd].forEach(v=>{
+      if(isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);}});}
   const pad=(hi-lo)*0.07||hi*0.01;lo-=pad;hi+=pad;
-  const step=plotW/n,bw=Math.max(1,Math.min(14,step*0.68));
+  const step=plotW/(n+futureSlots),bw=Math.max(1,Math.min(14,step*0.68));
   const useLog=state.logScale&&lo>0;
   const fwd=p=>useLog?Math.log(Math.max(p,1e-9)):p;
   const inv=v=>useLog?Math.exp(v):v;
   const flo=fwd(lo),fhi=fwd(hi);
   const X=i=>(i-start+0.5)*step;
   const Y=p=>{const t=(fwd(p)-flo)/(fhi-flo);return state.invertScale?t*priceH:priceH-t*priceH;};
-  geom={start,end,step,plotW,priceH,mainH,subH,subEach,subInsts,lo,hi,X,Y,
+  geom={start,end,step,plotW,priceH,mainH,subH,subEach,subInsts,lo,hi,X,Y,futureSlots,
     priceAt:y=>inv(flo+(state.invertScale?y/priceH:1-y/priceH)*(fhi-flo)),
     idxAt:x=>Math.max(0,Math.min(bars.length-1,start+Math.floor(x/step)))};
   /* grade + eixo preço */
@@ -1055,7 +1071,7 @@ function draw(){
     ctx.moveTo(plotW+1,ly);ctx.lineTo(plotW+9,ly-10);ctx.lineTo(W-1,ly-10);
     ctx.lineTo(W-1,ly+10);ctx.lineTo(plotW+9,ly+10);ctx.closePath();ctx.fill();
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(fmt(last.c),plotW+9+(axisW-10)/2,ly+4);}
-  if(!state.hideDrawings)drawDrawings();drawStrategyMarks();drawSubpanels(plotW,mainH,start,end,X);
+  if(!state.hideDrawings)drawDrawings();drawPatternProjection();drawStrategyMarks();drawSubpanels(plotW,mainH,start,end,X);
   /* crosshair */
   const ci=state.cross>=start&&state.cross<end?state.cross:end-1,b=bars[ci];
   if(state.cross>=0&&state.showCrosshair){const x=X(ci);ctx.strokeStyle='#0EA5FF66';ctx.setLineDash([4,4]);
@@ -1283,13 +1299,28 @@ function patternInfo(d){
       pts.push({x:(1-t)*(1-t)*a.x+2*(1-t)*t*c.x+t*t*b.x,
                 y:(1-t)*(1-t)*a.y+2*(1-t)*t*c.y+t*t*b.y});}return pts;};
     const cup=[...sample(P[0],{x:P[0].x,y:P[1].y},P[1]),...sample(P[1],{x:P[2].x,y:P[1].y},P[2])];
-    segs.push(...polySegs(cup,'#FCD34D'));
-    segs.push(...polySegs([P[2],P[3],P[4]],'#FCD34D'));
-    segs.push(seg({x:P[0].x,y:geom.Y(rim)},{x:Math.min(geom.plotW,P[4].x+50),y:geom.Y(rim)},'#38BDF8',[6,4]));
+    fills.push({pts:[...cup,P[3],P[4],{x:P[4].x,y:geom.Y(rim)},{x:P[0].x,y:geom.Y(rim)}],color:'#FF7A0022'});
+    segs.push(...polySegs(cup,'#FF7A00'));
+    segs.push(...polySegs([P[2],P[3],P[4]],'#FF7A00'));
+    segs.push(seg({x:P[0].x,y:geom.Y(rim)},{x:Math.min(geom.plotW,P[4].x+50),y:geom.Y(rim)},'#FF7A00',[2,4]));
     const tx=Math.min(geom.plotW,P[4].x+70);
     segs.push(seg(P[4],{x:tx,y:geom.Y(target)},'#16C784',[6,4]));
-    labels.push({text:'Borda '+fmt(rim)+' · profundidade '+fmt(depth),x:P[0].x+6,y:geom.Y(rim)-8,color:'#38BDF8'});
+    labels.push({text:'Borda '+fmt(rim)+' · profundidade '+fmt(depth),x:P[0].x+6,y:geom.Y(rim)-8,color:'#FFB067'});
     targetLabel(target,P[4].x+6,geom.Y(target)-6,1);
+  }else if(d.type==='pat_cup_inv'){
+    const rim=(pr[0]+pr[2])/2,height=Math.abs(pr[1]-rim),target=rim-height;
+    const sample=(a,c,b)=>{const pts=[];for(let i=0;i<=16;i++){const t=i/16;
+      pts.push({x:(1-t)*(1-t)*a.x+2*(1-t)*t*c.x+t*t*b.x,
+                y:(1-t)*(1-t)*a.y+2*(1-t)*t*c.y+t*t*b.y});}return pts;};
+    const dome=[...sample(P[0],{x:P[0].x,y:P[1].y},P[1]),...sample(P[1],{x:P[2].x,y:P[1].y},P[2])];
+    fills.push({pts:[...dome,P[3],P[4],{x:P[4].x,y:geom.Y(rim)},{x:P[0].x,y:geom.Y(rim)}],color:'#FF7A0022'});
+    segs.push(...polySegs(dome,'#FF7A00'));
+    segs.push(...polySegs([P[2],P[3],P[4]],'#FF7A00'));
+    segs.push(seg({x:P[0].x,y:geom.Y(rim)},{x:Math.min(geom.plotW,P[4].x+50),y:geom.Y(rim)},'#FF7A00',[2,4]));
+    const tx=Math.min(geom.plotW,P[4].x+70);
+    segs.push(seg(P[4],{x:tx,y:geom.Y(target)},'#FF3B5C',[6,4]));
+    labels.push({text:'Borda '+fmt(rim)+' · altura '+fmt(height),x:P[0].x+6,y:geom.Y(rim)+16,color:'#FFB067'});
+    targetLabel(target,P[4].x+6,geom.Y(target)-6,-1);
   }
   labels.unshift({text:name,x:P[0].x+6,y:Math.min(...P.map(p=>p.y))-22,color:'#FDE68A'});
   return{segs,fills,labels};
@@ -1418,6 +1449,90 @@ function drawLabelBox(text,x,y,color,bg){
   ctx.fillStyle=bg||'#0E1830E8';ctx.strokeStyle=color;
   ctx.beginPath();ctx.roundRect(bx,by,w,22,6);ctx.fill();ctx.stroke();
   ctx.fillStyle=color;ctx.textAlign='left';ctx.fillText(text,bx+7,by+15);
+}
+function selectedPattern(){
+  const scan=state.patternScan;
+  if(!scan||state.patternSel<0||!scan.patterns[state.patternSel])return null;
+  return scan.patterns[state.patternSel];
+}
+/* Formação sombreada + projeção futura do padrão selecionado (estilo
+   Investing): área translúcida laranja sobre os candles, etiqueta com o
+   nome, nível-chave pontilhado e caminho tracejado além do último candle
+   até a zona do alvo, com cenário de falha. Projeção geométrica, não
+   garantia. */
+function drawPatternProjection(){
+  const p=selectedPattern();if(!p||!geom||!state.bars.length)return;
+  const pr=p.projection,bars=state.bars,lastIdx=bars.length-1;
+  const Xf=i=>geom.X(lastIdx)+(i-lastIdx)/Math.max(1,pr.horizon)*geom.futureSlots*geom.step;
+  ctx.save();ctx.beginPath();ctx.rect(0,0,geom.plotW,geom.priceH);ctx.clip();
+  /* --- formação sombreada --- */
+  let outline=null;
+  const info=patternInfo({type:p.type,pts:p.pts.map(q=>({t:q.t,p:q.p}))});
+  if(info.fills.length)outline=info.fills.reduce((a,f)=>f.pts.length>(a?a.length:0)?f.pts:a,null);
+  if(!outline){
+    const chrono=[...p.pts].sort((a,b)=>a.i-b.i);
+    outline=chrono.map(q=>({x:geom.X(q.i),y:geom.Y(q.p)}));
+    outline.push({x:geom.X(p.endIdx),y:geom.Y(pr.trigger)},
+                 {x:geom.X(p.startIdx),y:geom.Y(pr.trigger)});
+  }
+  ctx.beginPath();
+  outline.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
+  ctx.closePath();
+  ctx.fillStyle='rgba(255,107,0,0.16)';ctx.fill();
+  ctx.strokeStyle='#FF6B00';ctx.lineWidth=2;ctx.stroke();
+  /* nível-chave pontilhado atravessando o gráfico */
+  ctx.strokeStyle='#FF6B00';ctx.lineWidth=1.2;ctx.setLineDash([2,4]);
+  ctx.beginPath();ctx.moveTo(0,geom.Y(pr.trigger));
+  ctx.lineTo(geom.plotW,geom.Y(pr.trigger));ctx.stroke();ctx.setLineDash([]);
+  /* etiqueta laranja com o nome, sob a formação */
+  const xs=outline.map(q=>q.x),cx=(Math.min(...xs)+Math.max(...xs))/2;
+  ctx.font='800 11px Inter,sans-serif';
+  const label=p.name,tw=ctx.measureText(label).width+18;
+  const lx=Math.max(4,Math.min(geom.plotW-tw-4,cx-tw/2));
+  const ly=Math.max(4,Math.min(geom.priceH-30,geom.Y(pr.trigger)+8));
+  ctx.fillStyle='#FF6B00';ctx.beginPath();ctx.roundRect(lx,ly,tw,22,5);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(label,lx+tw/2,ly+15);
+  /* --- zona do alvo --- */
+  const tx0=Xf(pr.trigIdx),tx1=Xf(pr.endIdx);
+  const zy1=geom.Y(pr.target+pr.targetBand),zy2=geom.Y(pr.target-pr.targetBand);
+  ctx.fillStyle=pr.dir>0?'rgba(22,199,132,0.14)':'rgba(255,59,92,0.14)';
+  ctx.fillRect(Math.min(tx0,tx1),Math.min(zy1,zy2),
+    Math.max(10,Math.abs(tx1-tx0)),Math.max(6,Math.abs(zy2-zy1)));
+  /* --- caminho de confirmação --- */
+  const pathXY=path=>path.map(q=>({x:q.i<=lastIdx?geom.X(q.i):Xf(q.i),y:geom.Y(q.p)}));
+  const drawPath=(path,color,width)=>{
+    const pts=pathXY(path);
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash([7,5]);
+    ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
+    ctx.stroke();ctx.setLineDash([]);
+    const a=pts[pts.length-2],b=pts[pts.length-1];
+    const ang=Math.atan2(b.y-a.y,b.x-a.x);
+    ctx.fillStyle=color;ctx.beginPath();
+    ctx.moveTo(b.x,b.y);
+    ctx.lineTo(b.x-11*Math.cos(ang-.42),b.y-11*Math.sin(ang-.42));
+    ctx.moveTo(b.x,b.y);
+    ctx.lineTo(b.x-11*Math.cos(ang+.42),b.y-11*Math.sin(ang+.42));
+    ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+    return pts;
+  };
+  drawPath(pr.failPath,'rgba(148,163,184,0.85)',1.6);
+  const cpts=drawPath(pr.confirmPath,pr.dir>0?'#16C784':'#FF3B5C',2.4);
+  /* marcadores gatilho / alvo / invalidação */
+  const mark=(x,y,color)=>{ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);
+    ctx.fillStyle=color;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='#0A1628';ctx.stroke();};
+  mark(Xf(pr.trigIdx),geom.Y(pr.trigger),'#FF6B00');
+  mark(tx1,geom.Y(pr.target),pr.dir>0?'#16C784':'#FF3B5C');
+  mark(Xf(pr.failPath[1].i),geom.Y(pr.invalidation),'#94A3B8');
+  drawLabelBox('Gatilho '+fmt(pr.trigger),Xf(pr.trigIdx)-30,geom.Y(pr.trigger)-34,'#FFB067','#2A1D05E8');
+  drawLabelBox('Alvo '+fmt(pr.target)+' (projeção)',tx1-120,geom.Y(pr.target)-34,
+    pr.dir>0?'#6EE7B7':'#FDA4AF','#0E1830E8');
+  drawLabelBox('Invalidação '+fmt(pr.invalidation),Xf(pr.failPath[1].i)-40,
+    geom.Y(pr.invalidation)+(pr.dir>0?10:-34),'#CBD5E1','#0E1830E8');
+  /* horizonte estimado */
+  ctx.font='700 10px JetBrains Mono,monospace';ctx.fillStyle='#FFB067';ctx.textAlign='center';
+  ctx.fillText('projeção ≈ +'+pr.horizon+' candles',Math.min(geom.plotW-70,(geom.X(lastIdx)+tx1)/2),
+    Math.max(14,Math.min(geom.priceH-8,Math.min(...cpts.map(q=>q.y))-12)));
+  ctx.restore();ctx.lineWidth=1;
 }
 function drawDrawings(){
   if(!geom)return;ctx.font='11px JetBrains Mono,monospace';
@@ -1769,7 +1884,99 @@ const PATTERN_NAMES={
   pat_tri_sym:'Triângulo simétrico',pat_wedge_up:'Cunha de alta',
   pat_wedge_down:'Cunha de baixa',pat_flag:'Bandeira',pat_pennant:'Flâmula',
   pat_rect:'Retângulo / consolidação',pat_channel:'Canal',
-  pat_cup:'Xícara com alça'};
+  pat_cup:'Xícara com alça',pat_cup_inv:'Xícara com alça invertida'};
+
+/* Projeção geométrica a partir dos últimos candles: gatilho, alvo,
+   invalidação, horizonte e caminho futuro (índices além do último candle).
+   É desenho do padrão projetado, não garantia nem probabilidade. */
+function patternProjection(p,bars,atr){
+  const n=bars.length,last=bars[n-1],lastIdx=n-1,lastClose=last?last.c:p.boundary;
+  const P=p.pts,pr=P.map(q=>q.p);
+  const lineAtI=(a,b,i)=>b.i===a.i?a.p:a.p+(b.p-a.p)*(i-a.i)/(b.i-a.i);
+  let dir=p.dir,trigger=p.boundary,target=p.target,invalidation=null,height=null;
+  if(p.type==='pat_hs'){invalidation=Math.max(pr[0],pr[2]);height=Math.abs(trigger-target);}
+  else if(p.type==='pat_ihs'){invalidation=Math.min(pr[0],pr[2]);height=Math.abs(target-trigger);}
+  else if(p.type==='pat_double_top'){invalidation=Math.max(pr[1],pr[3])+0.2*(atr||0);height=Math.abs(trigger-target);}
+  else if(p.type==='pat_double_bottom'){invalidation=Math.min(pr[1],pr[3])-0.2*(atr||0);height=Math.abs(target-trigger);}
+  else if(p.type==='pat_tri_asc'){invalidation=pr[2];height=Math.abs(target-trigger);}
+  else if(p.type==='pat_tri_desc'){invalidation=pr[2];height=Math.abs(trigger-target);}
+  else if(p.type==='pat_flag'||p.type==='pat_pennant'){invalidation=pr[3];height=Math.abs(target-trigger);}
+  else if(p.type==='pat_cup'||p.type==='pat_cup_inv'){invalidation=pr[3];height=Math.abs(target-trigger);}
+  else if(p.type==='pat_channel'){
+    height=Math.abs(pr[2]-pr[0]);invalidation=pr[1];
+    if(target==null)target=trigger+dir*height;
+  }else if(p.type==='pat_rect'){
+    const top=Math.max(pr[0],pr[1]),bot=Math.min(pr[0],pr[1]);height=top-bot;
+    dir=lastClose>=(top+bot)/2?1:-1;
+    trigger=dir>0?top:bot;invalidation=dir>0?bot:top;target=trigger+dir*height;
+  }else{ /* triângulo simétrico e cunhas: duas linhas convergentes */
+    let topA,topB,botA,botB;
+    if(p.type==='pat_wedge_up'){botA=P[0];topA=P[1];botB=P[2];topB=P[3];dir=-1;}
+    else if(p.type==='pat_wedge_down'){topA=P[0];botA=P[1];topB=P[2];botB=P[3];dir=1;}
+    else{topA=P[0];botA=P[1];topB=P[2];botB=P[3];
+      const mid=(lineAtI(topA,topB,lastIdx)+lineAtI(botA,botB,lastIdx))/2;
+      dir=lastClose>=mid?1:-1;}
+    const topNow=lineAtI(topA,topB,lastIdx),botNow=lineAtI(botA,botB,lastIdx);
+    height=Math.abs(topA.p-botA.p);
+    trigger=dir>0?topNow:botNow;invalidation=dir>0?botNow:topNow;
+    target=trigger+dir*height;
+  }
+  if(!(height>0))height=Math.abs((target!=null?target:trigger)-trigger)||atr||Math.abs(trigger)*0.02;
+  if(target==null)target=trigger+dir*height;
+  if(invalidation==null)invalidation=trigger-dir*height*0.5;
+  const duration=Math.max(6,p.endIdx-p.startIdx+1);
+  const distTarget=Math.abs(target-lastClose);
+  const horizon=Math.max(8,Math.min(80,Math.round(Math.max(duration*0.4,
+    atr>0?distTarget/(0.35*atr):duration*0.4))));
+  const trigIdx=lastIdx+Math.max(2,Math.round(horizon*0.25));
+  const midIdx=lastIdx+Math.max(3,Math.round(horizon*0.62));
+  const endIdx=lastIdx+horizon;
+  const broken=p.status==='rompido';
+  const confirmPath=[
+    {i:lastIdx,p:lastClose,kind:'agora'},
+    {i:trigIdx,p:broken?lastClose+(target-lastClose)*0.28:trigger,kind:'gatilho'},
+    {i:midIdx,p:trigger+(target-trigger)*0.62-dir*height*0.06,kind:'caminho'},
+    {i:endIdx,p:target,kind:'alvo'}];
+  const failEnd=invalidation-dir*height*0.45;
+  const failPath=[
+    {i:lastIdx,p:lastClose,kind:'agora'},
+    {i:lastIdx+Math.max(2,Math.round(horizon*0.35)),p:invalidation,kind:'invalidação'},
+    {i:lastIdx+Math.max(4,Math.round(horizon*0.7)),p:failEnd,kind:'falha'}];
+  const pct=v=>lastClose?(v/lastClose-1)*100:null;
+  const reward=Math.abs(target-trigger),risk=Math.abs(trigger-invalidation);
+  const missing=p.status==='invalidado'
+    ?'Padrão já invalidado pelo fechamento além de R$ '+fmtProj(invalidation)+' — projeção só como referência do que falhou.'
+    :broken
+      ?'Gatilho já rompido; para a projeção andar, o preço precisa seguir até o alvo sem voltar além da invalidação.'
+      :'Falta fechar '+(dir>0?'acima':'abaixo')+' do gatilho de R$ '+fmtProj(trigger)+
+        ' ('+fmtProj(Math.abs(pct(trigger)))+'% do preço atual) para confirmar a projeção.';
+  return{dir,trigger,target,invalidation,height,horizon,lastIdx,lastClose,
+    trigIdx,midIdx,endIdx,confirmPath,failPath,failEnd,missing,
+    distTriggerPct:pct(trigger),distTargetPct:pct(target),
+    distInvalidationPct:pct(invalidation),
+    rewardRisk:risk>0?reward/risk:null,
+    targetBand:Math.max(height*0.08,(atr||0)*0.35)};
+}
+function fmtProj(v){return v==null||!isFinite(v)?'—':
+  v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+/* Relevância para destacar UM padrão (como o Investing): qualidade
+   geométrica + recência + proximidade do preço ao nível-chave + status.
+   Invalidado nunca é o destaque se houver formando/rompido. */
+function rankPatterns(patterns,bars,atr){
+  const n=bars.length,lastClose=n?bars[n-1].c:0;
+  patterns.forEach(p=>{
+    p.projection=patternProjection(p,bars,atr);
+    const age=Math.max(0,n-1-p.endIdx);
+    const distKey=atr>0?Math.abs(lastClose-p.projection.trigger)/atr:3;
+    const statusBonus=p.status==='formando'?18:p.status==='rompido'?11:-40;
+    p.relevance=Math.round(Math.max(0,Math.min(100,
+      p.score*0.42+22*Math.exp(-age/45)+18*Math.exp(-distKey/2)+statusBonus)));
+  });
+  patterns.sort((a,b)=>{
+    const ta=a.status==='invalidado'?0:1,tb=b.status==='invalidado'?0:1;
+    return tb-ta||b.relevance-a.relevance||b.score-a.score;});
+  return patterns;
+}
 function detectPatterns(bars,opts){
   opts=opts||{};
   const n=bars.length,K=opts.pivotK||3,WIN=opts.window||240;
@@ -1873,6 +2080,29 @@ function detectPatterns(bars,opts){
           ptP(n1.i,n1.p),ptP(n2.i,n2.p)],score,1,'Pescoço',neckEnd,target,
           rs.i+K,'cabeça abaixo dos ombros, ombros parecidos',
           ()=>statusOf(1,x=>lineAt(n1,n2,x),()=>Math.min(ls.p,rs.p),rs.i+K));
+      }
+    }
+    /* xícara com alça invertida: borda, topo arredondado, borda, alça, fim */
+    s=seq(i,'LHLHL'.split(''));
+    if(s){
+      const[rimL,top,rimR,handle,endH]=s;
+      const rim=(rimL.p+rimR.p)/2,height=top.p-rim;
+      const handleHeight=handle.p-rimR.p,dur=endH.i-rimL.i;
+      if(dur>=35&&height>=2*atr&&Math.abs(rimL.p-rimR.p)<=0.3*height&&
+         handleHeight>0&&handleHeight<=0.42*height&&endH.p<=rim+0.25*height&&
+         top.i-rimL.i>=10&&rimR.i-top.i>=10){
+        const mid0=rimL.i+Math.floor((rimR.i-rimL.i)*0.3),
+          mid1=rimL.i+Math.ceil((rimR.i-rimL.i)*0.7);
+        let sum=0,cnt=0;for(let j=mid0;j<=mid1;j++){sum+=bars[j].c;cnt++;}
+        const rounded=cnt?clamp((sum/cnt-rim)/height,0,1):0;
+        if(rounded>=0.45){
+          const score=54+16*rounded+12*(1-Math.abs(rimL.p-rimR.p)/(0.3*height))+
+            10*(1-handleHeight/(0.42*height));
+          add('pat_cup_inv',[ptP(rimL.i,rimL.p),ptP(top.i,top.p),ptP(rimR.i,rimR.p),
+            ptP(handle.i,handle.p),ptP(endH.i,endH.p)],score,-1,'Borda',rim,
+            rim-height,endH.i+K,'bordas parecidas, topo arredondado, alça rasa',
+            ()=>statusOf(-1,()=>rim,()=>handle.p,endH.i+K));
+        }
       }
     }
     /* xícara com alça aproximada: borda, fundo, borda, alça, fim da alça */
@@ -2056,6 +2286,7 @@ function detectPatterns(bars,opts){
     if(!dup)kept.push(cand);
     if(kept.length>=10)break;
   }
+  rankPatterns(kept,bars,atr);
   return{patterns:kept,windowStart:start,windowEnd:n-1,pivotK:K,atr,pivots:piv};
 }
 /*PATTERN-DETECT-END*/
@@ -2063,20 +2294,31 @@ function detectPatterns(bars,opts){
 /* ---------- painel Padrões: identificar primeiro, desenhar depois ---------- */
 function computePatternScan(){
   state.patternScan=state.bars.length?detectPatterns(state.bars):null;
-  state.patternSel=-1;
+  /* destaque automático: o mais relevante (1º da lista ordenada) */
+  state.patternSel=state.patternScan&&state.patternScan.patterns.length?0:-1;
   return state.patternScan;
 }
+function framePatternView(p){
+  if(!p||!state.bars.length)return;
+  const span=p.endIdx-p.startIdx+1;
+  state.view.end=state.bars.length;
+  state.view.count=Math.max(70,Math.min(state.bars.length,span+45));
+  if(state.view.end-state.view.count>p.startIdx)
+    state.view.count=Math.min(state.bars.length,state.view.end-p.startIdx+10);
+}
 function refreshPatternScan(){
-  /* troca de papel/TF: recalcula se o painel está aberto; senão invalida */
-  if(state.panel==='patterns')computePatternScan();
+  /* troca de papel/TF: recalcula e destaca o mais relevante se o painel
+     está aberto; senão invalida a projeção */
+  if(state.panel==='patterns'){computePatternScan();framePatternView(selectedPattern());}
   else{state.patternScan=null;state.patternSel=-1;}
 }
 function openPatterns(){
   closeMenus();
-  if(state.panel==='patterns'){state.panel=null;buildControls();return;}
+  if(state.panel==='patterns'){state.panel=null;state.patternSel=-1;buildControls();draw();return;}
   state.panel='patterns';state.patternManual=false;
   computePatternScan();
-  buildControls();
+  framePatternView(selectedPattern());
+  buildControls();draw();
 }
 function patternOnChart(p){
   return state.drawings.findIndex(d=>d.type===p.type&&d.pts.length===p.pts.length&&
@@ -2085,7 +2327,13 @@ function patternOnChart(p){
 function applyDetectedPattern(idx){
   const scan=state.patternScan;if(!scan||!scan.patterns[idx])return;
   const p=scan.patterns[idx];
+  /* tocar num padrão troca a formação sombreada + projeção no gráfico */
   state.patternSel=idx;
+  framePatternView(p);
+  buildControls();draw();
+}
+function savePatternAsDrawing(){
+  const p=selectedPattern();if(!p)return;
   let di=patternOnChart(p);
   if(di<0){
     pushUndo();
@@ -2094,17 +2342,7 @@ function applyDetectedPattern(idx){
     di=state.drawings.length-1;
     saveDrawings();
   }
-  state.selDraw=di;state.tool='cursor';state.pending=null;state.freehand=null;
-  state.hideDrawings=false;
-  /* garante o padrão visível sem bagunçar uma vista que já o mostra */
-  const span=p.endIdx-p.startIdx+1;
-  const viewStart=state.view.end-state.view.count;
-  if(p.startIdx<viewStart||p.endIdx>=state.view.end){
-    state.view.count=Math.max(60,Math.min(state.bars.length,span+40));
-    state.view.end=Math.min(state.bars.length,p.endIdx+21);
-    if(state.view.end-state.view.count>p.startIdx)
-      state.view.end=Math.min(state.bars.length,p.startIdx+state.view.count);
-  }
+  state.selDraw=di;state.hideDrawings=false;
   buildControls();draw();
 }
 function renderPatternPanel(panel){
@@ -2121,22 +2359,47 @@ function renderPatternPanel(panel){
     html+='<div class="pat-window">Janela analisada: últimos <b>'+(scan.windowEnd-scan.windowStart+1)+
       ' candles</b> ('+fmtDate(w0.t,state.tf)+' → '+fmtDate(w1.t,state.tf)+') · pivôs confirmados com '+
       scan.pivotK+' candles à direita (sem olhar o futuro). Nota = qualidade geométrica do desenho, <b>não é probabilidade de lucro</b>.</div>';
+    const sel=selectedPattern();
+    if(sel){
+      const pr=sel.projection,stCls=sel.status==='rompido'?'st-rompido':sel.status==='invalidado'?'st-invalidado':'st-formando';
+      const pctTxt=v=>(v>=0?'+':'')+fmt(v)+'%';
+      html+='<div class="pat-hero">'+
+        '<div class="pat-hero-top"><span class="pat-hero-tag">'+(state.patternSel===0?'MAIS RELEVANTE':'PROJEÇÃO NO GRÁFICO')+'</span>'+
+        '<span class="st-badge '+stCls+'">'+sel.status.toUpperCase()+'</span></div>'+
+        '<div class="pat-hero-name">'+escHtml(sel.name)+' <span class="pat-hero-tf">· '+tfLabel+'</span></div>'+
+        '<div class="pat-meta">Relevância <b>'+sel.relevance+'</b> (recência + qualidade geométrica '+sel.score+
+        ' + proximidade do nível-chave) — não é probabilidade.</div>'+
+        '<div class="pat-meta">'+escHtml(pr.missing)+'</div>'+
+        '<div class="pat-grid">'+
+        '<div><span>Gatilho</span><b>R$ '+fmt(pr.trigger)+'</b><small>'+pctTxt(pr.distTriggerPct)+' do atual</small></div>'+
+        '<div><span>Alvo geométrico</span><b>R$ '+fmt(pr.target)+'</b><small>'+pctTxt(pr.distTargetPct)+' do atual</small></div>'+
+        '<div><span>Invalidação</span><b>R$ '+fmt(pr.invalidation)+'</b><small>'+pctTxt(pr.distInvalidationPct)+' do atual</small></div>'+
+        '<div><span>Horizonte</span><b>≈ '+pr.horizon+' candles</b><small>'+tfLabel+' a partir do último</small></div>'+
+        '</div>'+
+        '<div class="pat-meta"><b>Confirmação:</b> fechar '+(pr.dir>0?'acima':'abaixo')+' de R$ '+fmt(pr.trigger)+
+        ' projeta caminho até R$ '+fmt(pr.target)+(pr.rewardRisk?' (alvo/risco geométrico ≈ '+fmt(pr.rewardRisk,1)+'R)':'')+
+        '.<br><b>Falha:</b> fechar '+(pr.dir>0?'abaixo':'acima')+' de R$ '+fmt(pr.invalidation)+
+        ' invalida e projeta continuação contrária até ≈ R$ '+fmt(pr.failEnd)+'.</div>'+
+        '<div class="pat-meta">Projeção geométrica do padrão a partir dos últimos candles — <b>não é garantia nem previsão certa</b>.</div>'+
+        '<div class="panel-actions"><button class="pbtn" id="patSaveDraw">Salvar como desenho editável</button></div>'+
+        '</div>';
+    }
     if(scan.patterns.length){
-      html+='<div class="group">'+scan.patterns.length+' padrão(ões) encontrado(s) — toque para desenhar no gráfico</div>'+
+      html+='<div class="group">'+scan.patterns.length+' padrão(ões) por relevância — toque para trocar a projeção</div>'+
         scan.patterns.map((p,i)=>{
           const onChart=patternOnChart(p)>=0;
           const stCls=p.status==='rompido'?'st-rompido':p.status==='invalidado'?'st-invalidado':'st-formando';
           return '<button class="pat-item'+(i===state.patternSel?' on':'')+'" data-pat="'+i+'" aria-pressed="'+(i===state.patternSel)+'">'+
-            '<span class="pat-top"><span class="pat-name">'+escHtml(p.name)+'</span>'+
-            '<span class="pat-score" title="Qualidade geométrica">'+p.score+'</span></span>'+
-            '<span class="pat-bar"><i style="width:'+p.score+'%"></i></span>'+
+            '<span class="pat-top"><span class="pat-name">'+(i===0?'★ ':'')+escHtml(p.name)+'</span>'+
+            '<span class="pat-score" title="Relevância (qualidade geométrica '+p.score+')">'+p.relevance+'</span></span>'+
+            '<span class="pat-bar"><i style="width:'+p.relevance+'%"></i></span>'+
             '<span class="pat-meta"><span class="st-badge '+stCls+'">'+p.status.toUpperCase()+'</span> '+
             fmtDate(state.bars[p.startIdx].t,state.tf)+' → '+fmtDate(state.bars[p.endIdx].t,state.tf)+
             ' · '+tfLabel+'</span>'+
-            '<span class="pat-meta">'+escHtml(p.boundaryLabel)+': <b>R$ '+fmt(p.boundary)+'</b>'+
-            (p.target!=null?' · alvo geométrico <b>R$ '+fmt(p.target)+'</b> (não é previsão)':' · sem alvo único (rompimento define)')+
+            '<span class="pat-meta">Gatilho: <b>R$ '+fmt(p.projection.trigger)+'</b>'+
+            ' · alvo geométrico <b>R$ '+fmt(p.projection.target)+'</b> em ≈ '+p.projection.horizon+' candles (projeção, não garantia)'+
             '</span>'+
-            '<span class="pat-meta">'+escHtml(p.reason)+(onChart?' · <b>já está no gráfico</b> (arrastável/editável)':'')+'</span>'+
+            '<span class="pat-meta">'+escHtml(p.reason)+(onChart?' · <b>salvo como desenho</b> (arrastável/editável)':'')+'</span>'+
             '</button>';
         }).join('');
     }else{
@@ -2147,7 +2410,7 @@ function renderPatternPanel(panel){
   html+='<div class="panel-actions"><button class="pbtn" id="patRescan">Identificar novamente</button>'+
     '<button class="pbtn" id="patManualBtn" aria-expanded="'+state.patternManual+'">Desenhar padrão manual</button></div>';
   if(state.patternManual){
-    html+='<div class="group">Desenhar manualmente (14 padrões)</div>'+
+    html+='<div class="group">Desenhar manualmente (15 padrões)</div>'+
       manualTools.map(id=>{const d=toolDef(id);
         return '<button class="ind-item'+(state.tool===id?' on':'')+'" data-manual-pat="'+id+'">'+
           '<span class="pat-ico">'+icon(d.icon)+'</span>'+escHtml(d.label.replace('Padrão — ',''))+
@@ -2155,7 +2418,8 @@ function renderPatternPanel(panel){
   }
   panel.innerHTML=html;
   panel.querySelectorAll('[data-pat]').forEach(b=>b.onclick=()=>applyDetectedPattern(+b.dataset.pat));
-  const rs=$('patRescan');if(rs)rs.onclick=()=>{computePatternScan();buildControls();};
+  const rs=$('patRescan');if(rs)rs.onclick=()=>{computePatternScan();framePatternView(selectedPattern());buildControls();draw();};
+  const sd=$('patSaveDraw');if(sd)sd.onclick=()=>savePatternAsDrawing();
   const mb=$('patManualBtn');if(mb)mb.onclick=()=>{state.patternManual=!state.patternManual;buildControls();};
   panel.querySelectorAll('[data-manual-pat]').forEach(b=>b.onclick=()=>selectTool(b.dataset.manualPat));
 }

@@ -269,7 +269,7 @@ test('gráfico pro: padrões, pool Fibonacci e ferramentas clássicas', () => {
   const fibIds = X.TOOL_CATS.find(c => c[0] === 'fib')[2];
   assert.strictEqual(fibIds.join(','), 'fib,fib_ext,fib_expansion,fib_trend,fib_fan,fib_arcs,fib_circles,fib_time,fib_channel');
   const patIds = X.TOOL_CATS.find(c => c[0] === 'patterns')[2];
-  assert.strictEqual(patIds.length, 14);
+  assert.strictEqual(patIds.length, 15);
   ['angle', 'cross', 'brush', 'highlighter', 'arrow_up', 'arrow_down',
    'path', 'curve', 'extended', 'triangle'].forEach(id =>
     assert.ok(X.TOOL_DEFS[id], 'faltou ferramenta ' + id));
@@ -288,14 +288,15 @@ test('gráfico pro: padrões, pool Fibonacci e ferramentas clássicas', () => {
     pat_pennant: [P(0, 90), P(2, 110), P(4, 108), P(4, 102)],
     pat_rect: [P(0, 95), P(4, 105)],
     pat_channel: [P(0, 95), P(4, 105), P(0, 102)],
-    pat_cup: [P(0, 110), P(2, 92), P(4, 110), P(5, 104), P(6, 110)]
+    pat_cup: [P(0, 110), P(2, 92), P(4, 110), P(5, 104), P(6, 110)],
+    pat_cup_inv: [P(0, 90), P(2, 108), P(4, 90), P(5, 96), P(6, 90)]
   };
   patIds.forEach(id => {
     const d = { type: id, pts: samples[id] };
     assert.strictEqual(d.pts.length, X.TOOL_DEFS[id].points, id + ' pontos');
     const info = X.patternInfo(d);
     assert.ok(info.segs.length >= 2, id + ' sem geometria');
-    assert.ok(info.labels.some(l => /não é previsão|Amplitude|Largura|Resistência|Borda/.test(l.text)),
+    assert.ok(info.labels.some(l => /não é previsão|Amplitude|Largura|Resistência|Borda|altura/.test(l.text)),
       id + ' sem alvo/amplitude rotulado');
     info.segs.forEach(sg => [sg.a, sg.b].forEach(q =>
       assert.ok(isFinite(q.x) && isFinite(q.y), id + ' coordenada não finita')));
@@ -327,8 +328,8 @@ test('gráfico pro: identificação automática de padrões (Investing)', () => 
   const sandbox = { ICONS: {}, console };
   const vm = require('vm');
   vm.createContext(sandbox);
-  vm.runInContext(tools + '\n' + det + '\nthis.__d={detectPatterns,TOOL_DEFS};', sandbox);
-  const { detectPatterns, TOOL_DEFS } = sandbox.__d;
+  vm.runInContext(tools + '\n' + det + '\nthis.__d={detectPatterns,patternProjection,rankPatterns,TOOL_DEFS};', sandbox);
+  const { detectPatterns, patternProjection, TOOL_DEFS } = sandbox.__d;
   const series = (wp, step = 8, tail = 10) => {
     const closes = [];
     for (let s = 0; s < wp.length - 1; s++)
@@ -353,7 +354,8 @@ test('gráfico pro: identificação automática de padrões (Investing)', () => 
     pat_pennant: [92, 104, 112, 108, 111, 109.5, 110.3],
     pat_rect: [104, 110, 104, 110, 104, 110, 105],
     pat_channel: [96, 102, 99, 106, 103, 110, 107, 114, 111],
-    pat_cup: [104, 112, 104, 98, 96, 98, 104, 112, 108, 112, 113]
+    pat_cup: [104, 112, 104, 98, 96, 98, 104, 112, 108, 112, 113],
+    pat_cup_inv: [104, 96, 104, 110, 112, 110, 104, 96, 100, 96, 95]
   };
   Object.entries(cases).forEach(([type, wp]) => {
     const r = detectPatterns(series(wp));
@@ -366,8 +368,26 @@ test('gráfico pro: identificação automática de padrões (Investing)', () => 
       assert.ok(p.confirmedIdx >= p.endIdx, p.type + ' confirmado antes de existir');
       p.pts.forEach(q => assert.ok(isFinite(q.t) && isFinite(q.p), p.type + ' ponto não finito'));
     });
-    const scores = r.patterns.map(p => p.score);
-    assert.strictEqual(scores.join(','), [...scores].sort((a, b) => b - a).join(','), 'ordenado por qualidade');
+    // ordenado por relevância; invalidado nunca é o destaque se houver outro
+    const rel = r.patterns.map(p => (p.status === 'invalidado' ? -1 : 0) * 1000 + p.relevance);
+    assert.strictEqual(rel.join(','), [...rel].sort((a, b) => b - a).join(','), 'ordenado por relevância');
+    if (r.patterns.some(p => p.status !== 'invalidado'))
+      assert.notStrictEqual(r.patterns[0].status, 'invalidado', 'destaque não pode ser invalidado');
+    // projeção futura: caminho além do último candle até o alvo geométrico
+    r.patterns.forEach(p => {
+      const bars = series(wp), pr = p.projection;
+      assert.ok(pr, p.type + ' sem projeção');
+      assert.ok(pr.horizon >= 8 && pr.horizon <= 80, p.type + ' horizonte');
+      assert.ok(pr.endIdx > bars.length - 1, p.type + ' projeção não vai ao futuro');
+      assert.ok(pr.confirmPath.some(q => q.i > bars.length - 1), p.type + ' caminho sem futuro');
+      assert.strictEqual(pr.confirmPath[pr.confirmPath.length - 1].p, pr.target, p.type + ' caminho termina no alvo');
+      assert.ok(pr.failPath.some(q => q.i > bars.length - 1), p.type + ' cenário de falha sem futuro');
+      [pr.trigger, pr.target, pr.invalidation].forEach(v =>
+        assert.ok(isFinite(v), p.type + ' nível não finito'));
+      assert.ok(pr.missing && pr.missing.length > 10, p.type + ' falta o que falta p/ confirmar');
+      const direct = patternProjection(p, bars, r.atr);
+      assert.strictEqual(direct.target, pr.target, p.type + ' projeção determinística');
+    });
   });
   // série plana: nenhum padrão forçado
   const flat = Array.from({ length: 120 }, (_, i) =>
@@ -390,9 +410,17 @@ test('gráfico pro: identificação automática de padrões (Investing)', () => 
       r.patterns.forEach(p => {
         assert.strictEqual(p.pts.length, TOOL_DEFS[p.type].points, tf + ' ' + p.type);
         assert.ok(isFinite(p.boundary), tf + ' ' + p.type + ' fronteira');
+        assert.ok(p.projection.endIdx > bars.length - 1, tf + ' ' + p.type + ' projeção futura');
+        assert.ok(p.relevance >= 0 && p.relevance <= 100, tf + ' ' + p.type + ' relevância');
       });
-      console.log('    PETR4', tf, r.patterns.length, 'padrões:',
-        r.patterns.slice(0, 4).map(p => p.type + ':' + p.score + ':' + p.status).join(' | '));
+      if (r.patterns.some(p => p.status !== 'invalidado'))
+        assert.notStrictEqual(r.patterns[0].status, 'invalidado', tf + ' destaque invalidado');
+      console.log('    PETR4', tf, r.patterns.length, 'padrões; destaque:',
+        r.patterns[0] ? r.patterns[0].type + ' rel=' + r.patterns[0].relevance + ' ' +
+          r.patterns[0].status + ' gatilho=' + r.patterns[0].projection.trigger.toFixed(2) +
+          ' alvo=' + r.patterns[0].projection.target.toFixed(2) +
+          ' inval=' + r.patterns[0].projection.invalidation.toFixed(2) +
+          ' horizonte=' + r.patterns[0].projection.horizon : 'nenhum');
     });
   }
   // comportamento na UI: clique em Padrões identifica antes do manual
@@ -401,6 +429,10 @@ test('gráfico pro: identificação automática de padrões (Investing)', () => 
   assert.ok(html.includes('Desenhar padrão manual'), 'manual continua acessível');
   assert.ok(html.includes('não é probabilidade de lucro'), 'nota declarada');
   assert.ok(html.includes('refreshPatternScan'), 'recalcula ao trocar papel/TF');
+  assert.ok(html.includes('MAIS RELEVANTE'), 'destaque automático do mais relevante');
+  assert.ok(html.includes('drawPatternProjection'), 'formação sombreada + projeção no gráfico');
+  assert.ok(html.includes('não é garantia nem previsão certa'), 'projeção rotulada');
+  assert.ok(html.includes('pat_cup_inv'), 'xícara com alça invertida');
 });
 
 console.log('\n' + passed + ' testes passaram.');

@@ -271,13 +271,22 @@ apagar e ímã de OHLC ao criar/mover.
 no ícone **Padrões** primeiro procura padrões no papel+tempo gráfico atual —
 últimos 240 candles reais, pivôs confirmados com 3 candles à direita (sem
 look-ahead; rompimento/invalidação só contam em fechamentos após a
-confirmação) — e lista os encontrados ordenados por qualidade geométrica
-declarada (não é probabilidade de lucro), com período, status
-formando/rompido/invalidado, pescoço/suporte/resistência e alvo geométrico
-"não é previsão". Detectores: ombro-cabeça-ombro/invertido, topo/fundo duplo,
-triângulos, cunhas, bandeira/flâmula, retângulo/consolidação, canal de
-alta/baixa e xícara com alça aproximada. Tocar num resultado desenha no
-gráfico como desenho normal (arrastável/editável, salvo por papel+TF);
-**Desenhar padrão manual** mantém os 14 padrões por pontos. Se nenhum padrão
-passar no critério, o painel diz isso sem forçar resultado. Recalcula ao
-trocar papel ou tempo gráfico.
+confirmação) — e **destaca automaticamente o padrão mais relevante**
+(recência + qualidade geométrica declarada + proximidade do preço ao
+nível-chave + status formando/perto de rompimento; invalidado nunca é o
+destaque se houver formando/rompido). A formação aparece **sombreada em
+laranja translúcido** sobre os candles, com contorno, etiqueta com o nome e
+linha pontilhada do nível-chave, e o gráfico **projeta o futuro** a partir
+dos últimos candles: caminho tracejado além do último candle até a zona do
+alvo geométrico, com gatilho, invalidação, horizonte estimado em candles do
+TF e cenários de confirmação e de falha (distâncias em % e alvo/risco em R
+quando há stop geométrico). É projeção geométrica do padrão, **não garantia
+nem previsão certa**, e a nota não é probabilidade de lucro. O painel do
+padrão relevante mostra o que falta para confirmar; tocar em outro padrão da
+lista troca a projeção, e **Salvar como desenho editável** grava a formação
+como desenho normal (arrastável, salvo por papel+TF). Detectores:
+ombro-cabeça-ombro/invertido, topo/fundo duplo, triângulos, cunhas,
+bandeira/flâmula, retângulo/consolidação, canal de alta/baixa, xícara com
+alça e **xícara com alça invertida**. **Desenhar padrão manual** mantém os
+15 padrões por pontos. Se nenhum padrão passar no critério, o painel diz
+isso sem forçar resultado. Recalcula ao trocar papel ou tempo gráfico.
