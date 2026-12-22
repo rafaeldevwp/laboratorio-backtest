@@ -1,0 +1,19 @@
+{
+  "background_color": "#0f172a",
+  "description": "Pool de estratégias, backtest sem lookahead e matriz papel × estratégia.",
+  "display": "standalone",
+  "icons": [
+    {
+      "sizes": "any",
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Laboratório de Backtest — B3",
+  "scope": ".",
+  "short_name": "Lab Backtest",
+  "start_url": ".",
+  "theme_color": "#0f172a"
+}

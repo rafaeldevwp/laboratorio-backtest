@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratório de Backtest — B3</title>
+<meta name="description" content="Pool de estratégias, backtest sem lookahead, matriz papel × estratégia e montador por blocos.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>🧪 Laboratório de Backtest</h1>
+    <p class="sub">Pool de estratégias B3 · sem lookahead · custo em R · treino/teste e 4 blocos</p>
+  </div>
+  <div class="head-actions">
+    <span id="dataInfo" class="badge">carregando dados…</span>
+    <button id="installBtn" class="ghost" hidden>Instalar app</button>
+  </div>
+</header>
+
+<nav class="mode-tabs" aria-label="Modo de operação">
+  <button data-mode="swing" class="active">Swing Trade</button>
+  <button data-mode="day">Day Trade</button>
+  <button data-mode="todos">Todos</button>
+</nav>
+
+<main>
+  <aside class="panel controls">
+    <h2>Estratégia</h2>
+    <div id="strategyList" class="strategy-list"></div>
+    <p id="strategyDesc" class="desc"></p>
+    <div class="row">
+      <button id="cloneBtn" class="ghost">Clonar no montador</button>
+      <button id="profitBtn" class="ghost">Exportar p/ Profit</button>
+    </div>
+
+    <h2>Teste</h2>
+    <label>Papel
+      <select id="ticker"></select>
+    </label>
+    <label>Tempo gráfico
+      <select id="timeframe">
+        <option value="15m">15 minutos (day)</option>
+        <option value="60m" selected>60 minutos</option>
+        <option value="1d">Diário</option>
+        <option value="1wk">Semanal (derivado do diário)</option>
+      </select>
+    </label>
+    <div class="row">
+      <label>Início <input type="date" id="dateFrom"></label>
+      <label>Fim <input type="date" id="dateTo"></label>
+    </div>
+    <div class="row">
+      <label>Custo ida+volta (%)
+        <input type="number" id="costPct" value="0.10" step="0.01" min="0">
+      </label>
+      <label>Risco por trade (R$, opcional)
+        <input type="number" id="riskBrl" value="100" step="10" min="0">
+      </label>
+    </div>
+    <label class="check">
+      <input type="checkbox" id="zeragem"> Zerar no fim do dia (day trade)
+    </label>
+
+    <h3>Parâmetros da estratégia</h3>
+    <div id="params"></div>
+
+    <button id="runBtn" class="primary">▶ Rodar backtest</button>
+    <button id="matrixBtn" class="secondary">Matriz papel × estratégia</button>
+    <p id="status" class="status" role="status"></p>
+
+    <h2>Dados</h2>
+    <p class="desc">Snapshot de papéis líquidos incluído no app, atualizado pela
+      GitHub Action. Ou importe um CSV próprio (data,abertura,máxima,mínima,fechamento,volume).</p>
+    <label class="file-btn">Importar CSV
+      <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+    </label>
+
+    <h2>Montador de estratégias</h2>
+    <label>Nome <input type="text" id="bName" placeholder="Minha estratégia"></label>
+    <label>Contexto <select id="bContexto"></select></label>
+    <label>Localização <select id="bLocalizacao"></select></label>
+    <label>Gatilho <select id="bGatilho"></select></label>
+    <label>Confirmação <select id="bConfirmacao"></select></label>
+    <div class="row">
+      <label>Stop (× ATR) <input type="number" id="bStopAtr" value="1" step="0.1" min="0.1"></label>
+      <label>Alvo (R) <input type="number" id="bTargetR" value="2" step="0.1" min="0"></label>
+      <label>Tempo máx. <input type="number" id="bMaxBars" value="20" step="1" min="1"></label>
+    </div>
+    <button id="saveCustomBtn" class="secondary">Salvar estratégia personalizada</button>
+    <div id="customList"></div>
+  </aside>
+
+  <section class="panel results">
+    <h2 id="resultTitle">Resultado</h2>
+    <div id="metrics" class="metrics">
+      <p class="desc">Escolha estratégia, papel e tempo gráfico e rode o backtest.
+        Entrada sempre na abertura seguinte ao sinal; stop antes do alvo no mesmo candle.</p>
+    </div>
+
+    <h3>Validação cronológica</h3>
+    <div id="splitTable" class="table-wrap"></div>
+
+    <h3>Curva de capital (R acumulado)</h3>
+    <canvas id="equityChart" height="180"></canvas>
+
+    <h3>Preço e operações</h3>
+    <canvas id="priceChart" height="220"></canvas>
+    <p class="desc">● entrada &nbsp; ● saída &nbsp;·&nbsp; linha = fechamento no período testado</p>
+
+    <div class="row spread">
+      <h3>Operações</h3>
+      <button id="tradesCsvBtn" class="ghost" disabled>Exportar trades CSV</button>
+    </div>
+    <div id="tradesTable" class="table-wrap"></div>
+
+    <h3>Matriz papel × estratégia (R líquido)</h3>
+    <p class="desc">No tempo gráfico selecionado, com o custo configurado.
+      “—” = estratégia não indicada para esse tempo gráfico. Clique numa célula para abrir o teste.</p>
+    <div id="matrix" class="table-wrap"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Backtest não é prova de vantagem: viés de seleção, custos reais, slippage e
+     liquidez mudam o resultado. Validação de verdade é paper daqui para frente,
+     sem mudar as regras. Dados com atraso; histórico intradiário limitado.</p>
+</footer>
+
+<script src="js/indicators.js"></script>
+<script src="js/strategies.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/profit.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

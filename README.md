@@ -1,0 +1,112 @@
+# Laboratório de Backtest — B3
+
+PWA estática (sem servidor, sem build) com pool de estratégias, motor de
+backtest sem lookahead, divisão **Day Trade × Swing Trade**, matriz
+papel × estratégia, montador de estratégias por blocos e exportação de
+código para o Profit. Pronta para hospedar no **GitHub Pages**.
+
+## Como abrir localmente
+
+Não abra o `index.html` direto do arquivo (o navegador bloqueia a leitura
+dos dados). Sirva a pasta:
+
+```bash
+cd laboratorio-backtest
+python3 -m http.server 8000
+# abra http://localhost:8000
+```
+
+## Como publicar no seu GitHub
+
+1. Crie um repositório novo (ex.: `laboratorio-backtest`).
+2. Envie **o conteúdo desta pasta** para a raiz do repositório, na branch `main`.
+3. No repositório: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+4. O workflow `.github/workflows/deploy-pages.yml` publica a cada push na `main`.
+5. O workflow `.github/workflows/update-data.yml` atualiza `data/ (um arquivo por papel + index.json)`
+   em dias úteis após o fechamento (e pode ser disparado manualmente em
+   **Actions → Atualizar dados → Run workflow**).
+
+> Se preferir colocar o projeto numa subpasta de um repositório existente,
+> ajuste `path: .` no `deploy-pages.yml` para a subpasta e os caminhos dos
+> scripts no `update-data.yml`.
+
+## O que tem dentro
+
+- **Pool de estratégias** com status (aprovada, promissora, experimental,
+  reprovada, personalizada):
+  - Padrões de preço por papel 60min (vencedora dos testes: rejeição,
+    continuação à tarde, breakdown);
+  - Estocástico + médias 8/21/80 subindo;
+  - Trap de compra (varredura + confirmação);
+  - Famílias da pesquisa Stormer / André Moraes / Lorenz: IFR2 (3 variantes),
+    pullback em média (Ponto Contínuo 21 e 17/72), MME9 9.1/9.2,
+    PFR/Preço de Reversão, rompimento de compressão, Difusor de Fluxo e
+    Duas Semanas de Queda;
+  - 1-2-3 de Mark Crisp marcado **reprovado** (negativo nas matrizes testadas).
+- **Indicadores**: EMA/SMA configuráveis, ATR, RSI (IFR), estocástico, ADX,
+  Bandas de Bollinger e largura, MACD (Difusor), VWAP diária, volume contra
+  média/mediana, máximas/mínimas de N candles, pivôs, pavio/corpo e horário.
+- **Motor**: sinal no fechamento, entrada na abertura seguinte, uma posição
+  por vez, stop antes do alvo no mesmo candle, custo ida+volta configurável
+  convertido em R, saída por stop/alvo/tempo/sinal e **zeragem no fim do dia**
+  para day trade.
+- **Resultados**: R líquido, operações, acerto, R/operação, drawdown, pior
+  trade, resultado com custo dobrado, curva de capital, preço com
+  entradas/saídas, lista de trades (exportável em CSV) e **validação
+  cronológica**: treino 60% / teste 40% e 4 blocos.
+- **Matriz papel × estratégia** no tempo gráfico escolhido, clicável.
+- **Montador por blocos** (contexto, localização, gatilho, confirmação,
+  gestão) com salvar/clonar/excluir versões no aparelho (`localStorage`) e
+  clone aproximado das estratégias do pool.
+- **Exportação para o Profit** (NTSL) da estratégia selecionada, com os
+  parâmetros usados. Código gerado, **não compilado**: testar em simulação.
+
+## Dados
+
+- `data/ (um arquivo por papel + index.json)`: snapshot de 20 papéis líquidos da B3 gerado por
+  `scripts/fetch_data.py` (Yahoo Finance, com atraso): 15min (~60 dias),
+  60min (~2 anos) e diário (~5 anos); semanal é derivado do diário.
+  Preços ajustados por proventos/desdobramento quando a fonte fornece.
+- Atualizar manualmente: `python3 scripts/fetch_data.py` (sem dependências).
+- **Importação de CSV** na interface:
+  `data,abertura,máxima,mínima,fechamento,volume` (aceita `;` e decimal
+  com vírgula). Útil para exportações do Profit com histórico maior.
+
+## Testes
+
+```bash
+node tests/run-tests.js
+```
+
+Cobre indicadores, ausência de lookahead, stop antes do alvo, custo,
+zeragem, treino/teste e blocos, montador, exportação Profit e uma rodada
+do pool inteiro sobre o snapshot real.
+
+## Limitações honestas
+
+- Fonte de dados com atraso e histórico intradiário limitado (15min só
+  ~60 dias): day trade é testável, mas com amostra curta.
+- Sem parcial de realização no motor (ex.: IFR2 Stormer vende metade a +2%
+  na fonte; aqui o alvo é único) e sem slippage além do custo configurado.
+- Variantes IFR2 Lorenz/Super Setup não têm stop na fonte: o R usa 1 ATR
+  como risco de referência — observe a pior perda e o drawdown.
+- Algumas regras de autor são operacionalizações declaradas do laboratório
+  onde a fonte pública não fecha o número (ex.: Difusor, caixa de compressão).
+- Backtest não é prova de vantagem: viés de seleção, custos reais e liquidez
+  mudam o resultado. A validação é paper daqui para frente, sem mudar as regras.
+
+## Estrutura
+
+```
+index.html  manifest.json  sw.js
+css/style.css
+js/indicators.js   indicadores puros
+js/strategies.js   pool + montador por blocos
+js/engine.js       motor de backtest e métricas
+js/profit.js       exportação NTSL
+js/app.js          interface
+data/ (um arquivo por papel + index.json)     snapshot de candles
+scripts/fetch_data.py
+tests/run-tests.js
+.github/workflows/ deploy no Pages + atualização de dados
+```
