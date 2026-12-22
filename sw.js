@@ -1,5 +1,5 @@
 /* Service worker: app shell em cache; dados com stale-while-revalidate. */
-var CACHE = 'lab-backtest-v1';
+var CACHE = 'lab-backtest-v2';
 var SHELL = [
   '.', 'index.html', 'css/style.css', 'manifest.json',
   'js/indicators.js', 'js/strategies.js', 'js/engine.js',
@@ -20,7 +20,7 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
-  if (url.pathname.indexOf('/data/') !== -1) {
+  if (url.origin === self.location.origin) {
     e.respondWith(caches.open(CACHE).then(function (cache) {
       return cache.match(e.request).then(function (cached) {
         var network = fetch(e.request).then(function (resp) {
@@ -32,7 +32,4 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
-  e.respondWith(caches.match(e.request).then(function (cached) {
-    return cached || fetch(e.request);
-  }));
 });

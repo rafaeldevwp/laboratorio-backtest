@@ -98,7 +98,9 @@
       } else {
         if (stop == null) { i++; continue; }
         risk = Math.abs(entry - stop);
-        if (risk <= 0 || (sig.side === 1 && stop >= entry) ||
+        // Stop colado na entrada (gap até o stop) não é executável: o custo
+        // viraria dezenas de R. Exige risco mínimo de 0,1% do preço.
+        if (risk < entry * 0.001 || (sig.side === 1 && stop >= entry) ||
             (sig.side === -1 && stop <= entry)) { i++; continue; }
       }
       var target = sig.targetPrice != null ? sig.targetPrice
@@ -113,7 +115,10 @@
         // stop antes do alvo no mesmo candle (conservador)
         if (stop != null &&
             ((sig.side === 1 && b.l <= stop) || (sig.side === -1 && b.h >= stop))) {
-          exitIdx = j; exitPrice = stop; reason = 'stop'; break;
+          // Gap atravessando o stop sai na abertura, não no preço do stop.
+          exitIdx = j;
+          exitPrice = sig.side === 1 ? Math.min(stop, b.o) : Math.max(stop, b.o);
+          reason = 'stop'; break;
         }
         if (target != null &&
             ((sig.side === 1 && b.h >= target) || (sig.side === -1 && b.l <= target))) {

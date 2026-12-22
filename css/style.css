@@ -104,3 +104,43 @@ footer { padding: 0 1.25rem 1.5rem; color: var(--muted); font-size: 0.82rem; }
   main { grid-template-columns: 1fr; }
   .strategy-list { max-height: 260px; }
 }
+
+/* --- clareza / passo a passo --- */
+.howto { padding: 0.25rem 1.25rem 0; }
+.howto ol {
+  display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; list-style: none;
+  margin: 0; padding: 0.7rem 1rem; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px;
+  color: var(--muted); font-size: 0.86rem;
+}
+.howto strong { color: var(--accent); }
+.mode-tabs { flex-wrap: wrap; }
+.mode-tabs button small { display: block; font-weight: 400; font-size: 0.72rem; opacity: 0.85; }
+.asset-tabs { display: flex; gap: 0.4rem; margin: 0.4rem 0 0.2rem; }
+.asset-tabs button { flex: 1; padding: 0.45rem 0.5rem; color: var(--muted); }
+.asset-tabs button.active { background: var(--accent); color: #06283d; border-color: var(--accent); }
+.info-box, .warn-box, .verdict {
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 0.7rem 0.85rem; margin: 0.6rem 0; font-size: 0.88rem; line-height: 1.5;
+  background: var(--panel2);
+}
+.warn-box { border-color: #6b5510; background: #2a2208; color: #fde68a; }
+.verdict { font-size: 0.95rem; }
+.verdict:empty { display: none; }
+.verdict.good { border-color: #065f46; }
+.verdict.bad { border-color: #7f1d1d; }
+.verdict.mixed { border-color: #6b5510; }
+.metric .hint { font-size: 0.72rem; color: var(--muted); line-height: 1.35; margin-top: 0.25rem; }
+td small { color: var(--muted); display: block; font-size: 0.7rem; }
+tr.group-row td {
+  background: var(--panel2); color: var(--muted); font-weight: 700;
+  text-align: left; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.72rem;
+}
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .howto ol { flex-direction: column; gap: 0.25rem; }
+  .mode-tabs button { flex: 1; }
+  header, .mode-tabs, main, footer, .howto { padding-left: 0.75rem; padding-right: 0.75rem; }
+}

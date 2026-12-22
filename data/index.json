@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T12:22:00.039310+00:00",
+  "generatedAt": "2026-12-22T12:54:51.475873+00:00",
   "source": "Yahoo Finance (atraso; historico intradiario limitado)",
   "tickers": [
     "ASAI3",
@@ -21,6 +21,64 @@
     "SBSP3",
     "RADL3",
     "SUZB3",
-    "EMBJ3"
-  ]
+    "EMBJ3",
+    "AAPL34",
+    "MSFT34",
+    "AMZO34",
+    "GOGL34",
+    "M1TA34",
+    "NVDC34",
+    "TSLA34",
+    "NFLX34",
+    "DISB34",
+    "JPMC34"
+  ],
+  "groups": {
+    "acoes": [
+      "ASAI3",
+      "VALE3",
+      "VBBR3",
+      "BEEF3",
+      "RAIL3",
+      "PETR4",
+      "ITUB4",
+      "BBAS3",
+      "WEGE3",
+      "ABEV3",
+      "LREN3",
+      "RENT3",
+      "B3SA3",
+      "CYRE3",
+      "TIMS3",
+      "GGBR4",
+      "SBSP3",
+      "RADL3",
+      "SUZB3",
+      "EMBJ3"
+    ],
+    "bdrs": [
+      "AAPL34",
+      "MSFT34",
+      "AMZO34",
+      "GOGL34",
+      "M1TA34",
+      "NVDC34",
+      "TSLA34",
+      "NFLX34",
+      "DISB34",
+      "JPMC34"
+    ]
+  },
+  "names": {
+    "AAPL34": "Apple",
+    "MSFT34": "Microsoft",
+    "AMZO34": "Amazon",
+    "GOGL34": "Alphabet (Google)",
+    "M1TA34": "Meta",
+    "NVDC34": "Nvidia",
+    "TSLA34": "Tesla",
+    "NFLX34": "Netflix",
+    "DISB34": "Disney",
+    "JPMC34": "JPMorgan"
+  }
 }

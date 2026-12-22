@@ -33,7 +33,7 @@
       id: 'padroes60', name: 'Padrões de preço por papel (60min)',
       author: 'Laboratório (vencedora dos testes)', status: 'aprovada',
       mode: 'swing', timeframes: ['60m'],
-      description: 'Rejeição compradora perto da EMA21, continuação à tarde e breakdown vendedor, em tendência alinhada (EMA8/21/80). Stop 1 ATR, alvo 2R, saída em até 8 candles.',
+      description: 'Rejeição compradora perto da EMA21, continuação à tarde e breakdown vendedor, em tendência alinhada (EMA8/21/80). Stop 1 ATR, alvo 2R, saída em até 8 candles. Atenção ao gap: neste motor, stop atravessado por gap de abertura sai na abertura (perda pode passar muito de 1R); na ASAI3 um único gap de out/2026 custou −35R e apaga o ganho histórico.',
       params: [
         bool('rejeicao', 'Rejeição compradora', true),
         bool('continuacao', 'Continuação à tarde', true),
@@ -416,8 +416,14 @@
       id: config.id, name: config.name, author: 'Personalizada (montador)',
       status: 'personalizada', mode: config.mode || 'ambos',
       timeframes: ['15m', '60m', '1d', '1wk'],
-      description: 'Montada por blocos: ' + config.contexto + ' + ' +
-        config.localizacao + ' + ' + config.gatilho + ' + ' + config.confirmacao + '.',
+      description: 'Montada por você: ' + [
+        BUILDER_OPTIONS.contexto, BUILDER_OPTIONS.localizacao,
+        BUILDER_OPTIONS.gatilho, BUILDER_OPTIONS.confirmacao
+      ].map(function (opts, i) {
+        var v = [config.contexto, config.localizacao, config.gatilho, config.confirmacao][i];
+        var found = opts.find(function (o) { return o.value === v; });
+        return found ? found.label : v;
+      }).join(' · ') + '.',
       params: [],
       config: config,
       signal: function (ctx, i) {

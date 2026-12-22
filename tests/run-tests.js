@@ -87,6 +87,17 @@ test('motor: zeragem encerra no fim do dia', () => {
   assert.strictEqual(trades[0].exitIdx, 2);
 });
 
+test('motor: stop colado na entrada é descartado (custo não explode)', () => {
+  const bars = [];
+  for (let i = 0; i < 80; i++) {
+    bars.push({ t: 1700000000 + i * 3600, o: 100, h: 101, l: 99, c: 100, v: 1000 });
+  }
+  const strat = { signal: (ctx, i) => i === 40
+    ? { side: 1, stop: 99.999, targetR: 2, maxBars: 5 } : null };
+  const r = Eng.runBacktest(bars, strat, { costPct: 0.2 });
+  assert.strictEqual(r.trades.length, 0);
+});
+
 test('splitMetrics: treino/teste e 4 blocos somam as operações', () => {
   const trades = Array.from({ length: 20 }, (_, i) => ({
     entryTime: T0 + i * DAY, netR: i % 2 ? 1 : -0.5, grossR: 0, costR: 0.01,
@@ -149,6 +160,11 @@ if (fs.existsSync(dataPath)) {
     });
     const tickers = Object.keys(data.tickers);
     assert.ok(tickers.length >= 15, 'poucos papéis no snapshot');
+    assert.ok(index.groups && index.groups.bdrs.length >= 8, 'BDRs ausentes do index');
+    index.groups.bdrs.forEach(t => {
+      assert.ok(data.tickers[t] && data.tickers[t]['60m'].length > 500,
+        'BDR sem dados 60m: ' + t);
+    });
     const toBars = arr => arr.map(a => ({ t: a[0], o: a[1], h: a[2], l: a[3], c: a[4], v: a[5] }));
     Str.STRATEGIES.forEach(s => {
       const tf = s.timeframes[0];
@@ -163,6 +179,14 @@ if (fs.existsSync(dataPath)) {
       trades.forEach(t => assert.ok(isFinite(t.netR) && t.entryIdx > t.signalIdx));
       console.log('   ', s.id, tf, metrics.ops, 'ops', metrics.netR.toFixed(2) + 'R');
     });
+    // Sanidade em BDR: vencedora em NVDC34 com custo maior (0,20%).
+    const padroes = Str.STRATEGIES.find(x => x.id === 'padroes60');
+    const bdr = Eng.runBacktest(toBars(data.tickers.NVDC34['60m']), padroes, {
+      params: Str.defaultParams(padroes), costPct: 0.20, zeragem: false
+    });
+    assert.ok(isFinite(bdr.metrics.netR), 'NVDC34 netR não finito');
+    console.log('    NVDC34 (BDR) padroes60', bdr.metrics.ops, 'ops',
+      bdr.metrics.netR.toFixed(2) + 'R');
   });
 } else {
   console.log('aviso: data/index.json ausente, teste de snapshot pulado');

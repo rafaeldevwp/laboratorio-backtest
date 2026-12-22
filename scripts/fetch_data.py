@@ -14,12 +14,26 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-TICKERS = [
+ACOES = [
     "ASAI3", "VALE3", "VBBR3", "BEEF3", "RAIL3",
     "PETR4", "ITUB4", "BBAS3", "WEGE3", "ABEV3",
     "LREN3", "RENT3", "B3SA3", "CYRE3", "TIMS3",
     "GGBR4", "SBSP3", "RADL3", "SUZB3", "EMBJ3",
 ]
+# BDRs: recibos de empresas estrangeiras negociados na B3 em reais.
+# O preco embute a variacao da acao la fora E do dolar; spread/liquidez
+# costumam ser piores que os de acoes liquidas.
+BDRS = [
+    "AAPL34", "MSFT34", "AMZO34", "GOGL34", "M1TA34",
+    "NVDC34", "TSLA34", "NFLX34", "DISB34", "JPMC34",
+]
+NOMES = {
+    "AAPL34": "Apple", "MSFT34": "Microsoft", "AMZO34": "Amazon",
+    "GOGL34": "Alphabet (Google)", "M1TA34": "Meta", "NVDC34": "Nvidia",
+    "TSLA34": "Tesla", "NFLX34": "Netflix", "DISB34": "Disney",
+    "JPMC34": "JPMorgan",
+}
+TICKERS = ACOES + BDRS
 SERIES = {  # timeframe -> (range, interval)
     "15m": ("60d", "15m"),
     "60m": ("2y", "60m"),
@@ -80,7 +94,8 @@ def main():
                                   separators=(",", ":")), encoding="utf-8")
         total += out.stat().st_size
     index = {"generatedAt": data["generatedAt"], "source": data["source"],
-             "tickers": list(data["tickers"])}
+             "tickers": list(data["tickers"]),
+             "groups": {"acoes": ACOES, "bdrs": BDRS}, "names": NOMES}
     (OUT_DIR / "index.json").write_text(
         json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     legacy = OUT_DIR / "data.json"

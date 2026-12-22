@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laboratório de Backtest — B3</title>
-<meta name="description" content="Pool de estratégias, backtest sem lookahead, matriz papel × estratégia e montador por blocos.">
+<meta name="description" content="Teste estratégias de ações e BDRs da B3 no passado, com custo, antes de arriscar dinheiro de verdade.">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg">
@@ -15,7 +15,8 @@
 <header>
   <div>
     <h1>🧪 Laboratório de Backtest</h1>
-    <p class="sub">Pool de estratégias B3 · sem lookahead · custo em R · treino/teste e 4 blocos</p>
+    <p class="sub">Teste uma estratégia no passado, com custos, antes de pensar em
+      dinheiro de verdade. Resultado bom aqui <strong>não</strong> garante lucro futuro.</p>
   </div>
   <div class="head-actions">
     <span id="dataInfo" class="badge">carregando dados…</span>
@@ -23,113 +24,172 @@
   </div>
 </header>
 
-<nav class="mode-tabs" aria-label="Modo de operação">
-  <button data-mode="swing" class="active">Swing Trade</button>
-  <button data-mode="day">Day Trade</button>
-  <button data-mode="todos">Todos</button>
+<section class="howto" aria-label="Como usar">
+  <ol>
+    <li><strong>1.</strong> Escolha o tipo de operação e a estratégia</li>
+    <li><strong>2.</strong> Escolha o papel (ação ou BDR) e o tempo gráfico</li>
+    <li><strong>3.</strong> Rode o teste e leia o veredito</li>
+    <li><strong>4.</strong> Compare na matriz e desconfie de resultado bom demais</li>
+  </ol>
+</section>
+
+<nav class="mode-tabs" aria-label="Tipo de operação">
+  <button data-mode="swing" class="active">Swing Trade <small>posição atravessa dias · 60min/diário</small></button>
+  <button data-mode="day">Day Trade <small>abre e fecha no mesmo dia · 15min</small></button>
+  <button data-mode="todos">Todas <small>mostra o pool inteiro</small></button>
 </nav>
 
 <main>
   <aside class="panel controls">
-    <h2>Estratégia</h2>
+    <h2>1 · Estratégia</h2>
+    <p class="desc">O selo ao lado de cada uma resume o que os nossos testes mostraram:
+      <span class="status-tag st-aprovada">aprovada</span> melhor evidência até aqui ·
+      <span class="status-tag st-promissora">promissora</span> positiva, mas concentrada ·
+      <span class="status-tag st-experimental">experimental</span> ainda sem prova ·
+      <span class="status-tag st-reprovada">reprovada</span> perdeu nos testes, fica só para comparar.</p>
     <div id="strategyList" class="strategy-list"></div>
-    <p id="strategyDesc" class="desc"></p>
+    <div id="strategyInfo" class="info-box"></div>
     <div class="row">
-      <button id="cloneBtn" class="ghost">Clonar no montador</button>
+      <button id="cloneBtn" class="ghost">Copiar p/ o montador</button>
       <button id="profitBtn" class="ghost">Exportar p/ Profit</button>
     </div>
+    <p class="desc">Exportar gera o código da estratégia para colar no Profit
+      (não compilado: testar em simulação antes de qualquer uso).</p>
 
-    <h2>Teste</h2>
+    <h2>2 · Papel e período</h2>
+    <div class="asset-tabs" role="group" aria-label="Tipo de papel">
+      <button data-asset="todos" class="active">Todos</button>
+      <button data-asset="acoes">Ações</button>
+      <button data-asset="bdrs">BDRs</button>
+    </div>
     <label>Papel
       <select id="ticker"></select>
     </label>
-    <label>Tempo gráfico
+    <div id="bdrWarn" class="warn-box" hidden>
+      <strong>Isto é uma BDR</strong> — recibo de empresa estrangeira negociado na B3
+      em reais. O preço mistura a ação lá fora <em>e</em> o dólar, e o spread
+      (diferença entre compra e venda) costuma ser maior. Por isso o custo
+      sugerido aqui é <strong>0,20%</strong> em vez de 0,10%.
+    </div>
+    <label>Tempo gráfico (tamanho de cada candle)
       <select id="timeframe">
-        <option value="15m">15 minutos (day)</option>
-        <option value="60m" selected>60 minutos</option>
-        <option value="1d">Diário</option>
-        <option value="1wk">Semanal (derivado do diário)</option>
+        <option value="15m">15 minutos — day trade (histórico curto, ~60 dias)</option>
+        <option value="60m" selected>60 minutos — swing curto (~2 anos)</option>
+        <option value="1d">Diário — swing (~5 anos)</option>
+        <option value="1wk">Semanal — position (derivado do diário)</option>
       </select>
     </label>
+    <p id="tfWarn" class="desc"></p>
     <div class="row">
-      <label>Início <input type="date" id="dateFrom"></label>
-      <label>Fim <input type="date" id="dateTo"></label>
+      <label>Testar de <input type="date" id="dateFrom"></label>
+      <label>até <input type="date" id="dateTo"></label>
     </div>
     <div class="row">
-      <label>Custo ida+volta (%)
+      <label>Custo de compra+venda (%)
         <input type="number" id="costPct" value="0.10" step="0.01" min="0">
       </label>
-      <label>Risco por trade (R$, opcional)
+      <label>Se arriscar por operação (R$)
         <input type="number" id="riskBrl" value="100" step="10" min="0">
       </label>
     </div>
+    <p class="desc">Custo = corretagem, taxas e spread somados, ida e volta.
+      “R” é a unidade de risco: 1R = o valor que você aceita perder numa
+      operação se bater o stop. Arriscando R$ 100, um resultado de +10R
+      equivale a +R$ 1.000 no período testado — no passado, não é promessa.</p>
     <label class="check">
-      <input type="checkbox" id="zeragem"> Zerar no fim do dia (day trade)
+      <input type="checkbox" id="zeragem"> Fechar tudo no fim do dia (zeragem, day trade)
     </label>
 
-    <h3>Parâmetros da estratégia</h3>
+    <h3>3 · Ajustes da estratégia (opcional)</h3>
+    <p class="desc">Mexer aqui cria uma hipótese nova. Se você ajustar até o
+      passado ficar bonito, o resultado deixa de valer: confira sempre o
+      bloco “Teste cronológico” no resultado.</p>
     <div id="params"></div>
 
-    <button id="runBtn" class="primary">▶ Rodar backtest</button>
-    <button id="matrixBtn" class="secondary">Matriz papel × estratégia</button>
-    <p id="status" class="status" role="status"></p>
+    <button id="runBtn" class="primary">▶ Rodar teste no passado</button>
+    <button id="matrixBtn" class="secondary">Comparar tudo na matriz</button>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
 
     <h2>Dados</h2>
-    <p class="desc">Snapshot de papéis líquidos incluído no app, atualizado pela
-      GitHub Action. Ou importe um CSV próprio (data,abertura,máxima,mínima,fechamento,volume).</p>
+    <p class="desc" id="dataDesc">Snapshot de ações e BDRs líquidas incluído no app
+      (fonte com atraso; 15min só volta ~60 dias). A atualização automática ainda
+      não está ativa: os dados são da data mostrada no topo. Ou importe um CSV
+      próprio (data,abertura,máxima,mínima,fechamento,volume).</p>
     <label class="file-btn">Importar CSV
       <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
     </label>
 
     <h2>Montador de estratégias</h2>
+    <p class="desc">Monte a sua combinando blocos: o contexto filtra <em>quando</em>
+      operar, a localização diz <em>onde</em> o preço está, o gatilho é o sinal de
+      entrada e a confirmação exige uma prova extra. Stop, alvo e tempo máximo
+      são a gestão. Salva neste aparelho; depois ela aparece na lista de estratégias.</p>
     <label>Nome <input type="text" id="bName" placeholder="Minha estratégia"></label>
-    <label>Contexto <select id="bContexto"></select></label>
-    <label>Localização <select id="bLocalizacao"></select></label>
-    <label>Gatilho <select id="bGatilho"></select></label>
-    <label>Confirmação <select id="bConfirmacao"></select></label>
+    <label>Contexto (quando operar) <select id="bContexto"></select></label>
+    <label>Localização (onde o preço está) <select id="bLocalizacao"></select></label>
+    <label>Gatilho (sinal de entrada) <select id="bGatilho"></select></label>
+    <label>Confirmação (prova extra) <select id="bConfirmacao"></select></label>
     <div class="row">
       <label>Stop (× ATR) <input type="number" id="bStopAtr" value="1" step="0.1" min="0.1"></label>
-      <label>Alvo (R) <input type="number" id="bTargetR" value="2" step="0.1" min="0"></label>
-      <label>Tempo máx. <input type="number" id="bMaxBars" value="20" step="1" min="1"></label>
+      <label>Alvo (em R) <input type="number" id="bTargetR" value="2" step="0.1" min="0"></label>
+      <label>Tempo máx. (candles) <input type="number" id="bMaxBars" value="20" step="1" min="1"></label>
     </div>
-    <button id="saveCustomBtn" class="secondary">Salvar estratégia personalizada</button>
+    <p class="desc">ATR mede o tamanho típico do candle: stop de 1×ATR fica a
+      “um candle típico” da entrada. Alvo de 2R busca ganhar o dobro do risco.</p>
+    <button id="saveCustomBtn" class="secondary">Salvar e testar minha estratégia</button>
     <div id="customList"></div>
   </aside>
 
   <section class="panel results">
     <h2 id="resultTitle">Resultado</h2>
+    <div id="verdict" class="verdict"></div>
     <div id="metrics" class="metrics">
-      <p class="desc">Escolha estratégia, papel e tempo gráfico e rode o backtest.
-        Entrada sempre na abertura seguinte ao sinal; stop antes do alvo no mesmo candle.</p>
+      <p class="desc">Escolha estratégia e papel à esquerda e rode o teste.
+        A entrada é sempre na abertura do candle seguinte ao sinal
+        (sem “olhar o futuro”); se stop e alvo tocarem no mesmo candle,
+        conta o stop.</p>
     </div>
 
-    <h3>Validação cronológica</h3>
+    <h3>Funcionou em todo o período ou só num trecho?</h3>
+    <p class="desc">O período é dividido em <strong>treino</strong> (primeiros 60%) e
+      <strong>teste cronológico</strong> (últimos 40%, que a estratégia não “viu” ao ser
+      escolhida) e em 4 blocos iguais. O que importa: o teste e os blocos também
+      são positivos? Se só o treino ganha, desconfie — pode ser sorte ou ajuste
+      excessivo ao passado (viés de seleção).</p>
     <div id="splitTable" class="table-wrap"></div>
 
     <h3>Curva de capital (R acumulado)</h3>
-    <canvas id="equityChart" height="180"></canvas>
+    <p class="desc">Sobe quando ganha, desce quando perde. Queda longa e funda no
+      meio do caminho é o que faz a maioria desistir antes do fim.</p>
+    <canvas id="equityChart" height="180" aria-label="Gráfico da curva de capital"></canvas>
 
     <h3>Preço e operações</h3>
-    <canvas id="priceChart" height="220"></canvas>
+    <canvas id="priceChart" height="220" aria-label="Gráfico de preço com entradas e saídas"></canvas>
     <p class="desc">● entrada &nbsp; ● saída &nbsp;·&nbsp; linha = fechamento no período testado</p>
 
     <div class="row spread">
-      <h3>Operações</h3>
+      <h3>Operações uma a uma</h3>
       <button id="tradesCsvBtn" class="ghost" disabled>Exportar trades CSV</button>
     </div>
     <div id="tradesTable" class="table-wrap"></div>
 
-    <h3>Matriz papel × estratégia (R líquido)</h3>
-    <p class="desc">No tempo gráfico selecionado, com o custo configurado.
-      “—” = estratégia não indicada para esse tempo gráfico. Clique numa célula para abrir o teste.</p>
-    <div id="matrix" class="table-wrap"></div>
+    <h3>Matriz: todas as estratégias × todos os papéis</h3>
+    <p class="desc" id="matrixDesc">Cada célula é o R líquido daquela combinação no
+      tempo gráfico e período escolhidos, já com custo (BDRs com no mínimo 0,20%).
+      “—” = estratégia não indicada para esse tempo gráfico. Clique numa célula
+      para abrir o teste completo. Célula verde isolada no meio de vermelhas
+      costuma ser sorte: procure linhas/colunas consistentemente positivas.</p>
+    <div id="matrix" class="table-wrap">
+      <p class="desc" style="padding:0.7rem">Clique em “Comparar tudo na matriz” para calcular.</p>
+    </div>
   </section>
 </main>
 
 <footer>
   <p>Backtest não é prova de vantagem: viés de seleção, custos reais, slippage e
-     liquidez mudam o resultado. Validação de verdade é paper daqui para frente,
-     sem mudar as regras. Dados com atraso; histórico intradiário limitado.</p>
+     liquidez mudam o resultado. Validação de verdade é paper (simulação) daqui
+     para frente, sem mudar as regras. Dados com atraso; histórico intradiário
+     limitado. BDR embute variação do dólar.</p>
 </footer>
 
 <script src="js/indicators.js"></script>

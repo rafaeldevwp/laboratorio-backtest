@@ -2,7 +2,7 @@
 
 PWA estática (sem servidor, sem build) com pool de estratégias, motor de
 backtest sem lookahead, divisão **Day Trade × Swing Trade**, matriz
-papel × estratégia, montador de estratégias por blocos e exportação de
+papel × estratégia (ações e BDRs), montador de estratégias por blocos e exportação de
 código para o Profit. Pronta para hospedar no **GitHub Pages**.
 
 ## Como abrir localmente
@@ -20,11 +20,12 @@ python3 -m http.server 8000
 
 1. Crie um repositório novo (ex.: `laboratorio-backtest`).
 2. Envie **o conteúdo desta pasta** para a raiz do repositório, na branch `main`.
-3. No repositório: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-4. O workflow `.github/workflows/deploy-pages.yml` publica a cada push na `main`.
-5. O workflow `.github/workflows/update-data.yml` atualiza `data/ (um arquivo por papel + index.json)`
-   em dias úteis após o fechamento (e pode ser disparado manualmente em
-   **Actions → Atualizar dados → Run workflow**).
+3. No repositório: **Settings → Pages → Source: Deploy from a branch → `main` / (root)**.
+   (Site no ar: https://rafaeldevwp.github.io/laboratorio-backtest/)
+4. Os workflows em `.github/workflows/` (deploy via Actions e atualização
+   diária de dados) existem no projeto local, mas **ainda não foram enviados**:
+   a integração do GitHub recusa arquivos de workflow. Até lá, dados são
+   atualizados manualmente com `scripts/fetch_data.py` + push.
 
 > Se preferir colocar o projeto numa subpasta de um repositório existente,
 > ajuste `path: .` no `deploy-pages.yml` para a subpasta e os caminhos dos
@@ -63,10 +64,15 @@ python3 -m http.server 8000
 
 ## Dados
 
-- `data/ (um arquivo por papel + index.json)`: snapshot de 20 papéis líquidos da B3 gerado por
+- `data/` (um arquivo por papel + `index.json` com grupos): snapshot de
+  **20 ações + 10 BDRs** líquidas (AAPL34, MSFT34, AMZO34, GOGL34, M1TA34,
+  NVDC34, TSLA34, NFLX34, DISB34, JPMC34) gerado por
   `scripts/fetch_data.py` (Yahoo Finance, com atraso): 15min (~60 dias),
   60min (~2 anos) e diário (~5 anos); semanal é derivado do diário.
   Preços ajustados por proventos/desdobramento quando a fonte fornece.
+- **BDRs** são recibos de empresas estrangeiras em reais: o preço embute a
+  ação lá fora **e o dólar**, e o spread costuma ser maior. Na interface elas
+  ficam separadas das ações, com custo sugerido de 0,20% (matriz usa esse piso).
 - Atualizar manualmente: `python3 scripts/fetch_data.py` (sem dependências).
 - **Importação de CSV** na interface:
   `data,abertura,máxima,mínima,fechamento,volume` (aceita `;` e decimal
@@ -88,6 +94,9 @@ do pool inteiro sobre o snapshot real.
   ~60 dias): day trade é testável, mas com amostra curta.
 - Sem parcial de realização no motor (ex.: IFR2 Stormer vende metade a +2%
   na fonte; aqui o alvo é único) e sem slippage além do custo configurado.
+- Stop atravessado por **gap de abertura** sai na abertura, não no preço do
+  stop (perda pode passar muito de 1R); sinais com stop a menos de 0,1% da
+  entrada são descartados por não serem executáveis com custo.
 - Variantes IFR2 Lorenz/Super Setup não têm stop na fonte: o R usa 1 ATR
   como risco de referência — observe a pior perda e o drawdown.
 - Algumas regras de autor são operacionalizações declaradas do laboratório

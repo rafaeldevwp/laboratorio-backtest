@@ -5,9 +5,25 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var state = {
-    data: null, mode: 'swing', strategyId: 'padroes60',
+    data: null, mode: 'swing', strategyId: 'padroes60', assetFilter: 'todos',
     barsCache: {}, ctxCache: {}, custom: [], last: null, deferredInstall: null
   };
+  var STATUS_HELP = {
+    aprovada: 'melhor evidência nos nossos testes até aqui (ainda assim, validar em paper)',
+    promissora: 'positiva nos testes, mas concentrada em poucos papéis',
+    experimental: 'regra codificável da pesquisa, ainda sem prova nos nossos testes',
+    reprovada: 'perdeu nos nossos testes; mantida só como comparação',
+    personalizada: 'criada por você no montador; sem nenhuma validação prévia'
+  };
+  function isBdr(ticker) {
+    return !!(state.data && state.data.groups &&
+      state.data.groups.bdrs.indexOf(ticker) >= 0);
+  }
+  function tickerLabel(t) {
+    var nome = state.data && state.data.names && state.data.names[t];
+    return nome ? t + ' — ' + nome : t;
+  }
+  function suggestedCost(ticker) { return isBdr(ticker) ? 0.20 : 0.10; }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -76,7 +92,20 @@
         el.addEventListener('click', function () { selectStrategy(el.dataset.id); });
       });
     var cur = currentStrategy();
-    $('strategyDesc').textContent = cur.description;
+    $('strategyInfo').innerHTML = '<strong>' + esc(cur.name) + '</strong> · ' +
+      esc(cur.author) + '<br>' + esc(cur.description) +
+      '<br><span class="desc">Selo “' + esc(cur.status) + '”: ' +
+      esc(STATUS_HELP[cur.status] || '') + '. Tempo gráfico indicado: ' +
+      esc(cur.timeframes.join(', ')) + '.</span>';
+    updateTfWarn();
+  }
+
+  function updateTfWarn() {
+    var s = currentStrategy(), tf = $('timeframe').value;
+    $('tfWarn').textContent = s.timeframes.indexOf(tf) < 0
+      ? '⚠ ' + tf + ' não é o tempo gráfico indicado para “' + s.name +
+        '” (' + s.timeframes.join(', ') + '). Dá para rodar, mas trate como exploração.'
+      : '';
   }
 
   function selectStrategy(id) {
@@ -122,7 +151,7 @@
       if (!spec) return;
       if (spec.type === 'bool') out[key] = el.checked;
       else if (spec.type === 'select') out[key] = el.value;
-      else out[key] = parseFloat(el.value);
+      else { var v = parseFloat(el.value); out[key] = isNaN(v) ? spec.def : v; }
     });
     return out;
   }
@@ -146,7 +175,7 @@
     return { fromIdx: fromIdx, toIdx: toIdx };
   }
 
-  function runOne(ticker, tf, strategy, params) {
+  function runOne(ticker, tf, strategy, params, costOverride) {
     var bars = getBars(ticker, tf);
     if (!bars || bars.length < 60) return null;
     var idx = periodIndexes(bars);
@@ -154,7 +183,7 @@
       bars: bars, idx: idx,
       result: E.runBacktest(bars, strategy, {
         params: params,
-        costPct: parseFloat($('costPct').value) || 0,
+        costPct: costOverride != null ? costOverride : (parseFloat($('costPct').value) || 0),
         zeragem: $('zeragem').checked,
         fromIdx: idx.fromIdx, toIdx: idx.toIdx,
         context: getContext(ticker, tf, bars)
@@ -162,9 +191,47 @@
     };
   }
 
-  function metricCard(k, v, cls) {
+  function metricCard(k, v, cls, hint) {
     return '<div class="metric"><div class="k">' + k + '</div>' +
-      '<div class="v ' + (cls || '') + '">' + v + '</div></div>';
+      '<div class="v ' + (cls || '') + '">' + v + '</div>' +
+      (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
+  }
+
+  function renderVerdict(m, split, ticker) {
+    var blocksPos = split.blocks.filter(function (b) { return b.netR > 0; }).length;
+    var parts = [], cls = 'mixed';
+    if (!m.ops) {
+      $('verdict').className = 'verdict mixed';
+      $('verdict').innerHTML = '<strong>Veredito: sem operações.</strong> ' +
+        'A regra nunca disparou neste papel/período — não dá para concluir nada. ' +
+        'Tente outro papel, tempo gráfico ou período maior.';
+      return;
+    }
+    if (m.ops < 20) parts.push('amostra pequena (' + m.ops +
+      ' operações): o resultado pode ser sorte');
+    if (m.netR > 0 && split.test.netR > 0 && m.costDoubleR > 0 && blocksPos >= 3) {
+      cls = 'good';
+      parts.unshift('passou nos testes básicos do passado');
+    } else if (m.netR <= 0) {
+      cls = 'bad';
+      parts.unshift('perdeu dinheiro no passado, já com custo');
+    } else {
+      parts.unshift('resultado misto no passado — leia os alertas abaixo');
+    }
+    if (split.test.netR <= 0 && m.netR > 0) parts.push(
+      'o trecho final (teste cronológico) foi ' + fmtR(split.test.netR) +
+      ': o ganho ficou concentrado no começo do período');
+    if (m.costDoubleR <= 0 && m.netR > 0) parts.push(
+      'com o custo dobrado vira ' + fmtR(m.costDoubleR) +
+      ': margem fina demais para spread/slippage reais');
+    if (blocksPos <= 2) parts.push('só ' + blocksPos +
+      ' de 4 blocos do período foram positivos');
+    if (m.worstR < -3) parts.push('a pior operação foi ' + fmtR(m.worstR) +
+      ' (gap atravessando o stop): risco real maior que o planejado');
+    if (isBdr(ticker)) parts.push('é BDR: parte do resultado é o dólar, não a estratégia');
+    $('verdict').className = 'verdict ' + cls;
+    $('verdict').innerHTML = '<strong>Veredito: ' + esc(parts.join('; ')) + '.</strong> ' +
+      'Isto é passado, não promessa: a prova é simular daqui para frente (paper) sem mudar as regras.';
   }
 
   function drawLine(canvas, points, color, zeroLine) {
@@ -203,15 +270,21 @@
     $('resultTitle').textContent = strategy.name + ' — ' + ticker + ' ' + tf +
       ($('zeragem').checked ? ' · com zeragem' : ' · sem zeragem');
     $('metrics').innerHTML =
-      metricCard('R líquido', fmtR(m.netR), m.netR >= 0 ? 'pos' : 'neg') +
-      metricCard('Operações', m.ops) +
-      metricCard('Acerto', (m.winRate * 100).toFixed(0) + '%') +
-      metricCard('R/operação', fmtR(m.avgR), m.avgR >= 0 ? 'pos' : 'neg') +
-      metricCard('Drawdown', fmtR(m.maxDrawdownR), 'neg') +
-      metricCard('Pior trade', fmtR(m.worstR), 'neg') +
-      metricCard('Custo dobrado', fmtR(m.costDoubleR), m.costDoubleR >= 0 ? 'pos' : 'neg') +
-      (riskBrl ? metricCard('Resultado (R$)', 'R$ ' + (m.netR * riskBrl).toFixed(2),
-        m.netR >= 0 ? 'pos' : 'neg') : '');
+      metricCard('Resultado total', fmtR(m.netR), m.netR >= 0 ? 'pos' : 'neg',
+        'soma de todas as operações, já com custo') +
+      metricCard('Operações', m.ops, '', m.ops < 20 ? 'poucas: conclusão fraca' : 'quantidade razoável') +
+      metricCard('Acerto', (m.winRate * 100).toFixed(0) + '%', '',
+        'sozinho não diz nada: importa quanto ganha quando acerta') +
+      metricCard('Por operação', fmtR(m.avgR), m.avgR >= 0 ? 'pos' : 'neg',
+        'média de cada operação') +
+      metricCard('Pior sequência (drawdown)', fmtR(m.maxDrawdownR), 'neg',
+        'maior queda acumulada no caminho') +
+      metricCard('Pior operação', fmtR(m.worstR), 'neg', 'maior perda individual') +
+      metricCard('Se o custo dobrar', fmtR(m.costDoubleR), m.costDoubleR >= 0 ? 'pos' : 'neg',
+        'teste de margem: continua positivo?') +
+      (riskBrl ? metricCard('Em reais (simulação)', 'R$ ' + (m.netR * riskBrl).toFixed(2),
+        m.netR >= 0 ? 'pos' : 'neg',
+        'arriscando R$ ' + riskBrl.toFixed(0) + ' por operação, no passado') : '');
 
     var bars = run.bars;
     var split = E.splitMetrics(trades, bars[run.idx.fromIdx].t, bars[run.idx.toIdx].t);
@@ -221,11 +294,17 @@
         (mm.netR >= 0 ? 'pos' : 'neg') + '">' + fmtR(mm.netR) + '</td><td>' +
         fmtR(mm.maxDrawdownR) + '</td></tr>';
     }
-    $('splitTable').innerHTML = '<table><thead><tr><th>Trecho</th><th>Ops</th>' +
-      '<th>Acerto</th><th>R líquido</th><th>Drawdown</th></tr></thead><tbody>' +
-      row('Treino (60%)', split.train) + row('Teste cronológico (40%)', split.test) +
-      split.blocks.map(function (b, i) { return row('Bloco ' + (i + 1), b); }).join('') +
+    var t0 = bars[run.idx.fromIdx].t, t1 = bars[run.idx.toIdx].t;
+    var at = function (f) { return fmtDate(t0 + (t1 - t0) * f); };
+    $('splitTable').innerHTML = '<table><thead><tr><th>Trecho do período</th><th>Operações</th>' +
+      '<th>Acerto</th><th>Resultado</th><th>Pior sequência</th></tr></thead><tbody>' +
+      row('Treino — primeiros 60% (' + at(0) + ' a ' + at(0.6) + ')', split.train) +
+      row('Teste cronológico — últimos 40% (' + at(0.6) + ' a ' + at(1) + ')', split.test) +
+      split.blocks.map(function (b, i) {
+        return row('Bloco ' + (i + 1) + ' de 4 (' + at(i / 4) + ' a ' + at((i + 1) / 4) + ')', b);
+      }).join('') +
       '</tbody></table>';
+    renderVerdict(m, split, ticker);
 
     var equity = [0], acc = 0;
     trades.forEach(function (t) { acc += t.netR; equity.push(acc); });
@@ -281,7 +360,12 @@
   function runMatrix() {
     var tf = $('timeframe').value;
     var strategies = allStrategies();
-    var tickers = Object.keys(state.data.tickers);
+    var tickers = Object.keys(state.data.tickers).filter(function (t) {
+      if (t === 'CUSTOM') return false;
+      if (state.assetFilter === 'acoes') return !isBdr(t);
+      if (state.assetFilter === 'bdrs') return isBdr(t);
+      return true;
+    });
     var paramsNow = readParams();
     setStatus('Rodando matriz em ' + tf + '…');
     $('matrix').innerHTML = '<p class="desc" style="padding:0.7rem">Calculando…</p>';
@@ -296,29 +380,47 @@
         Array.prototype.forEach.call(document.querySelectorAll('td.cell'), function (td) {
           td.addEventListener('click', function () {
             $('ticker').value = td.dataset.ticker;
+            onTickerChange(false);
             selectStrategy(td.dataset.strategy);
             runCurrent();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           });
         });
-        setStatus('Matriz pronta (' + tf + ', custo ' + $('costPct').value + '%).');
+        setStatus('Matriz pronta: ' + tf + ', período ' + $('dateFrom').value +
+          ' a ' + $('dateTo').value + ', custo ' + $('costPct').value +
+          '% (BDRs no mínimo 0,20%)' + ($('zeragem').checked ? ', com zeragem.' : ', sem zeragem.'));
         return;
       }
       var ticker = tickers[ti++];
+      if (state.assetFilter === 'todos' && isBdr(ticker) &&
+          !rows.some(function (r) { return r.indexOf('group-row') >= 0; })) {
+        rows.push('<tr class="group-row"><td colspan="' + (strategies.length + 1) +
+          '">BDRs — empresas estrangeiras, preço em reais com dólar embutido</td></tr>');
+      }
+      if (state.assetFilter === 'todos' && ti === 1) {
+        rows.push('<tr class="group-row"><td colspan="' + (strategies.length + 1) +
+          '">Ações brasileiras</td></tr>');
+      }
       var cells = strategies.map(function (s) {
         if (s.timeframes.indexOf(tf) < 0) return '<td>—</td>';
         var params = s.id === state.strategyId ? paramsNow : S.defaultParams(s);
-        var run = runOne(ticker, tf, s, params);
+        var cost = Math.max(parseFloat($('costPct').value) || 0,
+          isBdr(ticker) ? 0.20 : 0);
+        var run = runOne(ticker, tf, s, params, cost);
         if (!run) return '<td>—</td>';
         var m = run.result.metrics;
         var bg = m.netR >= 0
           ? 'rgba(52,211,153,' + Math.min(0.55, Math.abs(m.netR) / 60) + ')'
           : 'rgba(248,113,113,' + Math.min(0.55, Math.abs(m.netR) / 60) + ')';
         return '<td class="cell" data-ticker="' + ticker + '" data-strategy="' + s.id +
-          '" style="background:' + bg + '" title="' + m.ops + ' ops, acerto ' +
-          (m.winRate * 100).toFixed(0) + '%">' + fmtR(m.netR) + '</td>';
+          '" style="background:' + bg + '" title="' + esc(tickerLabel(ticker)) + ' · ' +
+          esc(s.name) + ': ' + m.ops + ' operações, acerto ' +
+          (m.winRate * 100).toFixed(0) + '%">' + fmtR(m.netR) +
+          '<small>' + m.ops + ' ops</small></td>';
       }).join('');
-      rows.push('<tr><td><strong>' + ticker + '</strong></td>' + cells + '</tr>');
+      rows.push('<tr><td><strong>' + ticker + '</strong>' +
+        (isBdr(ticker) ? '<small>' + esc(tickerLabel(ticker).split(' — ')[1] || 'BDR') + '</small>' : '') +
+        '</td>' + cells + '</tr>');
       setTimeout(nextRow, 0);
     }
     nextRow();
@@ -383,7 +485,9 @@
     state.custom.push(config); saveCustom();
     renderCustomList(); renderStrategies();
     selectStrategy(config.id);
-    setStatus('Estratégia "' + name + '" salva neste aparelho.');
+    setStatus('Estratégia "' + name + '" salva neste aparelho. Rodando o teste…');
+    runCurrent();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function cloneCurrentToBuilder() {
     var s = currentStrategy();
@@ -436,6 +540,40 @@
     return bars;
   }
 
+  function renderTickerOptions(keep) {
+    var groups = (state.data && state.data.groups) || { acoes: [], bdrs: [] };
+    var all = Object.keys(state.data.tickers).filter(function (t) { return t !== 'CUSTOM'; });
+    var acoes = groups.acoes.filter(function (t) { return all.indexOf(t) >= 0; });
+    var bdrs = groups.bdrs.filter(function (t) { return all.indexOf(t) >= 0; });
+    var opt = function (t) {
+      return '<option value="' + t + '">' + esc(tickerLabel(t)) + '</option>';
+    };
+    var html = '';
+    if (state.assetFilter !== 'bdrs') {
+      html += '<optgroup label="Ações brasileiras">' + acoes.map(opt).join('') + '</optgroup>';
+    }
+    if (state.assetFilter !== 'acoes') {
+      html += '<optgroup label="BDRs (empresas estrangeiras)">' + bdrs.map(opt).join('') + '</optgroup>';
+    }
+    if (state.data.tickers.CUSTOM) html += opt('CUSTOM');
+    $('ticker').innerHTML = html;
+    var wanted = keep && all.concat(['CUSTOM']).indexOf(keep) >= 0 &&
+      (state.assetFilter === 'todos' ||
+        (state.assetFilter === 'bdrs') === isBdr(keep) || keep === 'CUSTOM')
+      ? keep : (state.assetFilter === 'bdrs' ? bdrs[0] : 'ASAI3');
+    $('ticker').value = wanted;
+  }
+
+  function onTickerChange(announce) {
+    var ticker = $('ticker').value;
+    $('bdrWarn').hidden = !isBdr(ticker);
+    $('costPct').value = suggestedCost(ticker).toFixed(2);
+    if (announce !== false && isBdr(ticker)) {
+      setStatus(tickerLabel(ticker) + ' é BDR: custo ajustado para 0,20% (spread maior + dólar embutido).');
+    }
+    updatePeriodInputs();
+  }
+
   /* ---------- eventos ---------- */
   function bind() {
     Array.prototype.forEach.call(document.querySelectorAll('.mode-tabs button'), function (b) {
@@ -449,11 +587,32 @@
         } else if (state.mode === 'swing') {
           $('timeframe').value = '60m'; $('zeragem').checked = false;
         }
+        var visible = allStrategies().filter(function (s) {
+          return state.mode === 'todos' || s.mode === state.mode || s.mode === 'ambos';
+        });
+        if (!visible.some(function (s) { return s.id === state.strategyId; })) {
+          state.strategyId = visible[0].id;
+          renderParams();
+          setStatus('Estratégia trocada para “' + visible[0].name +
+            '”, a primeira deste modo. Tempo gráfico e zeragem ajustados como sugestão.');
+        }
         renderStrategies(); updatePeriodInputs();
       });
     });
-    $('ticker').addEventListener('change', updatePeriodInputs);
-    $('timeframe').addEventListener('change', updatePeriodInputs);
+    Array.prototype.forEach.call(document.querySelectorAll('.asset-tabs button'), function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.asset-tabs button').forEach(function (x) {
+          x.classList.toggle('active', x === b);
+        });
+        state.assetFilter = b.dataset.asset;
+        renderTickerOptions($('ticker').value);
+        onTickerChange(true);
+      });
+    });
+    $('ticker').addEventListener('change', function () { onTickerChange(true); });
+    $('timeframe').addEventListener('change', function () {
+      updatePeriodInputs(); updateTfWarn();
+    });
     $('runBtn').addEventListener('click', runCurrent);
     $('matrixBtn').addEventListener('click', runMatrix);
     $('cloneBtn').addEventListener('click', cloneCurrentToBuilder);
@@ -521,20 +680,20 @@
         return fetch('data/' + t + '.json')
           .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
       })).then(function (parts) {
-        var data = { generatedAt: index.generatedAt, source: index.source, tickers: {} };
+        var data = { generatedAt: index.generatedAt, source: index.source,
+          groups: index.groups || { acoes: index.tickers, bdrs: [] },
+          names: index.names || {}, tickers: {} };
         parts.forEach(function (part) { data.tickers[part.ticker] = part.series; });
         return data;
       });
     })
     .then(function (data) {
       state.data = data;
-      var tickers = Object.keys(data.tickers);
-      $('ticker').innerHTML = tickers.map(function (t) {
-        return '<option value="' + t + '"' + (t === 'ASAI3' ? ' selected' : '') + '>' + t + '</option>';
-      }).join('');
+      renderTickerOptions('ASAI3');
       var gen = data.generatedAt ? new Date(data.generatedAt) : null;
-      $('dataInfo').textContent = tickers.length + ' papéis · snapshot ' +
-        (gen ? gen.toLocaleDateString('pt-BR') : 'local');
+      $('dataInfo').textContent = data.groups.acoes.length + ' ações + ' +
+        data.groups.bdrs.length + ' BDRs · dados de ' +
+        (gen ? gen.toLocaleDateString('pt-BR') : 'snapshot local') + ' (com atraso)';
       renderStrategies();
       renderParams();
       renderCustomList();
