@@ -771,29 +771,29 @@ const P=(k,label,def,step=1,min=1,max=500)=>({k,label,def,step,min,max});
 const IND_TYPES={
  ema:{name:'EMA — Média Exponencial',group:'Médias',overlay:true,color:'#FFD166',params:[P('period','Período',21),{k:'src',label:'Fonte',def:'close',opts:SRC_OPTS}],
    calc:(b,p)=>({lines:[{arr:emaArr(srcArr(b,p.src),p.period),label:'EMA '+p.period}]})},
- sma:{name:'SMA — Média Simples',group:'Médias',overlay:true,color:'#f8fafc',params:[P('period','Período',21),{k:'src',label:'Fonte',def:'close',opts:SRC_OPTS}],
+ sma:{name:'SMA — Média Simples',group:'Médias',overlay:true,color:'#A78BFA',params:[P('period','Período',21),{k:'src',label:'Fonte',def:'close',opts:SRC_OPTS}],
    calc:(b,p)=>({lines:[{arr:smaArr(srcArr(b,p.src),p.period),label:'SMA '+p.period}]})},
- wma:{name:'WMA — Média Ponderada',group:'Médias',overlay:true,color:'#34d399',params:[P('period','Período',21),{k:'src',label:'Fonte',def:'close',opts:SRC_OPTS}],
+ wma:{name:'WMA — Média Ponderada',group:'Médias',overlay:true,color:'#FFD166',params:[P('period','Período',21),{k:'src',label:'Fonte',def:'close',opts:SRC_OPTS}],
    calc:(b,p)=>({lines:[{arr:wmaArr(srcArr(b,p.src),p.period),label:'WMA '+p.period}]})},
- hma:{name:'HMA — Hull Moving Average',group:'Médias',overlay:true,color:'#f472b6',params:[P('period','Período',21),{k:'src',label:'Fonte',def:'close',opts:SRC_OPTS}],
+ hma:{name:'HMA — Hull Moving Average',group:'Médias',overlay:true,color:'#FB7185',params:[P('period','Período',21),{k:'src',label:'Fonte',def:'close',opts:SRC_OPTS}],
    calc:(b,p)=>({lines:[{arr:hmaArr(srcArr(b,p.src),p.period),label:'HMA '+p.period}]})},
  vwap:{name:'VWAP (intradiário)',group:'Preço e volume',overlay:true,color:'#22d3ee',params:[],
    calc:(b,p,tf)=>({lines:[{arr:vwapArr(b,tf),label:'VWAP'}]})},
- bb:{name:'Bandas de Bollinger',group:'Bandas e canais',overlay:true,color:'#8A94A8',params:[P('period','Período',20),P('mult','Desvios',2,0.1,0.1,5),{k:'src',label:'Fonte',def:'close',opts:SRC_OPTS}],
+ bb:{name:'Bandas de Bollinger',group:'Bandas e canais',overlay:true,color:'#94A3B8',params:[P('period','Período',20),P('mult','Desvios',2,0.1,0.1,5),{k:'src',label:'Fonte',def:'close',opts:SRC_OPTS}],
    calc:(b,p)=>{const r=bollinger(srcArr(b,p.src),p.period,p.mult);
      return{band:{up:r.up,lo:r.lo},lines:[{arr:r.up,label:'BB sup'},{arr:r.mid,label:'BB média'},{arr:r.lo,label:'BB inf'}]};}},
- keltner:{name:'Canais de Keltner',group:'Bandas e canais',overlay:true,color:'#38bdf8',params:[P('period','Período EMA',20),P('mult','Múltiplo ATR',2,0.1,0.1,5),P('atr','Período ATR',10)],
+ keltner:{name:'Canais de Keltner',group:'Bandas e canais',overlay:true,color:'#60A5FA',params:[P('period','Período EMA',20),P('mult','Múltiplo ATR',2,0.1,0.1,5),P('atr','Período ATR',10)],
    calc:(b,p)=>{const r=keltnerArr(b,p.period,p.mult,p.atr);
      return{band:{up:r.up,lo:r.lo},lines:[{arr:r.up,label:'Keltner sup'},{arr:r.mid,label:'Keltner média'},{arr:r.lo,label:'Keltner inf'}]};}},
  donchian:{name:'Canal de Donchian',group:'Bandas e canais',overlay:true,color:'#a3e635',params:[P('period','Período',20)],
    calc:(b,p)=>{const r=donchianArr(b,p.period);
      return{band:{up:r.up,lo:r.lo},lines:[{arr:r.up,label:'Donchian sup'},{arr:r.mid,label:'Donchian média'},{arr:r.lo,label:'Donchian inf'}]};}},
- ichimoku:{name:'Ichimoku Kinko Hyo',group:'Bandas e canais',overlay:true,color:'#facc15',
+ ichimoku:{name:'Ichimoku Kinko Hyo',group:'Bandas e canais',overlay:true,color:'#B45309',
    params:[P('tenkan','Tenkan',9),P('kijun','Kijun',26),P('senkouB','Senkou B',52),P('desloc','Deslocamento',26)],
    calc:(b,p)=>{const r=ichimokuArr(b,p.tenkan,p.kijun,p.senkouB,p.desloc);
      return{band:{up:r.spanA,lo:r.spanB},lines:[{arr:r.ten,label:'Tenkan',color:'#38bdf8'},{arr:r.kij,label:'Kijun',color:'#f43f5e'},
        {arr:r.spanA,label:'Senkou A',color:'#16C784'},{arr:r.spanB,label:'Senkou B',color:'#FF3B5C'},{arr:r.chikou,label:'Chikou',color:'#a78bfa'}]};}},
- sar:{name:'Parabolic SAR',group:'Tendência',overlay:true,color:'#fbbf24',params:[P('step','Passo AF',0.02,0.01,0.01,0.2),P('maxAf','AF máximo',0.2,0.01,0.01,1)],
+ sar:{name:'Parabolic SAR',group:'Tendência',overlay:true,color:'#FDE047',params:[P('step','Passo AF',0.02,0.01,0.01,0.2),P('maxAf','AF máximo',0.2,0.01,0.01,1)],
    calc:(b,p)=>({dots:{arr:sarArr(b,p.step,p.maxAf),label:'SAR'}})},
  supertrend:{name:'Supertrend',group:'Tendência',overlay:true,color:'#16C784',params:[P('period','Período ATR',10),P('mult','Multiplicador',3,0.1,0.1,10)],
    calc:(b,p)=>{const r=supertrendArr(b,p.period,p.mult);
@@ -815,7 +815,7 @@ const IND_TYPES={
      const line=c.map((_,i)=>e1[i]!=null&&e2[i]!=null?e1[i]-e2[i]:null);
      const sig=emaArr(line.map(v=>v==null?0:v),p.signal).map((v,i)=>line[i]==null?null:v);
      return{hist:line.map((v,i)=>v!=null&&sig[i]!=null?v-sig[i]:null),
-       lines:[{arr:line,label:'MACD'},{arr:sig,label:'Sinal',color:'#FF7A00'}]};}},
+       lines:[{arr:line,label:'MACD'},{arr:sig,label:'Sinal',color:'#F43F5E'}]};}},
  adx:{name:'ADX / DI',group:'Tendência',overlay:false,color:'#facc15',range:[0,100],levels:[20,40],params:[P('period','Período',14)],
    calc:(b,p)=>{const r=adxArr(b,p.period);
      return{lines:[{arr:r.adx,label:'ADX'},{arr:r.plus,label:'DI+',color:'#16C784'},{arr:r.minus,label:'DI−',color:'#FF3B5C'}]};}},
@@ -825,17 +825,17 @@ const IND_TYPES={
    calc:(b,p)=>({lines:[{arr:mfiArr(b,p.period),label:'MFI '+p.period}]})},
  cci:{name:'CCI — Commodity Channel',group:'Osciladores',overlay:false,color:'#a3e635',levels:[-100,100],params:[P('period','Período',20)],
    calc:(b,p)=>({lines:[{arr:cciArr(b,p.period),label:'CCI '+p.period}]})},
- pivot:{name:'Pivot Points clássico',group:'Preço e volume',overlay:true,color:'#FCD34D',params:[],
+ pivot:{name:'Pivot Points clássico',group:'Preço e volume',overlay:true,color:'#E2E8F0',params:[],
    calc:b=>{const dayKey=t=>new Date(t*1000).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
      const days={};b.forEach(x=>{const k=dayKey(x.t);const d=days[k]=days[k]||{h:-Infinity,l:Infinity,c:x.c};
        d.h=Math.max(d.h,x.h);d.l=Math.min(d.l,x.l);d.c=x.c;});
      const keys=Object.keys(days).sort();const prevOf={};
      keys.forEach((k,i)=>prevOf[k]=i>0?days[keys[i-1]]:null);
      const mk=fn=>b.map(x=>{const d=prevOf[dayKey(x.t)];return d?fn((d.h+d.l+d.c)/3,d):null;});
-     return{lines:[{arr:mk(p=>p),label:'Pivot'},{arr:mk((p,d)=>2*p-d.l),label:'R1',color:'#FF3B5C'},
-       {arr:mk((p,d)=>2*p-d.h),label:'S1',color:'#16C784'},
-       {arr:mk((p,d)=>p+(d.h-d.l)),label:'R2',color:'#FF3B5C'},
-       {arr:mk((p,d)=>p-(d.h-d.l)),label:'S2',color:'#16C784'}]};}},
+     return{lines:[{arr:mk(p=>p),label:'Pivot'},{arr:mk((p,d)=>2*p-d.l),label:'R1',color:'#FB7185'},
+       {arr:mk((p,d)=>2*p-d.h),label:'S1',color:'#34D399'},
+       {arr:mk((p,d)=>p+(d.h-d.l)),label:'R2',color:'#E11D48'},
+       {arr:mk((p,d)=>p-(d.h-d.l)),label:'S2',color:'#059669'}]};}},
  avwap:{name:'VWAP ancorada',group:'Preço e volume',overlay:true,color:'#f472b6',params:[P('back','Candles desde a âncora',60,1,1,2000)],
    calc:(b,p)=>{const start=Math.max(0,b.length-p.back);let pv=0,vv=0;
      const arr=b.map((x,i)=>{if(i<start)return null;const tp=(x.h+x.l+x.c)/3;pv+=tp*x.v;vv+=x.v;
@@ -844,25 +844,100 @@ const IND_TYPES={
  williams:{name:'Williams %R',group:'Osciladores',overlay:false,color:'#fb7185',range:[-100,0],levels:[-80,-20],params:[P('period','Período',14)],
    calc:(b,p)=>({lines:[{arr:williamsArr(b,p.period),label:'%R '+p.period}]})}
 };
+/*IND-COLOR-START*/
+/* Cores dos indicadores: médias têm cor própria por período E por tipo
+   (EMA8 âmbar, EMA21 laranja, EMA80 violeta, EMA200 azul; SMA/WMA/HMA
+   deslocam a paleta). Ao adicionar, se a cor canônica já estiver em uso
+   no gráfico, entra a próxima cor livre da paleta — nunca repetida por
+   padrão. A engrenagem continua podendo trocar (colorCustom). */
+const IND_PALETTE=['#FDE047','#FFD166','#A3E635','#34D399','#2DD4BF','#22D3EE',
+ '#38BDF8','#FF7A00','#F43F5E','#E879F9','#FB7185','#818CF8','#A78BFA',
+ '#93C5FD','#4ADE80','#60A5FA'];
+const MA_TYPES=['ema','sma','wma','hma'];
+const MA_PERIOD_IDX={5:0,8:1,9:2,10:3,14:4,17:5,20:6,21:7,26:8,34:9,50:10,
+ 72:11,80:12,100:13,144:14,200:15};
+const MA_TYPE_OFFSET={ema:0,sma:5,wma:10,hma:3};
+const OLD_IND_DEFAULTS=new Set(['#ffd166','#ff7a00','#a78bfa','#f8fafc',
+ '#34d399','#f472b6','#22d3ee','#8a94a8','#38bdf8','#a3e635','#facc15',
+ '#fbbf24','#16c784','#7dd3fc','#fb923c','#c084fc','#0ea5ff','#fcd34d',
+ '#fb7185'].map(c=>c.toLowerCase()));
+const normColor=c=>String(c||'').trim().toLowerCase();
+function maColor(type,period){
+  const p=Math.max(1,Math.round(+period||21));
+  let idx=MA_PERIOD_IDX[p];
+  if(idx==null)idx=Math.round(Math.log2(p)*4)%IND_PALETTE.length;
+  return IND_PALETTE[(idx+(MA_TYPE_OFFSET[type]||0))%IND_PALETTE.length];
+}
+function canonicalIndColor(type,params){
+  if(MA_TYPES.includes(type))return maColor(type,params&&params.period);
+  return (IND_TYPES[type]&&IND_TYPES[type].color)||IND_PALETTE[0];
+}
+function nextIndColor(type,params,instances,excludeUid){
+  const pref=canonicalIndColor(type,params);
+  const used=new Set((instances||[])
+    .filter(x=>x.uid!==excludeUid).map(x=>normColor(x.color)));
+  if(!used.has(normColor(pref)))return pref;
+  const start=Math.max(0,IND_PALETTE.findIndex(c=>normColor(c)===normColor(pref)));
+  for(let k=1;k<=IND_PALETTE.length;k++){
+    const c=IND_PALETTE[(start+k)%IND_PALETTE.length];
+    if(!used.has(normColor(c)))return c;
+  }
+  return pref;
+}
+/* Migra instâncias salvas com cor repetida/padrão antigo para cores
+   distintas. Cor personalizada detectável (colorCustom, ou cor fora dos
+   padrões antigos) é preservada, mesmo se repetir de propósito. */
+function normalizeIndColors(instances){
+  let changed=false;const used=new Set();
+  (instances||[]).forEach(inst=>{
+    if(!IND_TYPES[inst.type])return;
+    const cur=normColor(inst.color),pref=canonicalIndColor(inst.type,inst.params);
+    const custom=!!inst.colorCustom||(cur&&!OLD_IND_DEFAULTS.has(cur)&&
+      cur!==normColor(pref));
+    if(used.has(cur)&&!custom){
+      inst.color=nextIndColor(inst.type,inst.params,
+        [...used].map(color=>({color})));changed=true;
+    }else if(!custom&&cur!==normColor(pref)&&
+        (OLD_IND_DEFAULTS.has(cur)||!cur)){
+      inst.color=nextIndColor(inst.type,inst.params,
+        [...used].map(color=>({color})));changed=true;
+    }
+    used.add(normColor(inst.color));
+  });
+  return changed;
+}
+/*IND-COLOR-END*/
 let indUid=1;
 function defaultIndParams(type){const o={};(IND_TYPES[type].params||[]).forEach(p=>o[p.k]=p.def);return o;}
-function makeInd(type,params,color,width){return{uid:'i'+(indUid++),type,params:params||defaultIndParams(type),
-  color:color||IND_TYPES[type].color,width:width||1.4,visible:true};}
+function makeInd(type,params,color,width){const pr=params||defaultIndParams(type);
+  return{uid:'i'+(indUid++),type,params:pr,colorCustom:false,
+  color:color||nextIndColor(type,pr,state.indInstances),width:width||1.4,visible:true};}
 function indLabel(inst){const t=IND_TYPES[inst.type],p=inst.params;
   if(['ema','sma','wma','hma'].includes(inst.type))return inst.type.toUpperCase()+' '+p.period;
   if(inst.type==='bb')return 'Bollinger '+p.period+'/'+p.mult;
   if(inst.type==='rsi')return 'RSI '+p.period;
   if(inst.type==='macd')return 'MACD '+p.fast+'/'+p.slow+'/'+p.signal;
+  if(inst.type==='keltner')return 'Keltner '+p.period+'/'+p.mult;
+  if(inst.type==='donchian')return 'Donchian '+p.period;
+  if(inst.type==='stoch')return 'Estocástico '+p.period+'/'+p.smoothK+'/'+p.smoothD;
+  if(inst.type==='supertrend')return 'Supertrend '+p.period+'/'+p.mult;
+  if(inst.type==='avwap')return 'VWAP ancorada '+p.back;
+  if(inst.type==='vol')return 'Volume'+(p.ma?' MA'+p.ma:'');
+  if(['atr','mfi','cci','williams','adx'].includes(inst.type))
+    return inst.type.toUpperCase()+' '+p.period;
   return t.name.split(' — ')[0];}
 function loadIndInstances(){
   try{const raw=JSON.parse(localStorage.getItem('grafico-pro:indicadores')||'null');
     if(Array.isArray(raw)&&raw.length){state.indInstances=raw.filter(x=>IND_TYPES[x.type]);
       state.indInstances.forEach(x=>{x.params={...defaultIndParams(x.type),...x.params};
-        const n=parseInt(String(x.uid).slice(1));if(n>=indUid)indUid=n+1;});return;}}catch(e){}
-  state.indInstances=[makeInd('ema',{period:8,src:'close'},'#FFD166'),
-    makeInd('ema',{period:21,src:'close'},'#FF7A00'),
-    makeInd('ema',{period:80,src:'close'},'#a78bfa'),
-    makeInd('vol',{ma:20}),makeInd('rsi',{period:14,src:'close'})];
+        const n=parseInt(String(x.uid).slice(1));if(n>=indUid)indUid=n+1;});
+      if(normalizeIndColors(state.indInstances))saveIndInstances();
+      return;}}catch(e){}
+  state.indInstances=[];
+  state.indInstances.push(makeInd('ema',{period:8,src:'close'}),
+    makeInd('ema',{period:21,src:'close'}),
+    makeInd('ema',{period:80,src:'close'}),
+    makeInd('vol',{ma:20}),makeInd('rsi',{period:14,src:'close'}));
 }
 function saveIndInstances(){try{localStorage.setItem('grafico-pro:indicadores',JSON.stringify(state.indInstances));}catch(e){}}
 let IND_CALC={};
@@ -1221,13 +1296,15 @@ function draw(){
     ctx.setLineDash([]);}
   const chg=(b.c/b.o-1)*100;
   let indTxt='';
-  state.indInstances.filter(x=>x.visible).slice(0,6).forEach(inst=>{
+  state.indInstances.filter(x=>x.visible).forEach(inst=>{
     const calc=IND_CALC[inst.uid];if(!calc)return;
     const ln=(calc.lines||[])[0]||(calc.dots?{arr:calc.dots.arr,label:calc.dots.label}:null);
     const val=ln&&ln.arr[ci]!=null?' '+fmt(ln.arr[ci]):'';
     indTxt+='<span class="legend-chip'+(isSel('indicator',inst.uid)?' sel':'')+
       '" data-sel-kind="indicator" data-sel-uid="'+inst.uid+
       '" title="Clique para selecionar · Delete exclui" style="color:'+inst.color+'">'+
+      '<span style="display:inline-block;width:14px;height:3px;background:'+inst.color+
+      ';vertical-align:middle;margin-right:5px;border-radius:2px"></span>'+
       indLabel(inst)+val+'</span>';});
   let stratTxt='';
   state.stratInstances.filter(x=>x.visible).forEach(inst=>{
@@ -3542,7 +3619,9 @@ function renderIndPanel(panel){
       :'<div class="empty">Nenhum indicador ativo. Adicione abaixo.</div>')+
     Object.entries(groups).map(([g,items])=>'<div class="group">Adicionar · '+g+'</div>'+
       items.map(([type,t])=>'<button class="ind-item" data-add="'+type+'">'+
-        '<span class="dot" style="background:'+t.color+'"></span>'+t.name+
+        '<span class="dot" style="background:'+
+        nextIndColor(type,defaultIndParams(type),state.indInstances)+
+        '"></span>'+t.name+
         '<span class="st">+ Adicionar</span></button>').join('')).join('');
   panel.querySelectorAll('[data-ind-row]').forEach(row=>{
     row.onclick=e=>{if(e.target.closest('button'))return;
@@ -3589,10 +3668,18 @@ function renderIndCfgPanel(panel){
     draft.color=$('cfgColor').value;
     draft.width=Math.max(0.6,Math.min(4,parseFloat($('cfgWidth').value)||1.4));
     draft.visible=$('cfgVisible').checked;};
-  $('cfgApply').onclick=()=>{readDraft();Object.assign(inst,draft);
+  $('cfgApply').onclick=()=>{readDraft();
+    const colorChanged=normColor(draft.color)!==normColor(inst.color);
+    const paramsChanged=JSON.stringify(draft.params)!==JSON.stringify(inst.params);
+    Object.assign(inst,draft);
+    if(colorChanged)inst.colorCustom=true;
+    else if(paramsChanged&&!inst.colorCustom)
+      inst.color=nextIndColor(inst.type,inst.params,state.indInstances,inst.uid);
     saveIndInstances();computeIndicators();state.panel='ind';buildControls();draw();};
   $('cfgCancel').onclick=()=>{state.panel='ind';buildControls();};
-  $('cfgReset').onclick=()=>{inst.params=defaultIndParams(inst.type);inst.color=t.color;inst.width=1.4;inst.visible=true;
+  $('cfgReset').onclick=()=>{inst.params=defaultIndParams(inst.type);
+    inst.color=nextIndColor(inst.type,inst.params,state.indInstances,inst.uid);
+    inst.colorCustom=false;inst.width=1.4;inst.visible=true;
     saveIndInstances();computeIndicators();buildControls();draw();};
   $('cfgRemove').onclick=()=>{state.panel='ind';deleteIndicator(inst.uid);};
 }
@@ -4144,6 +4231,8 @@ function applyLayout(l){
   if(!l)return;
   state.selEl=null;state.selDraw=-1;syncSelTrash();
   state.indInstances=(l.indInstances||[]).filter(x=>IND_TYPES[x.type]);
+  state.indInstances.forEach(x=>{x.params={...defaultIndParams(x.type),...x.params};});
+  normalizeIndColors(state.indInstances);
   if(Array.isArray(l.stratInstances)){state.stratInstances=l.stratInstances.filter(x=>stratDef(x.stratId));
     saveStratInstances();computeStrategies();}
   state.chartType=l.chartType||'candles';

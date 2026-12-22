@@ -733,4 +733,60 @@ test('gráfico pro: Delete/lixeira exclui qualquer elemento selecionado e desfaz
 });
 
 
+
+test('gráfico pro: médias com cores distintas por período e tipo + migração', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'prototipo-grafico-pro.html'), 'utf8');
+  const core = html.match(/\/\*IND-COLOR-START\*\/([\s\S]*?)\/\*IND-COLOR-END\*\//)[1];
+  const vm = require('vm');
+  const sandbox = { IND_TYPES: {
+    ema: { overlay: true, color: '#FFD166' }, sma: { overlay: true, color: '#A78BFA' },
+    wma: { overlay: true, color: '#FFD166' }, hma: { overlay: true, color: '#FB7185' },
+    bb: { overlay: true, color: '#94A3B8' }, vwap: { overlay: true, color: '#22D3EE' },
+    rsi: { overlay: false, color: '#c084fc' } } };
+  vm.createContext(sandbox);
+  vm.runInContext(core + ';this.maColor=maColor;this.nextIndColor=nextIndColor;' +
+    'this.normalizeIndColors=normalizeIndColors;this.canonicalIndColor=canonicalIndColor;', sandbox);
+  // períodos diferentes, cores diferentes; tipo diferente, cor diferente
+  const emaPeriods = [5, 8, 9, 21, 50, 80, 200].map(p => sandbox.maColor('ema', p));
+  assert.strictEqual(new Set(emaPeriods.map(c => c.toLowerCase())).size, emaPeriods.length,
+    'EMA por período: ' + emaPeriods.join(','));
+  const same21 = ['ema', 'sma', 'wma', 'hma'].map(t => sandbox.maColor(t, 21));
+  assert.strictEqual(new Set(same21.map(c => c.toLowerCase())).size, 4,
+    'médias 21 por tipo: ' + same21.join(','));
+  assert.strictEqual(sandbox.maColor('ema', 8), '#FFD166');
+  assert.strictEqual(sandbox.maColor('ema', 21), '#FF7A00');
+  assert.strictEqual(sandbox.maColor('ema', 80), '#A78BFA');
+  assert.strictEqual(sandbox.maColor('ema', 200), '#60A5FA');
+  // adicionar com a cor canônica já em uso entra cor livre, nunca repetida
+  const used = [{ uid: 'a', color: '#FF7A00' }, { uid: 'b', color: '#FFD166' }];
+  const next = sandbox.nextIndColor('ema', { period: 21 }, used);
+  assert.ok(!used.some(x => x.color.toLowerCase() === next.toLowerCase()), 'cor livre: ' + next);
+  // migração: salvas todas com a cor padrão antiga viram distintas
+  const saved = [
+    { uid: 'i1', type: 'ema', params: { period: 8 }, color: '#FFD166' },
+    { uid: 'i2', type: 'ema', params: { period: 21 }, color: '#FFD166' },
+    { uid: 'i3', type: 'ema', params: { period: 80 }, color: '#FFD166' },
+    { uid: 'i4', type: 'sma', params: { period: 200 }, color: '#f8fafc' },
+    { uid: 'i5', type: 'bb', params: { period: 20 }, color: '#8A94A8' }];
+  assert.strictEqual(sandbox.normalizeIndColors(saved), true);
+  assert.strictEqual(new Set(saved.map(x => x.color.toLowerCase())).size, saved.length,
+    'migradas distintas: ' + saved.map(x => x.color).join(','));
+  assert.strictEqual(saved[1].color, '#FF7A00');
+  assert.strictEqual(saved[2].color, '#A78BFA');
+  // personalizada detectável é preservada, mesmo repetindo de propósito
+  const custom = [
+    { uid: 'c1', type: 'ema', params: { period: 8 }, color: '#123456' },
+    { uid: 'c2', type: 'ema', params: { period: 21 }, color: '#123456', colorCustom: true },
+    { uid: 'c3', type: 'ema', params: { period: 50 }, color: '#654321' }];
+  sandbox.normalizeIndColors(custom);
+  assert.deepStrictEqual(custom.map(x => x.color), ['#123456', '#123456', '#654321']);
+  // estrutura: legenda com amostra de cor + nome/período, migração no load/layout
+  ['normalizeIndColors(state.indInstances)', 'colorCustom', 'nextIndColor(type,pr,state.indInstances)',
+   "width:14px;height:3px;background:'+inst.color"]
+    .forEach(tok => assert.ok(html.includes(tok), 'faltou ' + tok));
+  assert.ok(!html.includes('.slice(0,6).forEach(inst=>'), 'legenda mostra todos os indicadores');
+  console.log('    EMA 8/21/80/200:', [8, 21, 80, 200].map(p => sandbox.maColor('ema', p)).join(' '));
+});
+
+
 console.log('\n' + passed + ' testes passaram.');
