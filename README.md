@@ -102,7 +102,7 @@ sonoro de entrada.
   app** no topo (usa `beforeinstallprompt` quando o navegador oferece;
   senão mostra a instrução curta do menu/Compartilhar, sem `alert()`).
   Compartilha o `sw.js` com o laboratório (cache versionado
-  `lab-backtest-v7`, stale-while-revalidate): após a primeira visita a
+  `lab-backtest-v8`, stale-while-revalidate): após a primeira visita a
   matriz abre **offline**, e as fontes Inter/JetBrains Mono ficam em cache
   próprio com fallback para fontes do sistema.
 - **UI/UX mobile-first (22/12/2026)**: alvos de toque ≥48px, chips de
